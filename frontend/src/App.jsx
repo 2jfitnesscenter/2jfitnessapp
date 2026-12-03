@@ -382,7 +382,7 @@ function Shell() {
           onboarded so the wizard doesn't reappear). */}
       <HealthOnboardingGate ready={ready} authed={!!user} blocked={needsOnboarding || needsUxSetup || !!S.active} />
       {!needsOnboarding && !needsUxSetup && <TabBar />}
-      {syncStatus === 'conflict' && <SyncConflictDialog />}
+      {authed && syncStatus === 'conflict' && <SyncConflictDialog />}
       <RestTimer />
       <ChatWatcher />
       <FriendsWatcher />

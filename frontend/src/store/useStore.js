@@ -1,5 +1,6 @@
 import { stampWorkoutActivity } from '../lib/workout-activity.js'
 import { SyncClient } from '../lib/sync-client.js'
+import { resolveConflictSafely } from '../lib/sync-recovery.js'
 import { retryStateActions } from '../lib/state-action.js'
 import { create } from 'zustand'
 import { api, passkeyDeleteAccount } from '../lib/api.js'
@@ -358,7 +359,7 @@ export const useStore = create((set, get) => {
       const client = syncForUser()
       if (!client) return
       set({ syncResolving: true })
-      try { await client.resolveConflict(choice) }
+      try { await resolveConflictSafely(client, localStorage, choice) }
       finally { set({ syncResolving: false }) }
     },
     syncResolving: false,
