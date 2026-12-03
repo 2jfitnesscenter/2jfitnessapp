@@ -71,7 +71,10 @@ export function isPotentialPR(S, exId, set) {
  * prescribed set was done with at least `min` reps, "top" every set with at least `max`.
  *   1. no previous session, or not a weight × reps exercise → no recommendation
  *   2. last two sessions both short of the range at ≥ W     → lower the weight one step
- *   3. last session short of the range at RPE 10 (failure)  → lower the weight one step
+ *   3. last session short of the range at RPE 10 (failure)  → lower the weight one step, but only when it
+ *                                                             fell clearly short (more than ~20% of `min`,
+ *                                                             at least one rep): missing a rep or two at
+ *                                                             failure keeps W and aims for `min` again
  *   4. last session short of the range                      → keep W, aim for `min`
  *   5. top of the range but RPE ≥ 9.5                       → keep W (consolidate first)
  *   6. top of the range                                     → one loadable step up, reps back
@@ -85,6 +88,7 @@ export function isPotentialPR(S, exId, set) {
  *   low    — a single session on record and no RPE logged at all
  *   medium — everything else, and always for a step down or an RPE-driven hold
  * ------------------------------------------------------------------------------------------- */
+const repTolerance = min => Math.max(1, Math.round(min * 0.2))
 const rpeOf = s => s.rpe != null ? s.rpe : s.rir != null ? 10 - s.rir : null
 const fmt = v => String(Math.round(v * 100) / 100)
 
@@ -124,7 +128,10 @@ export function recommendProgression(S, entry, eq) {
       const w = stepWeight(S, eq, last.W, -1)
       if (w < last.W) return out('down', w, min, 'medium', ['Two sessions in a row short of {0} reps with {1} {2} — step down and build back up.', min, fmt(last.W), unit])
     }
-    if (!bw && last.rpe != null && last.rpe >= 10) {
+    // A near miss at failure is still progress at this load: dropping a whole plate step (20 → 15 kg) for two
+    // missing reps sent the member backwards. Only a clear miss steps down. The rep target already reflects the
+    // member's goal (strength/power ranges are low, so the tolerance is one rep there).
+    if (!bw && last.rpe != null && last.rpe >= 10 && min - last.low > repTolerance(min)) {
       const w = stepWeight(S, eq, last.W, -1)
       if (w < last.W) return out('down', w, min, 'medium', ['Last time went to failure (RPE 10) without reaching {0} reps — step down a little.', min])
     }
@@ -162,6 +169,10 @@ export function recommendationMatches(entry, rec) {
 // and only when it would actually change something.
 export function recommendationFor(S, entry, eq, { past = false } = {}) {
   if (past || S.enableProgressiveOverloadCoach === false || entry.rec) return null
+  // One voice per exercise: when the routine has its own progression rule, today's sets were already built from
+  // it (lib/progression.js) and its reason is on screen. A second card disagreeing with it ("same weight again"
+  // next to "lower to 15 kg") left the member to guess; the routine rule, chosen by the trainer, wins.
+  if (entry.plan && entry.plan.kind && entry.plan.kind !== 'off' && entry.plan.kind !== 'first') return null
   if (entry.sets.some(s => s.done && s.type !== 'warmup')) return null
   const rec = recommendProgression(S, entry, eq)
   return rec && !recommendationMatches(entry, rec) ? rec : null
