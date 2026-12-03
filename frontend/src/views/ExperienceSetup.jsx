@@ -123,7 +123,13 @@ export default function ExperienceSetup({ mode = 'settings' }) {
   const pick = recommend
 
   const save = () => {
-    update(s => { s.ux = makeUx(uses, Date.now(), { progress: progressChoice(layout.order, layout.hidden), home: homeChoice(home.order, home.hidden), guide: S.ux?.guide }); s.uxSetup = false; s.uxInviteDismissed = true })
+    // App mode (lib/features.js): a new member who finishes on "Just train" starts in simple mode; from Settings the mode they already have is kept.
+    const simple = onboarding ? presetOf(uses, keys) === 'simple' : S.ux?.mode === 'simple'
+    update(s => {
+      s.ux = makeUx(uses, Date.now(), { progress: progressChoice(layout.order, layout.hidden), home: homeChoice(home.order, home.hidden), guide: S.ux?.guide, ...(simple ? { mode: 'simple', before: S.ux?.before } : {}) })
+      if (simple && onboarding) s.workoutView = 'simple'
+      s.uxSetup = false; s.uxInviteDismissed = true
+    })
     if (!onboarding) nav('/settings')
   }
   const skip = () => update(s => { s.uxSetup = false })   // keeps everything on (S.ux stays null)

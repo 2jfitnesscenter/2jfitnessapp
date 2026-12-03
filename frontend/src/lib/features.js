@@ -80,7 +80,25 @@ export const PRESETS = {
 /** What to store in S.ux. `uses` only keeps the preferences the member can actually set. */
 // `extra.progress` (optional) is the Progress-page layout (lib/progress-cards.js): stored only when it differs from the default, so an untouched profile stays untouched.
 // `extra.home` (optional) is the Home layout (lib/home-blocks.js), stored under the same rule.
-export const makeUx = (uses, now = Date.now(), extra = {}) => ({ v: 1, at: now, uses: Object.fromEntries(USER_PREFS.map(k => [k, uses?.[k] !== false])), ...(extra?.progress ? { progress: extra.progress } : {}), ...(extra?.home ? { home: extra.home } : {}), ...(extra?.guide ? { guide: extra.guide } : {}) })
+export const makeUx = (uses, now = Date.now(), extra = {}) => ({ v: 1, at: now, uses: Object.fromEntries(USER_PREFS.map(k => [k, uses?.[k] !== false])), ...(extra?.progress ? { progress: extra.progress } : {}), ...(extra?.home ? { home: extra.home } : {}), ...(extra?.guide ? { guide: extra.guide } : {}), ...(extra?.mode === 'simple' ? { mode: 'simple', ...(extra.before ? { before: extra.before } : {}) } : {}) })
 
 /** Current choices for the configurator: S.ux when it exists, otherwise "everything on" (today's behaviour). */
 export const currentUses = S => Object.fromEntries(USER_PREFS.map(k => [k, chosenByMember(S, k)]))
+
+// ---- App mode: "simple" or "complete" -------------------------------------------------------------------------------------------------------------------------
+// One visible switch (Settings, and the first-run setup) on top of the same S.ux — not a second preference system. Simple = the "Just train" preset AND a shorter
+// tab bar (components/TabBar.jsx) AND the simple workout view. Complete = the app as it always was. `before` keeps the member's own switches from before they went
+// simple, so coming back restores exactly what they had (absent = they never personalised: everything on). Layout choices (home/progress/guide) are never touched.
+export const isSimpleMode = S => S?.ux?.mode === 'simple'
+/** Mutates the draft state `s` (call inside useStore.update). No-op when already in that mode. */
+export function setAppMode(s, mode, now = Date.now()) {
+  if (mode === 'simple') {
+    if (isSimpleMode(s)) return
+    s.ux = makeUx(PRESETS.simple, now, { ...(s.ux || {}), mode: 'simple', before: s.ux?.uses ? { ...s.ux.uses } : undefined })
+    s.workoutView = 'simple'
+  } else {
+    if (!isSimpleMode(s)) return
+    s.ux = makeUx(s.ux.before || {}, now, { progress: s.ux.progress, home: s.ux.home, guide: s.ux.guide })
+  }
+  s.uxSetup = false; s.uxInviteDismissed = true
+}

@@ -1,5 +1,12 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Ejercicios del centro + modo de la app — 2026-12-03 (rama `feat/center-library-simple-mode`, base `3531c74`, SIN commit, NO desplegado)
+
+- **Filtro del centro:** con el perfil oficial 2J activo, Biblioteca, selector «Añadir ejercicio», biblioteca completa y hoja de familia arrancan mostrando solo lo compatible con el inventario oficial (`gymFilterDefault` en `lib/gym-profiles.js`; `useGymFilter`/`GymFilterChip`/`GymFilterHidden` en `components/GymProfile.jsx`). Un toque en «Compatible con este lugar» o en «N más necesitan material…» enseña el resto. Casa/Hotel/perfiles propios siguen como antes (todo, compatibles primero). Favoritos, recientes y «elegidos» nunca se filtran. No cambia datos, historial, rutinas, swap, Coach ni Sync V2.
+- **Inventario:** NO se tocó `DEFAULT_2J_EQUIPMENT` (sigue incluyendo kettlebell: programas Premium/starter oficiales usan ejercicios de kettlebell). Quitar material es decisión del propietario desde el editor admin del perfil 2J. Con el inventario por defecto quedan 4.825 de 5.538.
+- **Modo de la app:** `S.ux.mode === 'simple'` (`isSimpleMode`/`setAppMode` en `lib/features.js`), interruptor Simple/Completa en Ajustes. Simple = preset «Solo entrenar» + barra inferior sin Social ni Perfil (Perfil desde la cabecera de Ajustes, Social desde una fila) + vista de entreno simple; `S.ux.before` guarda los interruptores previos y se restauran al volver a Completa. Un alta nueva que termina en «Solo entrenar» empieza en modo simple. Mismo `S.ux`, sin segundo sistema de preferencias.
+- **Validación local:** frontend 2060/2063 en la pasada completa; los 3 restantes (`adaptive`, `my-metrics`, `v2`) son timeouts de 5 s bajo carga y pasan aislados. Build OK, `git diff --check` OK, comprobado en navegador (demo, 375 px). API sin cambios, no ejecutada.
+
 ## Webhooks salientes — 2026-11-05 (en PR, NO desplegado, desactivados)
 
 - Implementados según `docs/WEBHOOKS_SECURITY_REVIEW.md`: `api/webhooks/` (alta/baja/rotación por socio, envío HTTPS con IP fijada, sin redirecciones, firma HMAC-SHA256 con ventana de 300 s, reintentos acotados, registro sin cuerpo, borrado con la cuenta). Apagados salvo `WEBHOOKS_ENABLED=1`; sin interfaz de ajustes todavía. Campos fijos aprobados: solo tipo, id, marca temporal y fecha (`workout.finished`, `weighin.recorded`).

@@ -23,6 +23,9 @@ export function compatibleWithGym(S, ex) {
   const p = activeGymProfile(S)
   return p.availableEquipment.includes(facets(ex)?.equipment) && !unavailableAtGym(S, ex)
 }
+// At the official centre the lists START on what its equipment allows (the member asked for "what my gym has", not the whole catalogue); one tap shows the rest.
+// Any other place keeps today's behaviour: everything, compatible first. Nothing is deleted and history/routines never depend on this.
+export const gymFilterDefault = S => activeGymProfile(S).id === '2j'
 export function gymExerciseList(S, list, onlyAvailable = false) {
   return list.filter(ex => !onlyAvailable || compatibleWithGym(S, ex)).map((ex, i) => ({ ex, i, ok: compatibleWithGym(S, ex) }))
     .sort((a, b) => Number(b.ok) - Number(a.ok) || a.i - b.i).map(x => x.ex)

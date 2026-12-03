@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { EQUIPMENT, EQUIPMENT_KINDS } from '../lib/protocol/movements.js'
-import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, compatibleWithGym, DEFAULT_2J_EQUIPMENT } from '../lib/gym-profiles.js'
+import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, compatibleWithGym, gymFilterDefault, DEFAULT_2J_EQUIPMENT } from '../lib/gym-profiles.js'
 import Icon from './Icon.jsx'
 
 const PROFILE_CARDS = [
@@ -172,6 +172,21 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
   </div>
 }
 
+// "Only what this place has": on by default at the official centre (lib/gym-profiles.js gymFilterDefault), off elsewhere; the member's tap wins until the
+// screen closes or they clear the filters. Following the default (not a stored boolean) means switching place in the selector re-applies the right start.
+export function useGymFilter(S) {
+  const [choice, setChoice] = useState(null)
+  const on = choice ?? gymFilterDefault(S)
+  return { on, toggle: () => setChoice(!on), reset: () => setChoice(null), show: () => setChoice(false) }
+}
+export function GymFilterChip({ gym }) {
+  return <button className={'chip' + (gym.on ? ' on' : '')} aria-pressed={gym.on} onClick={gym.toggle}>{t('Compatible with this place')}</button>
+}
+// Shown under a filtered list when the place's equipment left exercises out, so a search never looks like "it does not exist".
+export function GymFilterHidden({ gym, count }) {
+  if (!gym.on || !(count > 0)) return null
+  return <button type="button" className="lib-more" onClick={gym.show}>{t('{0} more need equipment this place does not have — show them', count)}<Icon name="chevronDown" /></button>
+}
 export function GymCompatibility({ ex, context }) {
   const S = useStore(s => s.S)
   useStore(s => s.gymProfileRevision)

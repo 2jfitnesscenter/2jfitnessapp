@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { actionsSheet } from '../sheets.jsx'
-import { uxOn } from '../lib/features.js'
+import { uxOn, isSimpleMode } from '../lib/features.js'
 import Icon from './Icon.jsx'
 
 export default function TabBar() {
@@ -12,7 +12,9 @@ export default function TabBar() {
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   useStore(s => s.features)   // the admin's switches arrive after the first render
-  const social = uxOn(S, 'social')
+  // Simple mode (lib/features.js): four destinations and Train. Profile opens from the top of Settings, Social from a row there.
+  const simple = isSimpleMode(S)
+  const social = uxOn(S, 'social') && !simple
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   const on = k => cur === k || (cur === 'history' && k === 'stats')
@@ -37,7 +39,7 @@ export default function TabBar() {
         <span>{S.active ? t('Resume') : t('Train')}</span>
       </button>
       {social && <Tab k="social" icon="users" to="/social" label={t('Social')} />}
-      <Tab k="profile" icon="personCircle" to="/profile" label={t('Profile')} />
+      {!simple && <Tab k="profile" icon="personCircle" to="/profile" label={t('Profile')} />}
       <Tab k="settings" icon="gear" to="/settings" label={t('Settings')} />
     </nav>
   )
