@@ -86,7 +86,7 @@ describe('Constructor and trainer builder replace through similar variants', () 
 })
 
 describe('Plan > Exercises: what the centre has', () => {
-  it('at 2J the list starts on the centre equipment and says how many it left out; other places keep everything', async () => {
+  it('at 2J the list starts on the centre equipment', async () => {
     const { Library, lib } = await boot()
     const { compatibleWithGym, gymFilterDefault } = await import('../lib/gym-profiles.js')
     const { allExercises } = await import('../lib/exercises.js')
@@ -94,18 +94,42 @@ describe('Plan > Exercises: what the centre has', () => {
     const two = lib.scopeList(allExercises({ customEx: [] }), '2j')
     const ok = two.filter(e => compatibleWithGym(S, e)).length
     expect(gymFilterDefault(S)).toBe(true)
-    expect(gymFilterDefault({ gymProfiles: { activeId: 'home' } })).toBe(false)
     expect(ok).toBeGreaterThan(0); expect(ok).toBeLessThan(two.length)   // the recommended set has a few the default inventory lacks
     const html = renderToStaticMarkup(<MemoryRouter><Library /></MemoryRouter>)
     expect(html).toContain(`${ok} recommended exercises`)
     expect(html).toMatch(/class="chip on" aria-pressed="true"[^>]*>Compatible with this place/)
     expect(html).toContain('lib-fam')   // still the families view: the centre filter is not "a search"
   })
-  it('at home nothing is filtered away by default', async () => {
-    const { Library, lib } = await boot({ gymProfiles: { activeId: 'home' } })
+  it('home, hotel and own places start on the equipment the member marked for them', async () => {
+    const { Library, lib } = await boot({ gymProfiles: { activeId: 'home', overrides: { home: ['bodyweight', 'dumbbell'] } } })
     const { allExercises } = await import('../lib/exercises.js')
+    const { compatibleWithGym, gymFilterDefault } = await import('../lib/gym-profiles.js')
+    const S = { gymProfiles: { activeId: 'home', overrides: { home: ['bodyweight', 'dumbbell'] } } }
+    expect(gymFilterDefault(S)).toBe(true)
+    const two = lib.scopeList(allExercises({ customEx: [] }), '2j'), ok = two.filter(e => compatibleWithGym(S, e))
+    expect(ok.length).toBeGreaterThan(0); expect(ok.length).toBeLessThan(two.length)
+    expect(ok.every(e => ['bodyweight', 'dumbbell'].includes(lib.facets(e).equipment))).toBe(true)
     const html = renderToStaticMarkup(<MemoryRouter><Library /></MemoryRouter>)
-    expect(html).toContain(`${lib.scopeList(allExercises({ customEx: [] }), '2j').length} recommended exercises`)
-    expect(html).toMatch(/class="chip" aria-pressed="false"[^>]*>Compatible with this place/)
+    expect(html).toContain(`${ok.length} recommended exercises`)
+    expect(html).toMatch(/class="chip on" aria-pressed="true"[^>]*>Compatible with this place/)
+  })
+  it('the place sheet lets the member set the equipment of home/hotel/own places from anywhere, never the official 2J inventory', async () => {
+    await boot({ gymProfiles: { activeId: 'hotel' } })
+    const hotel = renderToStaticMarkup((C => <C />)((await import('../components/GymProfile.jsx')).GymProfileSheet))   // not "editable": the entry point of Library, pickers and Train with 2J
+    expect(hotel).toContain('Save equipment'); expect(hotel).toContain('Mark what this place has')
+    await boot()
+    const centre = renderToStaticMarkup((C => <C />)((await import('../components/GymProfile.jsx')).GymProfileSheet))
+    expect(centre).not.toContain('Save equipment'); expect(centre).not.toContain('Edit official equipment')
+  })
+  it('Train with 2J leaves out only the workouts that mostly need equipment the place lacks', async () => {
+    await boot()
+    const { gymRoutineFits, compatibleWithGym } = await import('../lib/gym-profiles.js')
+    const { EXDB } = await import('../lib/exercises.js')
+    const S = { gymProfiles: { activeId: 'home', overrides: { home: ['bodyweight'] } } }
+    const bw = EXDB.filter(e => compatibleWithGym(S, e)).slice(0, 2).map(e => ({ id: e.id }))
+    const other = EXDB.filter(e => !compatibleWithGym(S, e)).slice(0, 3).map(e => ({ id: e.id }))
+    expect(gymRoutineFits(S, { ex: bw })).toBe(true)
+    expect(gymRoutineFits(S, { ex: [...bw, other[0]] })).toBe(true)      // partial: one swap away
+    expect(gymRoutineFits(S, { ex: [bw[0], ...other] })).toBe(false)
   })
 })

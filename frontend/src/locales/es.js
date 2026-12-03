@@ -3512,6 +3512,8 @@ export default {
   'Training place': 'Lugar de entrenamiento',
   'Configure training places': 'Configurar lugares',
   'Compatible with this place': 'Compatible con este lugar',
+  '{0} workouts need equipment this place does not have — show them': '{0} entrenamientos necesitan material que aquí no hay — mostrarlos',
+  'Mark what this place has. Exercises, routines and Train with 2J will show what fits it.': 'Marca lo que hay en este lugar. Ejercicios, rutinas y Entrena con 2J mostrarán lo que encaja.',
   '{0} more need equipment this place does not have — show them': '{0} más necesitan material que aquí no hay — mostrarlos',
   'Equipment not confirmed here': 'Material no confirmado en este lugar',
   'Equipment categories only; check the actual machine before training.': 'Son categorías de material: comprueba la máquina concreta antes de entrenar.',
