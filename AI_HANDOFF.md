@@ -1,6 +1,6 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Ejercicios del centro + modo de la app — 2026-12-03 (rama `feat/center-library-simple-mode`, base `3531c74`, commit local sin push, NO desplegado)
+## Ejercicios del centro + modo de la app — 2026-12-03 (rama `feat/center-library-simple-mode`, base `3531c74`; DESPLEGADO el 2026-12-03 en `2d5001323655e2089cc360dbf88c532159130cea`, rollback `3531c74`; sin push)
 
 - **Filtro del centro:** con el perfil oficial 2J activo, Biblioteca, selector «Añadir ejercicio», biblioteca completa y hoja de familia arrancan mostrando solo lo compatible con el inventario oficial (`gymFilterDefault` en `lib/gym-profiles.js`; `useGymFilter`/`GymFilterChip`/`GymFilterHidden` en `components/GymProfile.jsx`). Un toque en «Compatible con este lugar» o en «N más necesitan material…» enseña el resto. Casa/Hotel/perfiles propios siguen como antes (todo, compatibles primero). Favoritos, recientes y «elegidos» nunca se filtran. No cambia datos, historial, rutinas, swap, Coach ni Sync V2.
 - **Inventario:** NO se tocó `DEFAULT_2J_EQUIPMENT` (sigue incluyendo kettlebell: programas Premium/starter oficiales usan ejercicios de kettlebell). Quitar material es decisión del propietario desde el editor admin del perfil 2J. Con el inventario por defecto quedan 4.825 de 5.538.
