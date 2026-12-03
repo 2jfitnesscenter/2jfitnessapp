@@ -44,7 +44,7 @@ import { estimate1RM, best1RM, is1RMRecord, REP_CAP, oneRMTests, bestTestedOneRM
 import { ZONES, suggestedWeightForZone } from './lib/training-zones.js'
 import { getReplacementGroups, QUICK_FILTERS, matchesQuickFilter } from './lib/alternatives.js'
 import { gymExerciseList } from './lib/gym-profiles.js'
-import GymProfile, { GymCompatibility } from './components/GymProfile.jsx'
+import GymProfile, { GymCompatibility, GymFilterChip, GymFilterHidden, useGymFilter } from './components/GymProfile.jsx'
 import { EX_DRAG_TYPE } from './components/constructor/drag.js'
 import { searchExercises, prioritize, scopeList, facets, movementLabel, equipmentLabel, variantLabel, isRecommended, isDeprecated, familiesOf,
   preferredOf, variantsFor, favSetOf, toggleFav } from './lib/library/index.js'
@@ -969,8 +969,8 @@ function usageMap(st) {
 // `inline` (Constructor panel): no title or place selector (the page has them), each row has an
 // explicit Add button and can be dragged onto the day (dataTransfer EX_DRAG_TYPE = exercise id).
 export function ExercisePicker({ onPick, close, inline = false, searchId }) {
-  const [available, setAvailable] = useState(false)
   const st = useStore(s => s.S)
+  const gym = useGymFilter(st)
   const usage = usageMap(st)
   const [q, setQ] = useState('')
   // Exercise Library V2: Recommended 2J (+ your own customs) by default, the master library one
@@ -989,20 +989,22 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
   const eqOpts = equipmentOf(base)
   // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
   const eqOn = eqOpts.includes(eq) ? eq : ''
-  const f = gymExerciseList(st, eqOn ? base.filter(e => e.eq === eqOn) : base, available)
+  // "Chosen" and favourites are the member's own picks: ordered by the place, never filtered away.
+  const pool = eqOn ? base.filter(e => e.eq === eqOn) : base
+  const f = gymExerciseList(st, pool, gym.on && grp !== '★' && grp !== '♥')
   const chosenCount = Object.keys(usage).length
   // A search with nothing in Recommended 2J offers the master library instead of a dead end.
   const masterHits = scope === '2j' && q.trim() && f.length === 0 ? searchExercises(all, q).length : 0
   return <>
     {!inline && <h3>{t('Add exercise')}</h3>}
     {!inline && <GymProfile />}
-    <button className={'chip' + (available ? ' on' : '')} onClick={() => setAvailable(!available)}>{t('Compatible with this place')}</button>
+    <GymFilterChip gym={gym} />
     <div className="seg lib-scope" style={{ margin: '0 0 10px' }}>
       <button className={scope === '2j' ? 'on' : ''} onClick={() => { setScope('2j'); setShown(50) }}>{t('2J exercises')}</button>
       <button className={scope === 'all' ? 'on' : ''} onClick={() => { setScope('all'); setShown(50) }}>{t('Full library')}</button>
     </div>
     <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input id={searchId} className="input" placeholder={t('Search {0} exercises…', inScope.length)} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} /></div>
+      <input id={searchId} className="input" placeholder={t('Search {0} exercises…', gymExerciseList(st, inScope, gym.on).length)} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} /></div>
     <div className="chips" style={{ margin: eqOpts.length > 1 ? '10px 0 6px' : '10px 0' }}>
       {chosenCount > 0 && <button className={'chip' + (grp === '★' ? ' on' : '')} onClick={() => { setGrp('★'); setEq(''); setShown(50) }}><Icon name="starFill" style={{ fontSize: 12, display: 'inline-block', marginRight: 4, verticalAlign: '-1px' }} />{t('Chosen')} ({chosenCount})</button>}
       {fav.size > 0 && <button className={'chip' + (grp === '♥' ? ' on' : '')} onClick={() => { setGrp('♥'); setEq(''); setShown(50) }}><Icon name="heart" style={{ fontSize: 12, display: 'inline-block', marginRight: 4, verticalAlign: '-1px' }} />{t('Favourites')}</button>}
@@ -1040,6 +1042,7 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
       </div>}
     </div>
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
+    <GymFilterHidden gym={gym} count={pool.length - f.length} />
   </>
 }
 export const exercisePicker = onPick => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)
@@ -1132,6 +1135,7 @@ function MuscleStrip({ value, onChange, body }) {
 }
 function ExerciseBrowser({ initial }) {
   const st = useStore(s => s.S)
+  const gym = useGymFilter(st)
   const [muscle, setMuscle] = useState(initial)
   const [q, setQ] = useState('')
   const [eq, setEq] = useState('')
@@ -1150,7 +1154,8 @@ function ExerciseBrowser({ initial }) {
   // Master library: everything, searched with Exercise Library V2 (alias, movement, muscle,
   // equipment); Recommended 2J first and deprecated duplicates last when not searching.
   const inMuscle = allExercises(st).filter(byMuscle)
-  const base = gymExerciseList(st, ql ? searchExercises(inMuscle, q) : prioritize(inMuscle, st))
+  const found = ql ? searchExercises(inMuscle, q) : prioritize(inMuscle, st)
+  const base = gymExerciseList(st, found, gym.on)
   const eqOpts = equipmentOf(base)
   // Drop the equipment filter if switching muscle (or searching) narrowed it away.
   const eqOn = eqOpts.includes(eq) ? eq : ''
@@ -1161,7 +1166,8 @@ function ExerciseBrowser({ initial }) {
     <h3>{title}</h3>
     <MuscleStrip value={muscle} body={st.body} onChange={m => { setMuscle(m); setEq(''); setShown(40) }} />
     <div className="search" style={{ margin: '2px 0 10px' }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input className="input" placeholder={t('Search {0} exercises…', allExercises(st).length)} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
+      <input className="input" placeholder={t('Search {0} exercises…', gymExerciseList(st, allExercises(st), gym.on).length)} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
+    <div className="chips" style={{ marginBottom: 10 }}><GymFilterChip gym={gym} /></div>
     {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
       <ChipSelect value={eqOn} onChange={v => { setEq(v); setShown(40) }} sheetTitle={t('Equipment')} placeholder={t('Any equipment')}
         options={[{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: t(x) }))]} />
@@ -1187,6 +1193,7 @@ function ExerciseBrowser({ initial }) {
     </div>
     {f.length === 0 && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
     {f.length > shown && <><div style={{ height: 10 }} /><Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
+    <GymFilterHidden gym={gym} count={found.length - base.length} />
   </>
 }
 export const exerciseBrowserSheet = muscle => ui().openSheet(close => <ExerciseBrowser initial={muscle} />)
@@ -1198,8 +1205,10 @@ function ExerciseFamily({ movement }) {
   const st = useStore(s => s.S)
   const fam = familiesOf(allExercises(st)).find(f => f.movement === movement)
   const [more, setMore] = useState(false)
+  const gym = useGymFilter(st)
   const fav = favSetOf(st)
   if (!fam) return <div className="empty">{t('No match')}</div>
+  const rec = gymExerciseList(st, fam.recommended, gym.on), rest = gymExerciseList(st, fam.more, gym.on)
   const row = e => <div key={e.id} className="item" onClick={() => exerciseDetailSheet(e)}>
     <Thumb ex={e} />
     <div className="grow"><div className="tt capitalize">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
@@ -1209,13 +1218,14 @@ function ExerciseFamily({ movement }) {
   </div>
   return <>
     <h3>{t(fam.label)}</h3>
-    {fam.recommended.length > 0 && <><div className="lib-sec">{t('2J recommended')}</div><div className="list">{gymExerciseList(st, fam.recommended).map(row)}</div></>}
-    {fam.more.length > 0 && <>
+    {rec.length > 0 && <><div className="lib-sec">{t('2J recommended')}</div><div className="list">{rec.map(row)}</div></>}
+    {rest.length > 0 && <>
       <button className="lib-more" onClick={() => setMore(v => !v)}>
-        {more ? t('Hide other variants') : t('More variants ({0})', fam.more.length)}<Icon name={more ? 'chevronUp' : 'chevronDown'} />
+        {more ? t('Hide other variants') : t('More variants ({0})', rest.length)}<Icon name={more ? 'chevronUp' : 'chevronDown'} />
       </button>
-      {more && <div className="list">{gymExerciseList(st, fam.more).map(row)}</div>}
+      {more && <div className="list">{rest.map(row)}</div>}
     </>}
+    <GymFilterHidden gym={gym} count={fam.recommended.length + fam.more.length - rec.length - rest.length} />
   </>
 }
 export const exerciseFamilySheet = movement => ui().openSheet(() => <ExerciseFamily movement={movement} />)

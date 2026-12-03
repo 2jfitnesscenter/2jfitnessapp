@@ -15,7 +15,7 @@ import { loadStarterPlan, confirmSheet, importFromApp, platesSheet } from '../sh
 import { ZONES } from '../lib/training-zones.js'
 import { ZONE_ORDER, ZONE_META } from '../lib/rp-volume.js'
 import { coachAvailable, hasConsent } from '../lib/coach.js'
-import { uxOn } from '../lib/features.js'
+import { uxOn, isSimpleMode, setAppMode } from '../lib/features.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { RankGuideSheet } from './Rank.jsx'
 import { ChangelogSheet } from './Changelog.jsx'
@@ -197,6 +197,17 @@ export default function Settings() {
       </Row>
       <Row icon="shield" iconTint="var(--acc)" title={t('Ranks')} subtitle={t('How ranks work, what you need, how many there are')} accessory="chevron"
         onClick={() => useUI.getState().openSheet(() => <RankGuideSheet />)} />
+    </Section>
+    <Section footer={t('Simple shows only what you need to train. Complete shows everything 2J has. Change it whenever you like — nothing is deleted.')}>
+      <Row icon="dumbbell" iconTint="var(--acc)" title={t('App mode')}>
+        <Segmented
+          className="seg-inline"
+          options={[{ value: 'simple', label: t('Simple') }, { value: 'complete', label: t('Complete') }]}
+          value={isSimpleMode(S) ? 'simple' : 'complete'}
+          onChange={v => update(s => { setAppMode(s, v) })}
+        />
+      </Row>
+      {isSimpleMode(S) && uxOn(S, 'social') && <Row icon="users" iconTint="var(--blue)" title={t('Social')} accessory="chevron" onClick={() => nav('/social')} />}
     </Section>
     <Section footer={t('Your gym may switch some features off for everyone; the rest is yours to show or hide. Nothing is deleted.')}>
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Personalise my experience')}

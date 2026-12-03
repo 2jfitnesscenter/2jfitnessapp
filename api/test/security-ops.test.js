@@ -14,6 +14,12 @@ const hasBash = spawnSync('bash', ['-c', 'command -v openssl tar gzip sha256sum 
 const opts = { skip: hasBash ? false : 'bash/openssl not available' };
 const rm = d => fs.rmSync(d, { recursive: true, force: true });
 
+// The isolated API for the admin-endpoint tests is booted BEFORE any test is registered. The backup/rehearsal tests below run bash with spawnSync, which blocks
+// this process for tens of seconds; booting after them let those tests start while the boot was still waiting, so the API's "listening" line could not be read
+// inside the helper's startup budget on a slow or busy machine (the whole file then failed although every test passed). Same budget, same checks.
+const S = await bootSocial({ tag: 'security-ops' });
+test.after(() => S.stop());
+
 /* ---------- a throw-away "server": a repo copy of the ops scripts, a data/ folder that looks like production's ---------- */
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), '2j-ops-'));
@@ -220,9 +226,7 @@ test('ops-check: alarms on a missing/failed/stale backup and a failed rehearsal,
   rm(f.root);
 });
 
-/* ---------- the admin endpoint ---------- */
-const S = await bootSocial({ tag: 'security-ops' });
-test.after(() => S.stop());
+/* ---------- the admin endpoint (the isolated API `S` is booted at the top of this file) ---------- */
 
 test('GET /api/admin/ops: admin only; reflects the ops files; public health stays minimal', async () => {
   assert.equal((await fetch(S.base + '/api/admin/ops')).status, 401);

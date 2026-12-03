@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import GymProfile, { GymCompatibility } from '../components/GymProfile.jsx'
-import { gymExerciseList } from '../lib/gym-profiles.js'
+import GymProfile, { GymCompatibility, GymFilterChip, GymFilterHidden, useGymFilter } from '../components/GymProfile.jsx'
+import { gymExerciseList, compatibleWithGym } from '../lib/gym-profiles.js'
 import { useStore } from '../store/useStore.js'
 import { t, nameFor } from '../lib/i18n.js'
 import { exerciseBrowserSheet, exerciseDetailSheet, exerciseFamilySheet } from '../sheets.jsx'
@@ -54,28 +54,32 @@ export default function Library() {
   const [move, setMove] = useState('')
   const [kind, setKind] = useState('')
   const [shown, setShown] = useState(40)
-  const [available, setAvailable] = useState(false)
+  const gym = useGymFilter(S)
   // A merged-away exercise leaves the lists (it still resolves to its target everywhere else).
   const mergedAway = new Set(mergedAwayIds(S))
   const all = allExercises(S).filter(e => !mergedAway.has(e.id))
-  const two = useMemo(() => scopeList(all, '2j'), [all])
-  const families = useMemo(() => familiesOf(two), [two])
+  // At the centre, "2J exercises" are the recommended ones its equipment allows; the member's own customs always stay.
+  const twoAll = scopeList(all, '2j')
+  const two = gym.on ? twoAll.filter(e => e.custom || compatibleWithGym(S, e)) : twoAll
+  const families = familiesOf(two)
   const fav = favSetOf(S)
   const recent = recentIdsOf(S)
   const recentSet = useMemo(() => new Set(recent), [recent.join(',')])
-  const filtering = !!(q.trim() || view || muscle || move || kind || available)
+  const filtering = !!(q.trim() || view || muscle || move || kind)
 
-  let list = view === 'fav' ? all.filter(e => fav.has(e.id)) : view === 'recent' ? recent.map(id => EXIDX[id]).filter(Boolean) : two
+  let list = view === 'fav' ? all.filter(e => fav.has(e.id)) : view === 'recent' ? recent.map(id => EXIDX[id]).filter(Boolean) : twoAll
   if (muscle) list = list.filter(e => muscle === 'cardio' ? e.bp === 'cardio' : isInMuscleGroup(e, muscle))
   if (move) list = list.filter(e => facets(e)?.movement === move)
   if (kind) list = list.filter(e => facets(e)?.kind === kind)
   if (q.trim()) list = searchExercises(list, q)
-  list = gymExerciseList(S, list, available)
-  const reset = () => { setQ(''); setView(''); setMuscle(''); setMove(''); setKind(''); setShown(40); setAvailable(false) }
+  // Favourites and recents are the member's own: never filtered away, only ordered.
+  const matched = list.length
+  list = gymExerciseList(S, list, gym.on && !view)
+  const reset = () => { setQ(''); setView(''); setMuscle(''); setMove(''); setKind(''); setShown(40); gym.reset() }
 
   return <>
     <GymProfile />
-    <button className={'chip' + (available ? ' on' : '')} aria-pressed={available} onClick={() => setAvailable(!available)}>{t('Compatible with this place')}</button>
+    <GymFilterChip gym={gym} />
     <div className="lib-head">
       <div>
         <h4 className="sec" style={{ margin: 0 }}>{t('2J exercises')}</h4>
@@ -102,6 +106,7 @@ export default function Library() {
         {list.length === 0 && <div className="empty v3-empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match in 2J exercises')}<div className="small dim" style={{ margin: '4px 0 12px' }}>{t('Try another word or clear the filters; the full library has every exercise.')}</div><Button size="sm" variant="tinted" icon="xmark" onClick={reset}>{t('Clear filters')}</Button></div>}
       </div>
       {list.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(n => n + 40)}>{t('Show more')}</Button></>}
+      <GymFilterHidden gym={gym} count={matched - list.length} />
     </> : REGIONS.map(([region, label]) => {
       const fams = families.filter(f => f.region === region)
       if (!fams.length) return null

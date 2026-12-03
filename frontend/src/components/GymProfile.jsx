@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { EQUIPMENT, EQUIPMENT_KINDS } from '../lib/protocol/movements.js'
-import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, compatibleWithGym, DEFAULT_2J_EQUIPMENT } from '../lib/gym-profiles.js'
+import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, compatibleWithGym, gymFilterDefault, DEFAULT_2J_EQUIPMENT } from '../lib/gym-profiles.js'
 import Icon from './Icon.jsx'
 
 const PROFILE_CARDS = [
@@ -110,7 +110,7 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
     if (!card.create) { change(card.id); setDraftType(''); return }
     const existing = profiles.find(p => p.type === card.id)
     if (existing) { change(existing.id); setDraftType(''); return }
-    if (editable) setDraftType(card.id)
+    setDraftType(card.id)
   }
   const addPlace = () => {
     const cleanName = name.trim()
@@ -145,7 +145,7 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
     {profiles.some(p => p.type === 'other' || p.type === 'custom') && <div className="gym-saved-places">
       <p className="gym-section-label">{t('Your saved places')}</p>
       <div className="gym-saved-place-list">{profiles.filter(p => p.type === 'other' || p.type === 'custom').map(p => <button key={p.id} className={'gym-saved-place' + (active.id === p.id ? ' selected' : '')} aria-pressed={active.id === p.id} onClick={() => change(p.id)}>{p.name}<span>{active.id === p.id ? t('Active') : <Icon name="chevronRight" />}</span></button>)}</div>
-      {editable && profiles.length < 15 && <button className="gym-add-place-link" onClick={() => setDraftType('choose')}><Icon name="plus" />{t('Add another place')}</button>}
+      {profiles.length < 15 && <button className="gym-add-place-link" onClick={() => setDraftType('choose')}><Icon name="plus" />{t('Add another place')}</button>}
     </div>}
 
     {draftType === 'choose' && <div className="gym-create-place gym-create-kind"><span>{t('Choose a place type')}</span><button className="chip" onClick={() => setDraftType('other')}>{t('Other gym')}</button><button className="chip" onClick={() => setDraftType('custom')}>{t('Custom gym')}</button></div>}
@@ -164,14 +164,31 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
         return <button key={item.id} className={'gym-equipment-chip' + (available ? ' on' : '')} type="button" aria-pressed={available} disabled><Icon name={EQUIPMENT_ICONS[item.id] || 'checkCircle'} /><span>{t(item.label)}</span>{available && <Icon name="check" className="gym-equipment-check" />}</button>
       })}
     </div>}
-    {editable && active.id !== '2j' && <PersonalEquipmentEditor key={active.id} profile={active} update={update} />}
-    {!editable && <div className="gym-material-readonly">{active.availableEquipment.map(id => t(EQUIPMENT.find(e => e.id === id)?.label || id)).join(' · ') || t('No equipment selected')}</div>}
+    {/* Home, hotel and the member's own places: the equipment is theirs to set wherever they pick the place (Library, pickers, Train with 2J, Settings). */}
+    {active.id !== '2j' && <p className="gym-sheet-intro">{t('Mark what this place has. Exercises, routines and Train with 2J will show what fits it.')}</p>}
+    {active.id !== '2j' && <PersonalEquipmentEditor key={active.id} profile={active} update={update} />}
+    {!editable && active.id === '2j' && <div className="gym-material-readonly">{active.availableEquipment.map(id => t(EQUIPMENT.find(e => e.id === id)?.label || id)).join(' · ') || t('No equipment selected')}</div>}
     <p className="gym-sheet-footnote">{t('Equipment is grouped by category. Check the specific machine before training.')}</p>
-    {editable && (active.type === 'other' || active.type === 'custom') && <button className="gym-delete-place" onClick={() => update(s => { s.gymProfiles = { ...s.gymProfiles, activeId: '2j', custom: (s.gymProfiles?.custom || []).filter(p => p.id !== active.id) } })}><Icon name="trash" />{t('Delete place')}</button>}
+    {(active.type === 'other' || active.type === 'custom') && <button className="gym-delete-place" onClick={() => update(s => { s.gymProfiles = { ...s.gymProfiles, activeId: '2j', custom: (s.gymProfiles?.custom || []).filter(p => p.id !== active.id) } })}><Icon name="trash" />{t('Delete place')}</button>}
     <div className="gym-sheet-bottom"><button className="btn gym-done-button" onClick={close}>{t('Done')}</button></div>
   </div>
 }
 
+// "Only what this place has": on by default at the official centre (lib/gym-profiles.js gymFilterDefault), off elsewhere; the member's tap wins until the
+// screen closes or they clear the filters. Following the default (not a stored boolean) means switching place in the selector re-applies the right start.
+export function useGymFilter(S) {
+  const [choice, setChoice] = useState(null)
+  const on = choice ?? gymFilterDefault(S)
+  return { on, toggle: () => setChoice(!on), reset: () => setChoice(null), show: () => setChoice(false) }
+}
+export function GymFilterChip({ gym, className = 'chip' }) {
+  return <button className={className + (gym.on ? ' on' : '')} aria-pressed={gym.on} onClick={gym.toggle}>{t('Compatible with this place')}</button>
+}
+// Shown under a filtered list when the place's equipment left exercises out, so a search never looks like "it does not exist".
+export function GymFilterHidden({ gym, count }) {
+  if (!gym.on || !(count > 0)) return null
+  return <button type="button" className="lib-more" onClick={gym.show}>{t('{0} more need equipment this place does not have — show them', count)}<Icon name="chevronDown" /></button>
+}
 export function GymCompatibility({ ex, context }) {
   const S = useStore(s => s.S)
   useStore(s => s.gymProfileRevision)
