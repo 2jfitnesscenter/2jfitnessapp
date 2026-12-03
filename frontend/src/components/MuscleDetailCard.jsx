@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { t } from '../lib/i18n.js'
+import { t, setsLabel } from '../lib/i18n.js'
 import { fmtDate, fmtNum } from '../lib/format.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 
@@ -26,7 +26,7 @@ export default function MuscleDetailCard({ detail, unit = 'kg' }) {
       : <div className="v2-md-grid">
         <div className="v2-stat"><span className="v">{fmtNum(detail.sets || 0)}</span><span className="k">{t('Sets this week')}</span>
           {trend(detail.sets, detail.prevSets) && <span className={'d ' + (detail.sets >= detail.prevSets ? 'up' : 'down')}>{trend(detail.sets, detail.prevSets)}</span>}</div>
-        {detail.last && <div className="v2-stat"><span className="v">{fmtDate(detail.last.d)}</span><span className="k">{t('Last session')} · {t('{0} sets', fmtNum(detail.last.sets))}</span></div>}
+        {detail.last && <div className="v2-stat"><span className="v">{fmtDate(detail.last.d)}</span><span className="k">{t('Last session')} · {setsLabel(fmtNum(detail.last.sets))}</span></div>}
         {detail.perWeek != null && <div className="v2-stat"><span className="v">{fmtNum(detail.perWeek)}×</span><span className="k">{t('per week, last 4 weeks')}</span></div>}
         {detail.volume != null && <div className="v2-stat"><span className="v">{fmtNum(detail.volume)} {unit}</span><span className="k">{t('Volume of its main lifts')}</span>
           {trend(detail.volume, detail.prevVolume, unit) && <span className="d">{trend(detail.volume, detail.prevVolume, unit)}</span>}</div>}

@@ -319,10 +319,12 @@ h4.sec{
   color:var(--acc);
   --icon-stroke:1.9;
 }
-.lrow-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+/* The label keeps at least its longest word and a long value wraps instead: a value that could not shrink used to
+   squeeze the label to nothing and print over it on phones ("ReglaSeguir la rutina…"). */
+.lrow-m{flex:1;min-width:min-content;display:flex;flex-direction:column;gap:1px}
 .lrow-t{font-size:calc(17px * var(--text-scale,1));letter-spacing:-.012em;line-height:1.25}
 .lrow-s{font-size:calc(13px * var(--text-scale,1));color:var(--label-2);line-height:1.3}
-.lrow-v{color:var(--label-2);font-size:calc(17px * var(--text-scale,1));letter-spacing:-.012em;flex:none}
+.lrow-v{color:var(--label-2);font-size:calc(17px * var(--text-scale,1));letter-spacing:-.012em;flex:0 1 auto;min-width:0;text-align:right}
 .lrow-c{color:var(--label);font-size:calc(15px * var(--text-scale,1));flex:none;--icon-stroke:2.4}
 .lrow-k{color:var(--acc);font-size:calc(17px * var(--text-scale,1));flex:none;--icon-stroke:2.4}
 .lrow.danger,.lrow.danger .lrow-t{color:var(--red)}
@@ -542,6 +544,9 @@ h4.sec{
 .item .tt{font-size:calc(16px * var(--text-scale,1));font-weight:400;line-height:1.25;letter-spacing:-.009em}
 .item .ss{color:var(--label-2);font-size:calc(13px * var(--text-scale,1));margin-top:2px}
 .item .grow{flex:1;min-width:0}
+/* Where the row is a <button>/<span> (it has to be, to be tappable) the title and subtitle are spans: without this they
+   ran together on one line with no space ("Full body A2 ejercicios"). */
+.item .grow>.tt,.item .grow>.ss{display:block}
 .chev{color:var(--label);flex:none;font-size:calc(15px * var(--text-scale,1));--icon-stroke:2.4}
 .tag{
   display:inline-flex;align-items:center;gap:3px;background:var(--surface-2);
@@ -2565,6 +2570,14 @@ body:has(.sync-pill) #app{padding-top:8px}
    browser (App.jsx routes it separately, before the mobile chrome). */
 #trainer-app{max-width:1160px;margin:0 auto;padding:24px 20px 60px}
 .trainer-topbar{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.trainer-name{flex:1;min-width:0;margin:0 12px;max-width:360px}
+/* Phones: the routine/program name gets its own full-width row (it was squeezed to ~110px and cut mid-word), and a
+   trainer view nested inside the app-level #trainer-app no longer pays the side padding twice. */
+@media (max-width:600px){
+  .trainer-topbar{flex-wrap:wrap}
+  .trainer-name{order:3;flex:1 1 100%;max-width:none;margin:0}
+  #trainer-app #trainer-app{padding:0}
+}
 .trainer-topbar h1{font-size:calc(26px * var(--text-scale,1));font-weight:700;letter-spacing:-.02em;margin:0}
 .trainer-topbar .sub{color:var(--label-2);font-size:calc(14px * var(--text-scale,1));margin-top:2px}
 .trainer-back{color:var(--label-2);text-decoration:none;font-size:calc(14px * var(--text-scale,1));display:flex;align-items:center;gap:4px}

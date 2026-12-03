@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import BodyMap, { BodyMapLegend } from './BodyMap.jsx'
 import { MUSCLE_NAME } from '../lib/muscles.js'
-import { t } from '../lib/i18n.js'
+import { t, setsLabel } from '../lib/i18n.js'
 import { muscleDetail } from '../lib/health-v2.js'
 import MuscleDetailCard from './MuscleDetailCard.jsx'
 
@@ -18,7 +18,7 @@ export default function BodyMapPanel({ load = {}, body = 'male', top = 3, unitLa
   const sets = m => Math.round((load[m] || 0) * 10) / 10
   const ranked = useMemo(() => Object.entries(load).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), [load])
   const max = ranked.length ? ranked[0][1] : 0
-  const fmt = v => unitLabel ? unitLabel(v) : t('{0} sets', v)
+  const fmt = v => unitLabel ? unitLabel(v) : setsLabel(v)
   const detail = S && sel ? muscleDetail(S, sel) : null
   if (!ranked.length) return null
   return <div className={'v2-bmp ' + className}>

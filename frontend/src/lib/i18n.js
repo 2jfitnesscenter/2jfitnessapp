@@ -41,6 +41,8 @@ export function t(s, ...args) {
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i])
   return v
 }
+// "1 series" is wrong in Spanish (and "1 sets" in English): one set uses the singular where the language has one.
+export const setsLabel = n => (Number(n) === 1 && (lang === 'en' || dict['{0} set']) ? t('{0} set', n) : t('{0} sets', n))
 // Instructions for an exercise in the current language (English steps as fallback).
 export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
 // Display name for an exercise in the current language — `ex.n` (always English, and the

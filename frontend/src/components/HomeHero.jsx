@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from 'react'
-import { t, dateLocale } from '../lib/i18n.js'
+import { t, dateLocale, setsLabel } from '../lib/i18n.js'
 import { exCount, fmtVol } from '../lib/format.js'
 import { setsDone, setsDoneActive } from '../lib/history.js'
 import { nextPlannedSession, justFinished, recentRecord } from '../lib/home-alive.js'
@@ -65,7 +65,7 @@ export default function HomeHero({ S, user, routine, doneToday, rescheduled, wee
         <div className="v3h-live-row"><b>{live.done}<small> / {live.total}</small></b><span>{Math.round(live.done / live.total * 100)}% · {t('sets')}</span></div>
         <ProgressBar value={live.done / live.total} label={t('Workout progress')} />
       </div>}
-      {fresh && <div className="v3h-recap"><Pill tone="acc" icon="check">{t('{0} sets', safe(() => setsDone(fresh), 0))}</Pill>{fresh.vol > 0 && <Pill icon="dumbbell">{fmtVol(fresh.vol, S.unit)}</Pill>}</div>}
+      {fresh && <div className="v3h-recap"><Pill tone="acc" icon="check">{setsLabel(safe(() => setsDone(fresh), 0))}</Pill>{fresh.vol > 0 && <Pill icon="dumbbell">{fmtVol(fresh.vol, S.unit)}</Pill>}</div>}
       {upNext && <div className="v3h-next"><Icon name="calendar" /><span>{t('Next session')} · {upNext.date.toLocaleDateString(dateLocale(), { weekday: 'long' })} · <b>{upNext.routine.name}</b></span></div>}
       {(routine || active) && <div className="v2-hero-meta">
         {routine && <Pill icon="dumbbell">{exCount((routine.ex || []).length)}</Pill>}

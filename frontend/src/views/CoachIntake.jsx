@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -65,7 +65,8 @@ export default function CoachIntake() {
   }))
   const set = patch => setP(v => ({ ...v, ...patch }))
 
-  if (!coachAvailable(config, user, { demo: DEMO, mobile: MOBILE })) { nav('/home', { replace: true }); return null }
+  // navigate() during render is ignored by the router, which left this route as a blank screen when the Coach is off.
+  if (!coachAvailable(config, user, { demo: DEMO, mobile: MOBILE })) return <Navigate to="/home" replace />
 
   const key = STEPS[step]
   const canNext = key !== 'goal' || (p.goal && p.experience)
