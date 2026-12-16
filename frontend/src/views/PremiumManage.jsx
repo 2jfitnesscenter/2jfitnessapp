@@ -57,8 +57,8 @@ export function PremiumManage() {
     <header className="pm-head"><button className="pm-back" aria-label={t('Back')} onClick={() => nav(admin ? '/admin' : '/trainer')}><Icon name="chevronLeft" /></button>
       <div className="grow"><span className="t2-eyebrow">{admin ? t('ADMINISTRATION') : t('TRAINER')}</span><h1>{t('Premium training programs')}</h1></div>
       <button className="btn primary" onClick={() => nav('/premium/manage/edit/new')}><Icon name="plus" />{t('New')}</button></header>
-    {admin && <p className={'pm-note' + (allowedByAdmin('premium') ? '' : ' warn')}><Icon name="info" />{allowedByAdmin('premium')
-      ? t('The Premium catalogue is ON for members.') : t('The Premium catalogue is OFF: members cannot start new programs; running ones keep working.')}
+    {admin && <p className={'pm-note' + (allowedByAdmin('premium') ? '' : ' warn')}><Icon name="info" /><span className="pm-note-t">{allowedByAdmin('premium')
+      ? t('The Premium catalogue is ON for members.') : t('The Premium catalogue is OFF: members cannot start new programs; running ones keep working.')}</span>
       <button className="btn plain" onClick={() => nav('/admin/features')}>{t('Feature switches')}</button></p>}
     {!admin && <p className="pm-note"><Icon name="info" />{t('You create and test your own programs. The administrator decides what reaches the catalogue.')}</p>}
     {c.status === 'loading' && <div className="pm-empty"><b>{t('Loading…')}</b></div>}

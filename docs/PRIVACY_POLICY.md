@@ -72,7 +72,6 @@ The scan flow does not keep the file or the result: the member reviews the extra
 | WHOOP | recovery, sleep, cycles, workouts, profile (read) | OAuth token kept on the server | yes | member authorizes in WHOOP | — |
 | Strava | creates an activity per finished workout | name, start time, duration, total volume; token kept on the server | yes | member authorizes in Strava | — |
 | Push services of the browser / phone vendor | notifications | notification text, device push address | yes | browser or phone permission | may involve it |
-| Google Fonts | the web app's typeface | IP address, browser details | no (web version) | — | may involve it |
 | jsDelivr | exercise images and animations in the standalone mobile build | IP address | no (mobile build) | — | — |
 | Contabo (hosting; server in "Hub Europe" — country and data centre not specified) and the HTTPS certificate authority | running the service; backups use the Auto Backup service contracted with Contabo (no independent external backup provider is known) | the stored data | no | — | not established |
 
@@ -125,5 +124,3 @@ To exercise any right or ask about the data: 2JFITNESSCENTER@GMAIL.COM. Requests
 | LEGAL_TBD_AI_PROVIDER_TERMS | terms, data-processing agreement and processing location of the real AI provider accounts |
 
 Decisions already taken and applied: trainer-side AI is used by a trainer or the administrator with access to the member, with no separate member consent switch (owner decision, 2026-10-21); staff's private professional notes stay out of the automatic export and are available on request to 2JFITNESSCENTER@GMAIL.COM, with the limits stated in section 11.
-
-Open, handled separately: the web app loads its typeface from Google Fonts (an IP address reaches Google). Self-hosting the font is a separate micro-change.

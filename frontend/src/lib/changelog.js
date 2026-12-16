@@ -13,6 +13,8 @@ export const CHANGELOG = [
   {
     version: null, date: null,
     items: [
+      'A new look: sporty type, a Home cover with a photo, and livelier sets and records',
+      'The app opens much sooner the first time',
       'Opening the app without a connection always starts the app',
       'Your week counts days trained, and its calendar works with the keyboard and screen readers',
       'For trainers: the AI answers much sooner and fails far less',

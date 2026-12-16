@@ -792,8 +792,8 @@ function ExerciseDetail({ ex, close }) {
         {variants.map(v => <div key={v.ex.id} className="item" onClick={() => exerciseDetailSheet(v.ex)}>
           <Thumb ex={v.ex} />
           <div className="grow"><div className="tt">{nameFor(v.ex)}{isRecommended(v.ex.id) && <span className="lib-2j">2J</span>}</div>
-            <div className="ss">{variantLabel(v.ex)}</div></div>
-          <span className="tag nocap">{v.reasonLabels.slice(1).join(' · ') || v.reasonLabels[0]}</span>
+            <div className="ss">{variantLabel(v.ex)}</div>
+            <span className="tag nocap" style={{ marginTop: 5 }}>{v.reasonLabels.slice(1).join(' · ') || v.reasonLabels[0]}</span></div>
           <Icon name="chevronRight" className="chev" />
         </div>)}
       </div>

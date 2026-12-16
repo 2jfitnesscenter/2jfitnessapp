@@ -1,6 +1,13 @@
 # Changelog
 
-### Inicio sin conexión y semana de Inicio (2026-12-16, sin desplegar)
+### Aspecto nuevo y carga más ligera (2026-12-16, sin desplegar)
+
+- Aspecto: tipografía deportiva, tarjetas, botones e iconos renovados, portada de Inicio con foto, barra inferior nueva y acabados en claro y oscuro, con todos los colores de acento. Animaciones al cambiar de pantalla, completar series y batir récords, que se apagan con «reducir movimiento».
+- Las fuentes van dentro de la app: ya no se pide nada a Google Fonts.
+- Primera apertura con algo más de la mitad de datos: las pantallas y las instrucciones de los ejercicios llegan después de Inicio y quedan guardadas para usarlas sin conexión.
+- Corregido: tras cerrar una ficha, un enlace normal devolvía a la pantalla anterior en vez de abrir la suya. También textos y botones que se solapaban con letra grande o en móviles estrechos.
+
+### Inicio sin conexión y semana de Inicio (2026-12-16, desplegado en `3ff54c8`)
 
 - Sin conexión, la app arranca siempre: antes podía salir la última página suelta visitada (la política de privacidad).
 - Al actualizarse solo borra las cachés antiguas de la propia app, nunca las de otra app en la misma dirección.

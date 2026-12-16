@@ -35,7 +35,7 @@ export default function LayoutEditor({ S, catalog, layout, onChange, onRestore, 
           <button type="button" className="iconbtn ux-pc-mv" disabled={i === shown.length - 1} onClick={() => move(id, 1)} aria-label={t('Move down: {0}', label)}><Icon name="arrowDown" /></button>
           {!canHide(id)
             ? <span className="le-fixed">{t('Always shown')}</span>
-            : <button type="button" className="le-btn" onClick={() => hide(id)} aria-label={t('Hide: {0}', label)}><Icon name="minus" />{t('Hide')}</button>}
+            : <button type="button" className="le-btn" onClick={() => hide(id)} aria-label={t('Hide: {0}', label)}><Icon name="minus" /><span>{t('Hide')}</span></button>}
         </div>
       })}
       {!shown.length && <div className="dim small le-empty">{t('Nothing is shown. Add a block below.')}</div>}

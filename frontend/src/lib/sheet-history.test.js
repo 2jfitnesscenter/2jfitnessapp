@@ -18,7 +18,9 @@ function fakeWindow() {
     setTimeout: (fn, ms) => { if (!ms) tasks.push(fn); return 0 }, clearTimeout: () => {},
   }
   const settle = () => { while (tasks.length) tasks.shift()() }
-  return { win, settle, go: url => win.history.pushState({ idx: entries.length }, '', url), url: () => entries[at].url }
+  // <a href="#/x">: the browser adds an entry without a state AND fires popstate, like a Back would
+  const link = url => { win.history.pushState(null, '', url); listeners.forEach(fn => fn({ state: null })); settle() }
+  return { win, settle, link, go: url => win.history.pushState({ idx: entries.length }, '', url), url: () => entries[at].url }
 }
 function setup() {
   const w = fakeWindow()
@@ -53,6 +55,11 @@ describe('the Back button with a sheet open', () => {
     const a = setup(); a.go('#/stats'); a.open('menu'); a.closeAll(); a.go('#/history')
     a.back(); expect(a.url()).toBe('#/stats')
     a.back(); expect(a.url()).toBe('#/home')
+  })
+  it('lets a plain link leave the screen after a sheet was closed on it', () => {
+    const a = setup(); a.go('#/trainer'); a.open('menu'); a.closeAll(); a.settle()
+    a.link('#/center'); expect(a.url()).toBe('#/center')
+    a.back(); expect(a.url()).toBe('#/trainer')
   })
   it('protects a sheet that stays open while the route changes under it', () => {
     const a = setup(); a.open('guide'); a.go('#/workout'); a.h.sync()

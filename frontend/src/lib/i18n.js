@@ -47,19 +47,19 @@ export const setsLabel = n => (Number(n) === 1 && (lang === 'en' || dict['{0} se
 // Instructions for an exercise in the current language (English steps as fallback).
 // They are large and only a detail shows them, so they arrive after the first screen (loadSteps); until then this is empty and the screen redraws when they do.
 export const instrFor = ex => {
-  const steps = (instr && instr[ex.id]) || ex.st || english?.[ex.id]
-  if (!steps && !ex.custom) loadSteps()
-  return steps || []
+  if (stepsFor !== lang && !ex.custom) loadSteps()
+  return (instr && instr[ex.id]) || ex.st || english?.[ex.id] || []
 }
 let english = null          // the original steps, for English and for the exercises a language has not translated
 let stepsFor = null         // the language whose steps were asked for
+let instrLang = null        // the language `instr` is in: the steps may land before the rest of a language does
 export async function loadSteps(l = lang) {
   if (stepsFor === l) return
   stepsFor = l
   try {
     const [own, en] = await Promise.all([instrPacks['../instr/' + l + '.js']?.(), instrPacks['../instr/en.js']()])
     if (stepsFor !== l) return
-    if (l !== 'en') instr = own?.default || null
+    instr = own?.default || null; instrLang = l
     english = en.default
     notify()
   } catch { stepsFor = null }   // offline: asked for again the next time a detail opens
@@ -94,12 +94,12 @@ export async function setLang(l, loadPacks = loadLocale) {
     const packs = await loadPacks(l)
     if (request !== loadRequest) return
     dict = packs.dict
-    instr = packs.instr
+    if (packs.instr || instrLang !== l) instr = packs.instr || null
     names = packs.names
     loadedLang = l
   } catch (e) {
     if (request !== loadRequest) return
-    dict = {}; instr = null; names = null; loadedLang = null
+    dict = {}; instr = null; names = null; loadedLang = null; stepsFor = instrLang = null
   }
   notify()
 }

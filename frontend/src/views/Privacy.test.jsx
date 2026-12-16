@@ -72,7 +72,7 @@ describe('AI disclosure', () => {
 describe('third parties match the code', () => {
   const providers = text(page('providers'))
   it('names exactly the providers the app talks to, with purpose, data, optionality and transfer', () => {
-    for (const s of ['Google (Gemini API)', 'Anthropic (Claude)', 'OpenAI', 'WHOOP', 'Strava', 'Push services', 'Google Fonts', 'jsDelivr', 'Hosting and infrastructure']) expect(providers).toContain(s)
+    for (const s of ['Google (Gemini API)', 'Anthropic (Claude)', 'OpenAI', 'WHOOP', 'Strava', 'Push services', 'jsDelivr', 'Hosting and infrastructure']) expect(providers).toContain(s)
     expect(providers).toContain('provided by Contabo (Hub Europe')
     expect(providers).toContain('no independent external backup provider is known')
     expect(providers).toContain('Optional')
@@ -81,7 +81,7 @@ describe('third parties match the code', () => {
   // Any new outside host in the source must be added to the policy first (and to this list).
   const ALLOWED = new Map([
     ['generativelanguage.googleapis.com', 'Google (Gemini API)'], ['api.openai.com', 'OpenAI'], ['api.prod.whoop.com', 'WHOOP'], ['www.strava.com', 'Strava'],
-    ['fonts.googleapis.com', 'Google Fonts'], ['fonts.gstatic.com', 'Google Fonts'], ['cdn.jsdelivr.net', 'jsDelivr'],
+    ['cdn.jsdelivr.net', 'jsDelivr'],
     // links and citations only: nothing is sent to these hosts at runtime
     ['developer.whoop.com', null], ['developers.strava.com', null], ['commons.wikimedia.org', null], ['upload.wikimedia.org', null], ['creativecommons.org', null],
     ['github.com', null], ['www.gnu.org', null], ['play.google.com', null], ['app.2jfitnesscenter.com', null], ['2jfitnesscenter.com', null],
@@ -125,7 +125,7 @@ describe('docs agree with the screen and the code', () => {
   const policy = doc('docs/PRIVACY_POLICY.md')
   it('the repository policy carries every placeholder and the same key statements', () => {
     for (const v of pendingItems()) expect(policy, v).toContain(v)
-    for (const s of ['Art. 6(1)(b)', 'Art. 9(2)(a)', 'external-ai-scan-v1', 'AEPD', 'Google Fonts', 'jsDelivr', 'Never sent to AI', 'LEGAL_TBD_']) expect(policy).toContain(s)
+    for (const s of ['Art. 6(1)(b)', 'Art. 9(2)(a)', 'external-ai-scan-v1', 'AEPD', 'jsDelivr', 'Never sent to AI', 'LEGAL_TBD_']) expect(policy).toContain(s)
   })
   it('trainer AI needs no member consent switch: not in the code, not in the map, not in the policy', () => {
     expect(doc('docs/DATA_MAP.md')).not.toContain('ALSO requires the member')

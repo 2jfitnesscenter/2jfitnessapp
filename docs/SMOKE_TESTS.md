@@ -8,7 +8,7 @@ with DevTools → Console open (any "Refused to …" / "violates the following C
 | 1 | Response headers (`curl -sI https://app.2jfitnesscenter.com/`) | `Content-Security-Policy`, `Permissions-Policy`, HSTS, nosniff, X-Frame-Options, Referrer-Policy present |
 | 2 | Login with passkey (browser) and create-profile screen | passkey sheet opens, login succeeds, no CSP errors |
 | 3 | Exercise images and GIFs (Library → any exercise; start a workout) | still shows, GIF animates, tap toggles to still |
-| 4 | Google Fonts (Sora headline on Home/Progress) | headline renders in Sora; fonts.googleapis.com / fonts.gstatic.com allowed |
+| 4 | Headline font on Home/Progress | condensed headline (Barlow Condensed) served by the app itself; no request to fonts.googleapis.com |
 | 5 | Share an image (finish a workout → Share; Progress → 2J Story → Share/Save) | PNG generated and shared/downloaded |
 | 6 | PDF / print export (Library → routine → export/print) | print window opens with content (blob: frame allowed) |
 | 7 | PWA / service worker | `Application → Service Workers` active; reload offline shows the app shell; update of a new build applies after closing tabs |

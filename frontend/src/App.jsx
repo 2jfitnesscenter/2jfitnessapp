@@ -159,7 +159,7 @@ function applyPrefs(theme, accent, glass, glassOpacity, glassBlur, textScale) {
   // one place that multiplier is set, from Settings → Appearance → Text size.
   de.style.setProperty('--text-scale', (Number(textScale) || 1).toFixed(3))
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
+  if (meta) meta.content = de.dataset.theme === 'light' ? '#f0f3f4' : '#0b0f11'
 }
 
 function Shell() {

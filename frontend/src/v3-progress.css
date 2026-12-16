@@ -92,7 +92,7 @@
 /* ------------------------------------------------------------------------------- 2J Story -- */
 /* fixed palette, no blur: the same node is rasterised for sharing */
 .v3-story { position: relative; isolation: isolate; overflow: hidden; width: 300px; min-height: 533px; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 18px; border-radius: 28px; color: #f4f5f6;
-  font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: Club, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
   background: radial-gradient(120% 60% at 90% -5%, rgba(47,209,139,.30), transparent 60%), radial-gradient(90% 50% at -10% 105%, rgba(47,209,139,.14), transparent 70%), linear-gradient(170deg, #1c1f22 0%, #08090a 75%); border: 1px solid rgba(255,255,255,.09); }
 .v3-story-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .v3-story-brand { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,.85); white-space: nowrap; }

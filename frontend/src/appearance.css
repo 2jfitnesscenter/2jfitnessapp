@@ -1,0 +1,546 @@
+/* Presentation only. Keep the existing theme, accent and accessibility preferences. */
+@font-face {
+  font-family: Club;
+  src: url("./look/ui.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Sport;
+  src: url("./look/head.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+:root {
+  --bg: #0b0f11;
+  --bg-el: #12181b;
+  --surface: #181f22;
+  --surface-2: #242e31;
+  --surface-3: #364146;
+  --label-2: #bac4c6;
+  --label-3: #929ea3;
+  --r-card: 21px;
+  --r-sm: 12px;
+  --edge: color-mix(in srgb, var(--label) 9%, transparent);
+  --lift: 0 6px 20px -10px #0006, inset 0 0 0 1px var(--edge);
+  --v2-r-card: 21px;
+  --v2-r-hero: 26px;
+  --club-action: var(--acc);
+}
+:root[data-theme="light"] {
+  --bg: #f0f3f4;
+  --bg-el: #fff;
+  --surface: #fff;
+  --surface-2: #edf1f2;
+  --surface-3: #dbe1e3;
+  --label: #121b1e;
+  --label-2: #526067;
+  --label-3: #657279;
+  --lift: 0 5px 16px -8px #1a354622, inset 0 0 0 1px #172f390e;
+}
+:root[data-accent="lime"] {
+  --club-action: #c1fa58;
+  --acc: #baf054;
+  --on-acc: #14200c;
+}
+:root[data-theme="light"][data-accent="lime"] {
+  --acc: #47760d;
+  --on-acc: white;
+}
+body {
+  font-family: Club, system-ui, sans-serif;
+  background-image: radial-gradient(
+    ellipse 580px 420px at 50% 0,
+    color-mix(in srgb, var(--club-action) 8%, transparent),
+    transparent
+  );
+  background-repeat: no-repeat;
+}
+.hdr h1,
+.v2-hero h1,
+.sheet h3,
+.card h2 {
+  font-family: Club, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.card,
+.v3-card,
+.v2-card {
+  box-shadow: var(--lift);
+}
+.card .big,
+.v3-card-body > b,
+.v2-stat-value {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.sheet {
+  border-radius: 26px 26px 0 0;
+}
+.sheet .grab {
+  background: var(--label-3);
+  height: 4px;
+  width: 42px;
+}
+.seg {
+  background: color-mix(in srgb, var(--label) 7%, transparent);
+  border-radius: 15px;
+  padding: 2px;
+}
+.seg button.on {
+  font-weight: 750;
+}
+.seg-sel {
+  border-radius: 12px;
+}
+.btn.primary,
+.v2-cta:not(.ghost) {
+  font-weight: 750;
+  box-shadow: 0 5px 14px -7px color-mix(in srgb, var(--acc) 52%, transparent);
+}
+:root[data-accent="lime"]
+  :is(.btn.primary, .v2-cta:not(.ghost), #tabbar button.start:not(.rec) .cir) {
+  background: var(--club-action);
+  color: #15200b;
+  border-color: transparent;
+}
+.wday.today {
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  border-radius: 16px;
+}
+.wday .num {
+  font-weight: 700;
+}
+.wday .lbl {
+  color: var(--label-2);
+}
+.setrow.done {
+  opacity: 0.76;
+}
+.setrow.done .dcell {
+  background: color-mix(in srgb, var(--acc) 9%, var(--surface-2));
+}
+.setrow .n.on {
+  box-shadow: 0 0 0 4px var(--acc-soft);
+}
+.setrow .dcell,
+.stp,
+.v3-chip {
+  font-variant-numeric: tabular-nums;
+}
+.v3-card,
+.v3-card-photo,
+.v3-card .wcov {
+  border-radius: var(--r-card);
+}
+.v3-card-body {
+  padding: 14px;
+}
+.v3-card-body > b {
+  line-height: 1.16;
+}
+.v3-card.on {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+/* Original home photograph and original HomeHero content. */
+.v2-hero {
+  background: #101618;
+  box-shadow: 0 12px 26px -14px #06191066;
+  gap: 15px;
+}
+.v2-hero-bg {
+  background: linear-gradient(
+      180deg,
+      transparent 0,
+      #10161830 110px,
+      #101618 325px
+    ),
+    linear-gradient(90deg, #090e11f7 0%, #090f13a8 50%, #090f1325),
+    url("./look/hero.webp") center top / cover;
+  bottom: auto;
+  height: 326px;
+}
+.v2-hero-bg::after {
+  display: none;
+}
+.v2-hero h1 {
+  font: 800 calc(39px * var(--text-scale)) / 1 Sport, system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+.v2-hero .sub {
+  color: #e1e6e5;
+}
+.v2-hero .v2-eyebrow {
+  letter-spacing: 0.13em;
+  color: #c2cccb;
+}
+.v2-hero-today {
+  background: linear-gradient(120deg, #121a1cee, #162023c9);
+  border-color: #ffffff20;
+  border-radius: 18px;
+  gap: 9px;
+}
+.v2-hero-title {
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  font-size: calc(24px * var(--text-scale));
+}
+.v2-hero-title .min0 {
+  overflow-wrap: anywhere;
+}
+.v2-hero .v2-cta.ghost {
+  color: #fff;
+  background: #ffffff13;
+  border: 1px solid #ffffff36;
+}
+.v2-hero .v2-cta {
+  font-weight: 750;
+  border-radius: 13px;
+}
+.v2-hero .v3h-pr {
+  background: linear-gradient(105deg, #41351af0, #1b1b16ed);
+  border: 1px solid #fbd47750;
+  border-radius: 14px;
+}
+.v2-hero .v3h-pr-k,
+.v2-hero-streak {
+  color: #ffd57b;
+}
+.v2-hero-ring {
+  background: #ffffff08;
+  border: 1px solid #ffffff0f;
+  padding: 9px 2px;
+}
+.v2-hero-ring .k {
+  color: #cad2d4;
+}
+.v2-hero-rings {
+  border: 0;
+  padding-top: 0;
+}
+.v2-hero .v2-progress {
+  height: 7px;
+}
+:root[data-accent="lime"] .v2-hero {
+  --acc: var(--club-action);
+  --green: var(--club-action);
+  --on-acc: #13200b;
+  --acc-2: #81c63c;
+}
+.v2-hero .v2-progress > i {
+  background: linear-gradient(90deg, var(--acc-2), var(--acc));
+}
+#tabbar {
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 26px -10px #07151624;
+}
+#tabbar button {
+  font-weight: 600;
+}
+#tabbar button.on .tb-ic {
+  background: color-mix(in srgb, var(--acc) 15%, transparent);
+}
+#tabbar button.start .cir {
+  border-radius: 19px;
+  box-shadow: 0 5px 13px -4px #0e1c1744, 0 0 0 4px var(--bg-el);
+}
+#tabbar button:not(.on):not(.start) .icn {
+  color: var(--label-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes club-enter {
+    from {
+      opacity: 0;
+      translate: 0 9px;
+    }
+  }
+  @keyframes club-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes club-check {
+    0% {
+      scale: 0.86;
+    }
+    58% {
+      scale: 1.1;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes club-record {
+    from {
+      rotate: -13deg;
+      scale: 0.7;
+    }
+    65% {
+      rotate: 6deg;
+      scale: 1.08;
+    }
+  }
+  @keyframes club-ring {
+    from {
+      clip-path: inset(100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  #app.vfade {
+    animation: club-enter 0.26s ease-out;
+  }
+  .v2-hero-today,
+  .v2-hero-week,
+  .v2-hero-rings {
+    animation: club-enter 0.36s var(--v2-ease) backwards;
+  }
+  .v2-hero-week {
+    animation-delay: 0.06s;
+  }
+  .v2-hero-rings {
+    animation-delay: 0.12s;
+  }
+  .v2-progress > i {
+    transform-origin: left;
+    animation: club-fill 0.7s 0.14s var(--v2-ease) backwards;
+  }
+  .v2-ring-arc {
+    animation: club-ring 0.76s 0.18s ease-out backwards;
+  }
+  .v3h-pr .icn {
+    animation: club-record 0.55s 0.12s ease-out backwards;
+  }
+  #tabbar button.on .icn,
+  .setrow .n.on .icn,
+  .sset.done .sset-t .icn {
+    animation: club-check 0.32s ease-out;
+  }
+  .v3-grid > .v3-card {
+    animation: club-enter 0.32s ease-out backwards;
+  }
+  .v3-grid > .v3-card:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .v3-grid > .v3-card:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .v3-grid > .v3-card:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .btn:active,
+  .seg button:active,
+  .v2-cta:active {
+    scale: 0.975;
+  }
+}
+.glass-on .card,
+.glass-on .tile,
+.sect-b,
+.ptab,
+.v3-prog,
+.sset:not(.warm) {
+  box-shadow: var(--lift);
+}
+.lrow-i {
+  border-radius: 10px;
+}
+.lrow-t,
+.disc-h .ttl {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lrow-s {
+  margin-top: 2px;
+}
+.hdr h1 {
+  font: 800 calc(39px * var(--text-scale)) / 1.08 Sport, system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+.ptab {
+  border-radius: 19px;
+  font-weight: 650;
+}
+.ptab-i {
+  border-radius: 14px;
+}
+.ptab.on {
+  background: #12191b;
+  color: white;
+  box-shadow: 0 6px 12px -6px #101e2266;
+}
+:root[data-accent="lime"] .ptab.on .ptab-i {
+  background: var(--club-action);
+  color: #15200b;
+}
+#app .ptabs ~ .empty {
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  border: 1px dashed var(--sep);
+  border-radius: 22px;
+  padding: 30px 18px;
+}
+.v3-cover {
+  background: linear-gradient(145deg, #182024, #0a1012);
+  box-shadow: 0 12px 25px -14px #06191066;
+}
+.v3-cover::before {
+  background: radial-gradient(
+    ellipse at 100% 0,
+    color-mix(in srgb, var(--acc) 15%, transparent),
+    transparent 55%
+  );
+}
+:root[data-accent="lime"] .v3-cover {
+  --acc: var(--club-action);
+  --on-acc: #14200c;
+}
+.v3-cover .v2-eyebrow,
+.v3-cover .v2-stat .k {
+  color: #c6cfd1;
+}
+.v3-cover .v3-cover-big .v2-num {
+  font-family: Sport, system-ui;
+  letter-spacing: 0.005em;
+  font-size: calc(64px * var(--text-scale));
+}
+.v3-cover .v3-cover-stats {
+  border-radius: 16px;
+  background: #ffffff09;
+  padding: 14px 12px;
+  border: 1px solid #ffffff0f;
+}
+.v3-cover .v3-cover-seg button.on {
+  background: transparent;
+}
+.ax .ax-head h3 {
+  font: 800 calc(30px * var(--text-scale)) / 1.1 Sport, system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-accent="lime"] .ax .ax-tile.primary {
+  background: linear-gradient(115deg, #c7fc60, #a5ec41);
+  color: #172007;
+  box-shadow: 0 8px 18px -14px #bafa51;
+  border: 0;
+}
+.ax .ax-tile {
+  border-radius: 17px;
+}
+.ax .ax-txt b {
+  line-height: 1.2;
+}
+.workout .v3-hdr .wtitle {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.workout .v3-prog {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--acc) 10%, var(--surface)),
+    var(--surface)
+  );
+}
+.workout .v3-prog-sets b {
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ptab.on .ptab-i {
+    animation: club-check 0.32s ease-out;
+  }
+  .ax .ax-tile,
+  .v3-cover-stats .v2-stat,
+  .sect-b > .lrow {
+    animation: club-enter 0.28s var(--v2-ease) backwards;
+  }
+  .ax .ax-tile:nth-child(2),
+  .v3-cover-stats .v2-stat:nth-child(2) {
+    animation-delay: 0.045s;
+  }
+  .ax .ax-tile:nth-child(3),
+  .v3-cover-stats .v2-stat:nth-child(3) {
+    animation-delay: 0.09s;
+  }
+  .v3-cover-big .v2-num {
+    animation: club-enter 0.42s var(--v2-ease) backwards;
+  }
+}
+@media(max-width:480px){
+  .ax :is(.ax-feat,.ax-grid) .ax-tile:not(:only-child) {
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:flex-start;
+    gap:7px;
+    padding:11px 9px;
+  }
+  .ax .ax-tile:not(.primary) .ax-ico{width:30px;height:30px;flex-basis:30px}
+  .ax .ax-tile:not(.primary) .ax-txt b{font-size:calc(14px * var(--text-scale))}
+}
+@media(max-width:360px){
+  .ax .ax-feat,.ax .ax-grid{grid-template-columns:1fr}
+  .ax :is(.ax-feat,.ax-grid) .ax-tile:not(:only-child) {flex-direction:row;align-items:center}
+}
+/* The chosen section must stand out on the dark theme too, where its fill is almost the page's. */
+:root[data-theme="dark"] .ptab.on {
+  background: color-mix(in srgb, var(--acc) 13%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 60%, transparent);
+}
+/* Covers stay dark in the light theme, so what is drawn on them keeps the bright accent. */
+:root[data-accent="lime"] .wcov {
+  --acc: var(--club-action);
+  --on-acc: #14200c;
+}
+/* A figure and its unit never split: three columns on a phone, narrower type only if they still do not fit. */
+.v3-cover .v3-cover-stats {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px 8px;
+}
+.v3-cover-stats .v2-stat .v {
+  white-space: nowrap;
+  font-size: calc(19px * var(--text-scale));
+}
+/* The main button and "Train" are solid in every accent, not only in lime. */
+:root:not([data-accent="lime"]) :is(.btn.primary, #tabbar button.start:not(.rec) .cir) {
+  background: var(--acc);
+  color: var(--on-acc);
+  border-color: transparent;
+}
+/* A black or grey accent would vanish on the surfaces that are always dark. */
+:root:is([data-accent="black"], [data-accent="grey"]) :is(.v2-hero, .v3-cover, .wcov) {
+  --acc: #dfe5e6;
+  --acc-2: #a9b3b6;
+  --on-acc: #14191b;
+}
+/* Large text on a small phone: long Spanish words must fit the screen. */
+.hdr h1,
+.v2-hero h1 {
+  font-size: min(calc(39px * var(--text-scale)), 12.4vw);
+  overflow-wrap: anywhere;
+}
+.v2-hero-meta .v2-pill {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 360px) {
+  .lrow:has(> .seg, > * > .seg) {
+    flex-wrap: wrap;
+  }
+}
+/* On a computer the menu floats, so it is round on every side. */
+@media (min-width: 1000px) {
+  #tabbar {
+    border-radius: 22px;
+  }
+}
+/* A field on a white card needs its own edge. */
+:root[data-theme="light"] :is(.card, .sheet, .center) :is(.field, .input) {
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--sep);
+}
+:root[data-theme="light"] :is(.card, .sheet, .center) :is(.field, .input):focus {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}

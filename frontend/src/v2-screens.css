@@ -12,7 +12,7 @@
   background: url('/brand/logo-mark.png') right top / contain no-repeat; filter: brightness(0) invert(1); opacity: .06; }
 .v2-hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .min0 { min-width: 0; }
-.v2-hero h1 { font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+.v2-hero h1 { font-family: Sport, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
   font-weight: 800; font-size: calc(27px * var(--text-scale,1)); line-height: 1.1; letter-spacing: -.02em; margin: 0; color: #fff; }
 .v2-hero .sub { color: rgba(255,255,255,.62); font-size: calc(14px * var(--text-scale,1)); margin-top: 5px; }
 .v2-hero .v2-eyebrow { color: rgba(255,255,255,.55); }
