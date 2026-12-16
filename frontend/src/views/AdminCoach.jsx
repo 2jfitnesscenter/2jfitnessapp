@@ -65,7 +65,7 @@ export default function AdminCoach() {
   return <div className="card" style={{ borderColor: live ? 'var(--acc)' : undefined }}>
     <div className="row between" style={{ marginBottom: 8 }}>
       <h2 style={{ margin: 0 }}>{t('AI Coach')}</h2>
-      <Switch checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
+      <Switch label={t('AI Coach')} checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
     </div>
 
     {!d.enabled && <div className="muted small">{t('Off. Users see no Coach anywhere in the app.')}</div>}

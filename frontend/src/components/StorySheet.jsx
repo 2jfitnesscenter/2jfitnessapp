@@ -46,7 +46,7 @@ export function StorySheet({ initialPeriod = 'month', close }) {
       : <div className="v3-story-preview" style={fit.h ? { height: fit.h } : undefined}><div className="v3-story-fit" style={{ transform: `scale(${fit.k})` }}><StoryCard story={story} ref={ref} /></div></div>}
     {canBody && !story.empty && <label className="v3-story-opt">
       <span><b>{t('Include my weight change')}</b><small>{t('Off by default. Nothing else about your health is ever included.')}</small></span>
-      <Switch checked={body} onChange={setBody} />
+      <Switch label={t('Include my weight change')} checked={body} onChange={setBody} />
     </label>}
     {!story.empty && <>
       <div className="small muted" style={{ margin: '4px 0 10px' }}>{t('This card contains only what you see on it.')}</div>

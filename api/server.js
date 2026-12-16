@@ -2363,7 +2363,7 @@ const routes = {
     const program = {
       id: crypto.randomBytes(9).toString('base64url'),
       name: `Plan rápido (${GOAL_LABEL_ES[body.goal] || GOAL_LABEL_ES.longevity})`,
-      emoji: 'sparkles', routineIds: routines.map(r => r.id), week
+      emoji: 'sparkles', routineIds: routines.map(r => r.id), week, activatedAt: Date.now()
     };
     S.programs = [...(S.programs || []), program];
     S.activeProgramId = program.id;
@@ -3499,6 +3499,7 @@ const routes = {
     const program = { id: existingIdx >= 0 ? body.programId : crypto.randomBytes(9).toString('base64url'), name, emoji: String(body.emoji || 'folder').slice(0, 20), routineIds, week };
     const programMeta = sanitizePlanMeta(body.meta);
     if (programMeta) program.meta = programMeta;
+    if (S.programs[existingIdx]?.activatedAt) program.activatedAt = S.programs[existingIdx].activatedAt;
     const cover = coverFromBody(body, existingIdx >= 0 ? S.programs[existingIdx] : null);
     if (cover.error) return json(res, 400, { error: cover.error });
     if (cover.image) program.image = cover.image;

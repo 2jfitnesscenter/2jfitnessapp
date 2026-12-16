@@ -699,7 +699,7 @@ function BoardDetailSheet({ post: initial, onChanged, close }) {
 
 function ChallengeCard({ c, onOpen }) {
   const metricLabel = c.type === 'frequency'
-    ? `${c.targetWorkouts} entrenos`
+    ? t('{0} workouts', c.targetWorkouts)
     : `${c.targetValue} ${c.metric === 'volume' ? 'kg' : c.metric === 'reps' ? 'reps' : 'series'} · ${c.exName || c.exId}`
   return <div className="item v2-challenge" onClick={() => onOpen(c)}>
     <span className="lrow-i"><Icon name="trophy" /></span>
@@ -796,8 +796,8 @@ function ChallengeDetailSheet({ id, onChanged, close }) {
     <Button icon="upload" style={{ width: '100%', margin: '0 0 10px' }} onClick={() => openSheet(close2 => <SocialShareSheet data={socialCardPayload('challenge', { title: c.name, subtitle: c.description || t('Train together'), metric: c.type === 'frequency' ? t('{0} workouts', c.targetWorkouts) : `${c.targetValue} ${unitLabel}`, date: `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}` })} shareTarget={{ kind: 'challenge', targetId: c.id }} close={close2} />, { kind: 'center' })}>{t('Share')}</Button>
     {c.description && <div className="small dim" style={{ margin: '6px 0 12px', lineHeight: 1.5 }}>{c.description}</div>}
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-      <span className="tag acc">{c.type === 'frequency' ? `${c.targetWorkouts} entrenos` : `${c.targetValue} ${unitLabel} · ${c.exName}`}</span>
-      <span className="tag">{fmtDate(c.startDate)} – {fmtDate(c.endDate)}</span>
+      <span className="tag acc nocap">{c.type === 'frequency' ? t('{0} workouts', c.targetWorkouts) : `${c.targetValue} ${unitLabel} · ${c.exName}`}</span>
+      <span className="tag nocap">{fmtDate(c.startDate)} – {fmtDate(c.endDate)}</span>
     </div>
     <h4 className="sec" style={{ marginTop: 0 }}>Clasificación</h4>
     <div className="list" style={{ marginBottom: 14 }}>

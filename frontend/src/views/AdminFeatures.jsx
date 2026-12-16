@@ -35,7 +35,7 @@ export default function AdminFeatures() {
       <div className="ux-list">{g.keys.map(f => { const on = allowedByAdmin(f.key); return <div key={f.key} className={'ux-card' + (on ? ' on' : '')}>
         <span className="ux-ico"><Icon name={f.icon} /></span>
         <div className="ux-txt"><div className="ux-t">{t(f.label)}</div><div className="ux-s">{t(f.sub)}</div></div>
-        <Switch checked={on} disabled={busy === f.key} onChange={v => toggle(f.key, v)} />
+        <Switch label={t(f.label)} checked={on} disabled={busy === f.key} onChange={v => toggle(f.key, v)} />
       </div> })}</div>
     </section>)}
     <p className="ux-foot">{t('Changes reach every member the next time the app opens. Turning a feature off hides it; no data is deleted.')}</p>

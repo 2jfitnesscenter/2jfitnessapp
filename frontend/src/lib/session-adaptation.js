@@ -201,9 +201,14 @@ export function weekReorderSuggestion(S, today) {
   }
   const completed = new Set(workoutByDate.keys())
   const missed = []
+  // The weekly plan only counts from the day it became active: a plan created today has no missed sessions behind it.
+  // Days assigned by hand (dayPlan) are explicit and always count. Programs saved before `activatedAt` existed keep the full look-back.
+  const program = (S.programs || []).find(p => p.id === S.activeProgramId)
+  const activeSince = Math.max(Number(program?.activatedAt) || 0, Number(program?.startedAt) || 0)
+  const planFrom = activeSince > 0 ? isoOf(new Date(activeSince)) : ''
   for (let date = lookbackStart; date < today; date = addDays(date, 1)) {
     const rid = S.dayPlan?.[date] !== undefined ? (S.dayPlan[date] === 'rest' || isMovedDayPlan(S.dayPlan[date]) ? null : dayPlanRoutineId(S.dayPlan[date])) : null
-    const effectiveId = rid || (S.dayPlan?.[date] === undefined ? effectiveRoutineId(S, date) : null)
+    const effectiveId = rid || (S.dayPlan?.[date] === undefined && date >= planFrom ? effectiveRoutineId(S, date) : null)
     if (!effectiveId || completed.has(date) || isMovedDayPlan(S.dayPlan?.[date]) || dayNoteOf(S, date)) continue // an explained skip is not a missed session
     const routine = (S.routines || []).find(r => r.id === effectiveId)
     if (routine) missed.push({ date, routineId: routine.id, routine })

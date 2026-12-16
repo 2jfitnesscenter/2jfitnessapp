@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import { SyncClient } from './sync-client.js'
-import { pruneSyncRecoveries, resolveConflictSafely, resolveErrorCode, RECOVERY_KEEP } from './sync-recovery.js'
+import { enqueueSafely, pruneSyncRecoveries, resolveConflictSafely, resolveErrorCode, RECOVERY_KEEP } from './sync-recovery.js'
 
 const quota = () => Object.assign(Error('full'), { name: 'QuotaExceededError' })
 
@@ -101,4 +101,48 @@ test('storage that stays full is reported as STORAGE_FULL, not as a connection e
   const f = fixture(); await f.client.sync(); await f.conflict('a')
   f.storage.setItem = () => { throw quota() }
   await expect(resolveConflictSafely(f.client, f.storage, 'server')).rejects.toMatchObject({ code: 'STORAGE_FULL' })
+})
+
+describe('saving a change when the browser storage is nearly full', () => {
+  // A storage with a real size limit, counted like a browser does (keys + values).
+  const limited = (max, seed = {}) => {
+    const map = new Map(Object.entries(seed))
+    const used = () => [...map].reduce((a, [k, v]) => a + k.length + v.length, 0)
+    return { map, get length() { return map.size }, key: i => [...map.keys()][i] ?? null, getItem: k => map.get(k) ?? null, removeItem: k => map.delete(k),
+      setItem(k, v) { if (used() - (map.get(k)?.length || 0) + v.length + (map.has(k) ? 0 : k.length) > max) throw quota(); map.set(k, v) } }
+  }
+  const big = (id, n) => ({ workouts: [{ id, pad: 'x'.repeat(n) }] })
+  const device = storage => new SyncClient({ uid: 'user', storage, onChange: () => {}, initial: { workouts: [] }, api: async () => { throw Error('offline') } })
+  const pending = storage => [...storage.map.keys()].filter(k => k.includes(':op:'))
+
+  it('makes room by dropping what can be downloaded again', () => {
+    const storage = limited(9000, { 'premium_catalog:user': 'c'.repeat(6000) })
+    const client = device(storage)
+    enqueueSafely(client, storage, 'save', big('a', 1500))
+    expect(storage.map.has('premium_catalog:user')).toBe(false)
+    expect(pending(storage)).toHaveLength(1)
+    expect(JSON.parse(storage.getItem(client.key)).operations).toHaveLength(1)
+  })
+  it('keeps a change whose operation was stored even if the journal no longer fits, also after a restart', () => {
+    const storage = limited(4000)
+    const client = device(storage)
+    enqueueSafely(client, storage, 'save', big('a', 1500))       // operation 1.5k + journal 3k: only the operation fits
+    expect(client.record.operations).toHaveLength(1)
+    const roomier = limited(99999)
+    for (const [k, v] of storage.map) roomier.map.set(k, v)
+    const again = device(roomier)
+    expect(again.record.operations).toHaveLength(1)
+  })
+  it('refuses with a reason when not even the change fits, and leaves nothing half done', () => {
+    const storage = limited(800)
+    const client = device(storage)
+    expect(() => enqueueSafely(client, storage, 'save', big('a', 1500))).toThrow(expect.objectContaining({ code: 'STORAGE_FULL' }))
+    expect(client.record.operations).toHaveLength(0); expect(pending(storage)).toHaveLength(0)
+  })
+  it('never touches other accounts’ pending changes', () => {
+    const storage = limited(800, { 'gym_sync_v2:other:op:1': '{}' })
+    const client = device(storage)
+    expect(() => enqueueSafely(client, storage, 'save', big('a', 1500))).toThrow()
+    expect(storage.map.has('gym_sync_v2:other:op:1')).toBe(true)
+  })
 })

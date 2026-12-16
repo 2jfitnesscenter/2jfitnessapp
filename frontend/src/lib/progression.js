@@ -118,6 +118,9 @@ function loadable(S, cfg, from, target) {
   if (r != null) return r
   return stepWeight(S, eq, from, target > from ? 1 : -1) === from ? from : target
 }
+// `by` more than `from`, on a load the equipment has. From a load off the step's grid (22.5 with steps of 5) rounding the sum can go up (30) and
+// loadable() up again (32.5), which doubled the jump: the plain sum is tried too and the smaller increase wins.
+const stepUp = (S, cfg, from, by, step) => Math.min(loadable(S, cfg, from, snap(from + by, step)), loadable(S, cfg, from, Math.round((from + by) * 100) / 100))
 const topOfRange = (policy, w, reps) => ({ policy, kind: 'hold', weight: w, reps,
   why: ['Heaviest load this equipment offers — same weight, work the reps.'] })
 const delta = (a, b) => Math.round((a - b) * 100) / 100
@@ -151,6 +154,7 @@ export function readSession(entry, fallback) {
     const held = sets.map(s => (s.done ? (s.sec || 0) : 0))
     return {
       mode, goal, held,
+      planGoal: target.planSec || goal,
       weight: Math.max(0, ...sets.filter(s => s.done).map(s => s.w || 0)),
       best: Math.max(0, ...held),
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
@@ -174,6 +178,7 @@ export function readSession(entry, fallback) {
   const reps = sets.map(s => (s.done ? (s.r || 0) : 0))
   return {
     mode, goal, reps,
+    planGoal: target.planReps || goal,
     ...workingLoadEvidence(sets),
     ...effortStats(sets),                                  // { effort (RPE scale), rated } — lib/autoreg.js
     low: reps.length ? Math.min(...reps) : 0,
@@ -204,6 +209,19 @@ export function stallCount(sessions) {
   }
   return n
 }
+// The misses that count towards the next deload: only those since the load (or a hold's target time) was last eased.
+// The lighter work gets its own attempts — otherwise the first miss after a deload asks for yet another one.
+function stallsAtLoad(sessions) {
+  let from = sessions.length - 1
+  const eased = (a, b) => b.weight < a.weight || (b.mode === 'time' && b.goal < a.goal)
+  while (from > 0 && !eased(sessions[from - 1], sessions[from])) from--
+  return stallCount(sessions.slice(Math.max(0, from)))
+}
+// The goal the last session is judged against. Bodyweight and timed targets rise from session to session and travel with the
+// workout (targetForPrescription); when the plan itself was edited since, the plan's new number wins.
+const goalFor = (last, planned) => (planned > 0 && last.planGoal > 0 && last.planGoal !== planned ? planned : last.goal || planned || 0)
+// Past this many reps a bodyweight exercise needs load or a harder variation, not one more rep.
+const BODYWEIGHT_REPS_CAP = 30
 
 /**
  * The next prescription for one exercise.
@@ -237,19 +255,20 @@ function policyPrescription(S, cfg, routine) {
   const last = sessions[sessions.length - 1]
   if (!last) return { policy, kind: 'first', why: ['Nothing logged yet — this session sets the baseline.'] }
 
-  const stalls = stallCount(sessions)
+  const stalls = mode === 'cardio' ? stallCount(sessions) : stallsAtLoad(sessions)
   const deloadAt = DELOAD_AFTER[policy] || 3
 
   if (mode === 'time') {
-    if (last.ok) {
-      const sec = (last.goal || cfg.sec || 0) + inc
+    const goal = goalFor(last, cfg.sec)
+    if (last.held.length && last.held.every(h => h >= goal) && (last.ok || goal !== last.goal)) {
+      const sec = goal + inc
       return { policy, kind: 'up', sec, why: ['Held every set for the full time — target up by {0}s.', inc] }
     }
     if (stalls >= deloadAt) {
-      const sec = deloadTo(last.goal || cfg.sec || 0, 5)
+      const sec = deloadTo(goal, 5)
       return { policy, kind: 'deload', sec, why: ['Short {0} sessions in a row — back off to {1}s and build up again.', stalls, sec] }
     }
-    return { policy, kind: 'hold', sec: last.goal || cfg.sec, why: ['Last time came up short — same target again.'] }
+    return { policy, kind: 'hold', sec: goal, why: ['Last time came up short — same target again.'] }
   }
 
   if (mode === 'cardio') {
@@ -282,8 +301,11 @@ function policyPrescription(S, cfg, routine) {
   // top of it simply gets passed once you exceed it, which is the right moment to add load
   // or move to a harder variation anyway.
   if (w <= 0) {
-    const goal = last.goal || cfg.reps || 0
-    if (last.ok && goal > 0) return { policy, kind: 'up', weight: 0, reps: goal + 1, why: ['Bodyweight — every rep last time, so go for {0} this time.', goal + 1] }
+    const goal = goalFor(last, cfg.reps)
+    const clean = goal === last.goal ? last.ok : last.reps.length > 0 && last.reps.every(n => n >= goal)
+    const cap = Math.max(BODYWEIGHT_REPS_CAP, cfg.reps || 0)
+    if (clean && goal >= cap) return { policy, kind: 'hold', weight: 0, reps: goal, why: ['Bodyweight — {0} reps in every set: add load or pick a harder variation.', goal] }
+    if (clean && goal > 0) return { policy, kind: 'up', weight: 0, reps: goal + 1, why: ['Bodyweight — every rep last time, so go for {0} this time.', goal + 1] }
     return { policy, kind: 'hold', weight: 0, reps: goal || undefined, why: ['Bodyweight — same target again until every set is clean.'] }
   }
   const previous = sessions[sessions.length - 2]
@@ -303,7 +325,7 @@ function policyPrescription(S, cfg, routine) {
   }
   if (policy === 'double') {
     if (last.ok) {
-      const up = loadable(S, cfg, w, snap(w + inc, inc))
+      const up = stepUp(S, cfg, w, inc, inc)
       if (up <= w) {
         const held = topOfRange(policy, w, bottom)
         // Triple at its set cap with no heavier load available: keep the extra sets, don't drop them.
@@ -324,7 +346,7 @@ function policyPrescription(S, cfg, routine) {
     // Greyskull's final set is taken to failure: double the target reps there and you have
     // earned a double jump.
     const dbl = policy === 'greyskull' && last.goal > 0 && last.amrap >= last.goal * 2
-    const up = loadable(S, cfg, w, snap(w + (dbl ? inc * 2 : inc), inc))
+    const up = stepUp(S, cfg, w, dbl ? inc * 2 : inc, inc)
     if (up <= w) return topOfRange(policy, w)
     return {
       policy, kind: 'up', weight: up,
@@ -333,16 +355,18 @@ function policyPrescription(S, cfg, routine) {
         : ['Every rep last time — {0} {1} more.', delta(up, w), unit]
     }
   }
+  // The plan's reps, not last time's: buildSets prefills what was done, and what was done is what fell short.
+  const planned = cfg.reps || last.goal || undefined
   if (stalls >= deloadAt) {
     const dw = loadable(S, cfg, w, deloadTo(w, inc))
     return {
-      policy, kind: 'deload', weight: dw,
+      policy, kind: 'deload', weight: dw, reps: planned,
       why: stalls > 1
         ? ['Missed reps {0} sessions running — reset to {1} {2} and work back up.', stalls, dw, unit]
         : ['Missed reps — reset to {0} {1} and work back up.', dw, unit]
     }
   }
-  return { policy, kind: 'hold', weight: w, why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
+  return { policy, kind: 'hold', weight: w, reps: planned, why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
 }
 
 /**
@@ -365,7 +389,7 @@ function regulate(S, cfg, routine, p) {
   if (sig.kind === 'easy' && p.kind === 'up') {
     // one more real step on top of the planned one (what the equipment can actually hold), never more than +15 % over the last load
     const inc = cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
-    const bigger = loadable(S, cfg, p.weight, snap(p.weight + (p.weight - w), inc))
+    const bigger = stepUp(S, cfg, p.weight, p.weight - w, inc)
     if (bigger > p.weight && (bigger - w) / w <= 0.15) return { ...p, weight: bigger, auto: 'faster', why: ['Every rep, and clearly easy (RPE 7 or lower) three sessions running — {0} {1} more.', delta(bigger, w), unit] }
   }
   return p
@@ -406,12 +430,18 @@ export function applyPrescription(sets, p) {
   })
 }
 
-// Cardio's effective target belongs to this workout entry, not the saved routine. Keeping it
-// beside the existing target lets history judge the result against what was actually prescribed.
+// The effective target of cardio, timed and bodyweight work belongs to this workout entry, not the saved routine. Keeping it
+// beside the existing target lets history judge the result against what was actually prescribed — and lets it keep rising.
+// `planSec` / `planReps` remember the plan's own number, so an edited plan is recognised (goalFor).
 export function targetForPrescription(cfg, plan) {
   const sets = plan?.sets != null && plan.kind !== 'off' && plan.kind !== 'first' ? { sets: plan.sets } : {}
-  if (modeOf(cfg) !== 'cardio' || !plan || plan.kind === 'off' || plan.kind === 'first') return { ...cfg, ...sets }
-  return { ...cfg, ...sets, ...(plan.min != null ? { min: plan.min } : {}), ...(plan.speed != null ? { speed: plan.speed } : {}) }
+  const mode = modeOf(cfg)
+  const target = { ...cfg, ...sets }
+  if (!plan || plan.kind === 'off' || plan.kind === 'first') return target
+  if (mode === 'cardio') return { ...target, ...(plan.min != null ? { min: plan.min } : {}), ...(plan.speed != null ? { speed: plan.speed } : {}) }
+  if (mode === 'time' && plan.sec > 0 && plan.sec !== cfg.sec) return { ...target, sec: plan.sec, planSec: cfg.sec }
+  if (mode === 'reps' && plan.weight === 0 && plan.reps > 0 && plan.reps !== cfg.reps && EXIDX[cfg.id]?.eq === 'body weight') return { ...target, reps: plan.reps, planReps: cfg.reps }
+  return target
 }
 
 // Turns a routine into the `entries` a live session drives (S.active.entries and the finished

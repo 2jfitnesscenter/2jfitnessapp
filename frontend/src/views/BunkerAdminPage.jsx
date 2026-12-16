@@ -208,15 +208,15 @@ function SettingsCard({ settings, onPatch }) {
     </div>
     <div className="bkadm-setting">
       <span>{t('Rest-over sound alert')}</span>
-      <button className={'bkadm-toggle' + (settings.enableRestEndBeep ? ' on' : '')} onClick={() => onPatch({ enableRestEndBeep: !settings.enableRestEndBeep })}><i /></button>
+      <button role="switch" aria-checked={!!settings.enableRestEndBeep} aria-label={t('Rest-over sound alert')} className={'bkadm-toggle' + (settings.enableRestEndBeep ? ' on' : '')} onClick={() => onPatch({ enableRestEndBeep: !settings.enableRestEndBeep })}><i /></button>
     </div>
     <div className="bkadm-setting">
       <span>{t('Pulsing highlight on finished rest')}</span>
-      <button className={'bkadm-toggle' + (settings.highlightFinishedRest ? ' on' : '')} onClick={() => onPatch({ highlightFinishedRest: !settings.highlightFinishedRest })}><i /></button>
+      <button role="switch" aria-checked={!!settings.highlightFinishedRest} aria-label={t('Pulsing highlight on finished rest')} className={'bkadm-toggle' + (settings.highlightFinishedRest ? ' on' : '')} onClick={() => onPatch({ highlightFinishedRest: !settings.highlightFinishedRest })}><i /></button>
     </div>
     <div className="bkadm-setting">
       <span>{t('Hide exact weights on the public screen')}</span>
-      <button className={'bkadm-toggle' + (settings.hideWeightsInPublicView ? ' on' : '')} onClick={() => onPatch({ hideWeightsInPublicView: !settings.hideWeightsInPublicView })}><i /></button>
+      <button role="switch" aria-checked={!!settings.hideWeightsInPublicView} aria-label={t('Hide exact weights on the public screen')} className={'bkadm-toggle' + (settings.hideWeightsInPublicView ? ' on' : '')} onClick={() => onPatch({ hideWeightsInPublicView: !settings.hideWeightsInPublicView })}><i /></button>
     </div>
     <div className="bkadm-setting">
       <span>{t('Personal panel auto-lock')}</span>
@@ -264,7 +264,7 @@ export default function BunkerAdminPage() {
       <div className="bkadm-panel">
         <h2 className="bkadm-h2">{t('Active sessions')}</h2>
         {sessions.length === 0 ? (
-          <div className="dim small" style={{ padding: '10px 2px' }}>{t('Nobody checked in yet — be the first.')}</div>
+          <div className="bkadm-sub" style={{ padding: '10px 2px' }}>{t('Nobody checked in yet — be the first.')}</div>
         ) : (
           <div className="bkadm-grid">
             {sessions.map(s => <SessionCard key={s.uid} s={s} onPause={pause} onClose={close} onAssist={setAssistUid} />)}

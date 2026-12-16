@@ -88,7 +88,7 @@ export default function PlanReviewCard({ memberId, bundle: initialBundle, onBack
           <div className="lrow-t">{t('Group into a scheduled program')}</div>
           <div className="lrow-s">{t('Groups the included routines into a new program with the AI’s suggested weekly schedule.')}</div>
         </div>
-        <Switch checked={schedule} onChange={setSchedule} />
+        <Switch label={t('Group into a scheduled program')} checked={schedule} onChange={setSchedule} />
       </div>
     </div>}
 

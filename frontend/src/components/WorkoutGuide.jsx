@@ -99,7 +99,7 @@ function WorkoutGuide({ close, onDone, replay }) {
       <div className="sect-b g-opts">
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Complete sets automatically')}</span>
           <span className="lrow-s">{t('When the last value is entered, the set is ticked off for you. Never with data missing.')}</span></span>
-          <Switch checked={prefs.autoComplete} onChange={v => pref('autoCompleteSets', v)} /></div>
+          <Switch label={t('Complete sets automatically')} checked={prefs.autoComplete} onChange={v => pref('autoCompleteSets', v)} /></div>
       </div>
     </section>}
 
@@ -118,11 +118,11 @@ function WorkoutGuide({ close, onDone, replay }) {
       </div>
       <div className="sect-b g-opts">
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Alert when rest ends')}</span></span>
-          <Switch checked={prefs.restAlert} onChange={v => useUI.getState().setRestAlertPreference(v)} /></div>
+          <Switch label={t('Alert when rest ends')} checked={prefs.restAlert} onChange={v => useUI.getState().setRestAlertPreference(v)} /></div>
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Sound')}</span></span>
-          <Switch checked={prefs.sound} disabled={!prefs.restAlert} onChange={v => pref('sound', v)} /></div>
+          <Switch label={t('Sound')} checked={prefs.sound} disabled={!prefs.restAlert} onChange={v => pref('sound', v)} /></div>
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Vibration')}</span></span>
-          <Switch checked={prefs.vibrate} disabled={!prefs.restAlert} onChange={v => pref('restVibrate', v)} /></div>
+          <Switch label={t('Vibration')} checked={prefs.vibrate} disabled={!prefs.restAlert} onChange={v => pref('restVibrate', v)} /></div>
       </div>
     </section>}
 
@@ -141,9 +141,9 @@ function WorkoutGuide({ close, onDone, replay }) {
       </div>
       <div className="sect-b g-opts">
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Show exercise images')}</span></span>
-          <Switch checked={prefs.images} onChange={v => pref('showExerciseImages', v)} /></div>
+          <Switch label={t('Show exercise images')} checked={prefs.images} onChange={v => pref('showExerciseImages', v)} /></div>
         <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Show tips')}</span></span>
-          <Switch checked={prefs.tips} onChange={v => pref('showExerciseTips', v)} /></div>
+          <Switch label={t('Show tips')} checked={prefs.tips} onChange={v => pref('showExerciseTips', v)} /></div>
       </div>
     </section>}
 

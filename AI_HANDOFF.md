@@ -1041,6 +1041,20 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - **Para una release futura:** retarget de las guardas de la plantilla de runner (contadores de features/rutas/seeds), añadir `build-opposition-profiles --check` y
   `sync-opposition-model --check` al PrepareOnly; NO relajar guardas.
 
+## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; SIN commit, SIN deploy)
+
+- Progresión: tras un fallo o descarga se precargan las reps del plan; los fallos cuentan desde la última bajada de carga; peso corporal (tope 30) y tiempo siguen subiendo;
+  `stepUp` evita que una carga fuera de la rejilla (22,5) suba dos escalones.
+- `lib/sheet-history.js`: Atrás/Escape cierran la hoja superior (entrada de historial «guard»; no se retira al cerrar, se salta). Las hojas `locked` no se cierran.
+- `program.activatedAt` (opcional): `weekReorderSuggestion` no cuenta sesiones anteriores al plan. Lo conserva `POST /api/trainer/member-program`.
+- `enqueueSafely` / `freeStorage` en `lib/sync-recovery.js`: protección por fuera de `sync-client.js` (intacto) cuando el almacenamiento se llena.
+- **Almacenamiento compacto (autorizado por el propietario):** `lib/sync-storage.js` (`compactStorage` + `CompactSyncClient`, que solo sustituye `persist`) guarda cada entreno
+  una vez en `gym_sync_v2:<uid>` (`packed`) y en `:opx:` (cambios con referencias a la copia del servidor). `sync-client.js` y `api/lib/sync.js` siguen IDÉNTICOS al baseline;
+  lo que se envía al servidor es byte a byte igual. Por debajo de ~100 000 caracteres se mantiene el formato anterior. Rollback seguro: la versión anterior ve un diario vacío y
+  vuelve a descargar la cuenta; los `:opx:` pendientes se recuperan al volver a la nueva. **Release:** incluir el archivo nuevo en el manifiesto; las guardas SYNC no cambian.
+- **Pendiente de decisión:** «Mantener mis cambios» no une peso corporal ni medidas del otro dispositivo; la cookie de sesión dura 90 días fijos sin renovarse.
+- Otros: singulares en i18n (`COUNTS`), nombres accesibles de `Switch`, `check-locales` revisa también `t(x ? 'A' : 'B')`, lista de invitaciones viva.
+
 ## 13. Workflow con Claude (ahorro de contexto)
 
 1. Leer este archivo. 2. Inspeccionar solo los archivos relevantes. 3. No reauditar toda la app.

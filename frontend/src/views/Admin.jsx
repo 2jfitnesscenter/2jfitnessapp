@@ -298,8 +298,8 @@ export function UserDetail({ id, onChanged, close }) {
       {u.admin && <span className="tag acc">{t('admin')}</span>}
       {!u.admin && u.trainer && <span className="tag acc">{t('trainer')}</span>}
       {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>{t('disabled')}</span>}
-      {u.invitedBy && <span className="tag">{t('invite {0}', u.invitedBy)}</span>}
-      <span className="tag">{t('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
+      {u.invitedBy && <span className="tag nocap">{t('invite {0}', u.invitedBy)}</span>}
+      <span className="tag nocap">{t('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
     </div>
     <div className="tiles" style={{ textAlign: 'left' }}>
       <div className="tile"><div className="l">{t('Age')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{age ?? '—'}</div></div>
@@ -362,8 +362,11 @@ export function UserDetail({ id, onChanged, close }) {
 }
 
 // Sheet content — opened from the compact "Invite codes" nav card below.
-function InvitesSheet({ invites, reload }) {
+// Owns its list: a sheet's props are frozen at the moment it opens, so a new or revoked code would not show until it was reopened.
+function InvitesSheet({ initial, onChanged }) {
   const toast = useUI(s => s.toast)
+  const [invites, setInvites] = useState(initial)
+  const reload = () => { api('/api/admin/invites').then(d => setInvites(d.invites)).catch(e => toast(e.message)); onChanged() }
   const gen = () => api('/api/admin/invites/new', { method: 'POST', body: '{}' })
     .then(({ invite }) => { navigator.clipboard?.writeText(invite.code).catch(() => {}); toast(t('Code {0} created & copied', invite.code)); reload() })
     .catch(e => toast(e.message))
@@ -617,7 +620,7 @@ export default function Admin() {
 
     <AdminNavCard icon="link" tint="var(--blue)" title={t('Invite codes')}
       sub={invites ? t('{0} unused · {1} redeemed', invites.filter(i => !i.usedBy).length, invites.filter(i => i.usedBy).length) : t('Loading…')}
-      onClick={() => openSheet(close => <InvitesSheet invites={invites} reload={loadInvites} close={close} />)} />
+      onClick={() => openSheet(() => <InvitesSheet initial={invites} onChanged={loadInvites} />)} />
 
     <AdminNavCard icon="sparkles" tint="var(--purple)" title={t('Artificial intelligence')}
       sub={t('AI Coach, trainer panel AI and auxiliary AI — status and controls')} onClick={() => nav('/admin/ai')} />

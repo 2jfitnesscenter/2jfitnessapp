@@ -33,7 +33,7 @@ const dragProps = (b, onAdd) => onAdd && b.active !== false
 export function BlockSwitch({ b, visibility }) {
   if (!visibility?.can(b)) return null
   return <span className="cx-vis" role="group" aria-label={t('Visible to members') + ': ' + blockTitle(b, t)}>
-    <Switch checked={b.active !== false} disabled={visibility.busy?.has(b.id)} onChange={on => visibility.toggle(b, on)} />
+    <Switch label={t('Visible to members') + ': ' + blockTitle(b, t)} checked={b.active !== false} disabled={visibility.busy?.has(b.id)} onChange={on => visibility.toggle(b, on)} />
   </span>
 }
 

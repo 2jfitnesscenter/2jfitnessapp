@@ -43,6 +43,11 @@ const walk = dir => {
     }
     if (!/\.(js|jsx)$/.test(entry.name)) continue
     const source = readFileSync(path, 'utf8')
+    // t(condition ? 'A' : 'B'): both branches are source strings too.
+    const branches = /\bt\([^'"()]*(?:\([^()]*\)|'[^'\n]*'|[^'"()])*?\?\s*(['"])((?:\\.|(?!\1)[^\n])*?)\1\s*:\s*(['"])((?:\\.|(?!\3)[^\n])*?)\3/g
+    for (const m of source.matchAll(branches)) for (const [q, text] of [[m[1], m[2]], [m[3], m[4]]]) {
+      if (/[A-Za-z]/.test(text)) sourceKeys.add(Function(`"use strict";return ${q}${text}${q}`)())
+    }
     const pattern = /\bt\(\s*(['"])((?:\\.|(?!\1)[\s\S])*?)\1/g
     for (const match of source.matchAll(pattern)) {
       try { sourceKeys.add(Function(`"use strict";return ${match[1]}${match[2]}${match[1]}`)()) }

@@ -128,7 +128,7 @@ function StarterPlanIntake({ close }) {
       st.programs = st.programs || []
       st.programs.push({
         id: uid(), name: t('Quick plan ({0})', t(GOAL_LABEL[goal])), emoji: 'sparkles',
-        routineIds: routines.map(r => r.id), week
+        routineIds: routines.map(r => r.id), week, activatedAt: Date.now()
       })
       st.activeProgramId = st.programs[st.programs.length - 1].id
     })
@@ -1259,7 +1259,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
     {active === 'double' && <div className="row between" style={{ padding: '10px 2px', marginBottom: 18, gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 15 }}>{t('Triple progression')}</div>
         <div className="small dim">{t('Add up to {0} extra sets at the top of the range before adding load.', TRIPLE_EXTRA_SETS)}</div></div>
-      <Switch checked={!!c.triple} onChange={v => setC(x => ({ ...x, triple: v || undefined }))} />
+      <Switch label={t('Triple progression')} checked={!!c.triple} onChange={v => setC(x => ({ ...x, triple: v || undefined }))} />
     </div>}
   </>
 }
@@ -1499,7 +1499,7 @@ function PlanImport({ bundle, close }) {
     </div>}
     {bundle.scheduledDays > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
+      <Switch label={t('Use this weekly schedule')} checked={schedule} onChange={setSchedule} />
     </div>}
     <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
     <div style={{ height: 8 }} />
@@ -1551,7 +1551,7 @@ function ScannedRoutineSummary({ bundle: initialBundle, close }) {
     </>}
     {Object.keys(bundle.week || {}).length > 0 && bundle.routines.length > 1 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 15 }}>{t('Group into a scheduled program')}</div><div className="small dim">{t('Uses the weekly schedule read off the page.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
+      <Switch label={t('Group into a scheduled program')} checked={schedule} onChange={setSchedule} />
     </div>}
     <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
     <div style={{ height: 8 }} />

@@ -1,10 +1,11 @@
 import { stampWorkoutActivity } from '../lib/workout-activity.js'
-import { SyncClient } from '../lib/sync-client.js'
-import { resolveConflictSafely } from '../lib/sync-recovery.js'
+import { CompactSyncClient, compactStorage } from '../lib/sync-storage.js'
+import { enqueueSafely, freeStorage, isStorageFull, resolveConflictSafely } from '../lib/sync-recovery.js'
 import { retryStateActions } from '../lib/state-action.js'
 import { create } from 'zustand'
 import { api, passkeyDeleteAccount } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
+import { t } from '../lib/i18n.js'
 import { registerCustom, setHiddenExercises, setUnavailableEquipment } from '../lib/exercises.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
@@ -174,7 +175,7 @@ export const useStore = create((set, get) => {
     if (!user || MOBILE || DEMO) return null
     if (!syncClient || syncClient.uid !== user.id) {
       const owner = user.id
-      syncClient = new SyncClient({ uid: owner, api, storage: localStorage, initial: get().S,
+      syncClient = new CompactSyncClient({ uid: owner, api, storage: compactStorage(localStorage), initial: get().S,
         legacyDirty: localStorage.getItem('gym_dirty') === '1' || !!localStorage.getItem(PENDING_WORKOUT_DELETE_KEY),
         onChange: (state, syncStatus, syncConflict) => {
           if (get().user?.id !== owner) return
@@ -202,10 +203,20 @@ export const useStore = create((set, get) => {
     }, 800)
   }
 
-  const persist = (S, push = true) => {
+  // `journaled`: the change is already stored in the sync journal, so not being able to refresh this second copy must not undo it on screen.
+  const writeState = (S, journaled) => {
+    const raw = JSON.stringify(S)
+    try { localStorage.setItem(KEY, raw); return } catch (e) { if (!isStorageFull(e)) throw e }
+    freeStorage(localStorage, get().user?.id)
+    try { localStorage.setItem(KEY, raw) } catch (e) { if (!journaled || !isStorageFull(e)) throw e }
+  }
+  const warnStorageFull = () => import('./useUI.js').then(m => m.useUI.getState().toast(
+    t('No space left on this device to save that change. Connect to the internet so your pending changes upload, then try again.'))).catch(() => {})
+
+  const persist = (S, push = true, journaled = false) => {
     S._ts = Date.now()
     registerCustom(S.customEx)
-    localStorage.setItem(KEY, JSON.stringify(S))
+    writeState(S, journaled)
     set({ S })
     if (MOBILE) nativePersist()
     if (push && get().user) {
@@ -279,15 +290,17 @@ export const useStore = create((set, get) => {
       // durably: journaling a change confined to the live session would only queue one
       // full-state snapshot per logged set, which offline can fill localStorage mid-workout.
       if (push && sessionOnlyChange(get().S, S)) push = false
-      if (push && get().user && !MOBILE && !DEMO) {
+      const journaled = push && !!get().user && !MOBILE && !DEMO
+      if (journaled) {
         const deletes = {}
         for (const kind of ['workouts', 'routines', 'programs']) {
           const ids = new Set((S[kind] || []).map(x => x.id))
           deletes[kind] = (get().S[kind] || []).filter(x => !ids.has(x.id)).map(x => x.id)
         }
-        syncForUser().enqueue('save', S, { deletes })
+        try { enqueueSafely(syncForUser(), localStorage, 'save', S, { deletes }) }
+        catch (e) { if (e?.code === 'STORAGE_FULL') warnStorageFull(); throw e }
       }
-      persist(S, push)
+      persist(S, push, journaled)
       if (get().user && S.active?.lastActivityAt !== beforeActive?.lastActivityAt && S.active?.lastActivityAt) {
         // Metadata only, scoped to this user's already handed-off session. Replays carry
         // the ORIGINAL action time and cannot turn polling/reconnect into fresh activity.

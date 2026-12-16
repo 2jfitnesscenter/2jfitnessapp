@@ -30,6 +30,38 @@ export function pruneSyncRecoveries(storage, uid, keep, protect = null) {
 
 export const isStorageFull = e => !e?.status && (e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22 || e?.code === 1014)
 
+// Frees what this device can download again (catalogues) plus this account's older recovery copies. Pending changes are never touched.
+export function freeStorage(storage, uid) {
+  const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(k => /^[a-z0-9]+_catalog:/.test(k || ''))
+  for (const key of keys) storage.removeItem(key)
+  return keys.length + pruneSyncRecoveries(storage, uid, 1)
+}
+
+/**
+ * client.enqueue for a storage that may be full: every pending change holds a full copy of the account, so a long history offline reaches the browser's ~5 MB.
+ * Frees space and carries on. If the change itself was stored (its own `:op:` record) and only the journal around it no longer fits, the change is safe: the
+ * client rebuilds the journal from those records at the next start. Only when the change could not be stored does it throw, tagged STORAGE_FULL.
+ */
+export function enqueueSafely(client, storage, type, state, extra) {
+  const before = client.record.operations.length
+  const saved = () => {
+    for (const step of ['persist', 'publish']) try { client[step]() } catch (e) { if (!isStorageFull(e)) throw e }
+  }
+  const attempt = () => {
+    try { client.enqueue(type, state, extra); return true }
+    catch (e) {
+      if (!isStorageFull(e)) throw e
+      return false
+    }
+  }
+  if (attempt()) return
+  freeStorage(storage, client.uid)
+  if (client.record.operations.length > before) return saved()
+  if (attempt()) return
+  if (client.record.operations.length > before) return saved()
+  throw Object.assign(Error('storage full'), { name: 'QuotaExceededError', code: 'STORAGE_FULL' })
+}
+
 // Names the failure so the dialog can say what is wrong and offer the right way out.
 export function resolveErrorCode(e) {
   if (isStorageFull(e)) return 'STORAGE_FULL'

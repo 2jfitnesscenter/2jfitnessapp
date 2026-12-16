@@ -240,3 +240,20 @@ describe('missed-day note suppresses the missed-session nudge', () => {
     expect(setDayNote(undefined, '2026-10-06', null)).toEqual({})
   })
 })
+
+// A plan created today used to greet a brand-new member with "you missed last Wednesday".
+describe('sessions before the plan existed are never missed', () => {
+  const day = iso => new Date(iso + 'T10:00:00').getTime()
+  const plan = extra => ({ ...makeWeekState(), dayPlan: {}, activeProgramId: 'p', programs: [{ id: 'p', week: { 1: 'chest', 3: 'back', 5: 'chest' }, ...extra }] })
+
+  it('suggests nothing the day the plan starts', () => {
+    expect(weekReorderSuggestion(plan({ activatedAt: day('2026-10-05') }), '2026-10-05')).toBeNull()
+  })
+  it('only looks back to the start of the plan', () => {
+    expect(weekReorderSuggestion(plan({ activatedAt: day('2026-10-05') }), '2026-10-08')).toMatchObject({ date: '2026-10-05' })
+    expect(weekReorderSuggestion(plan({ startedAt: day('2026-10-07') }), '2026-10-08')).toMatchObject({ date: '2026-10-07' })
+  })
+  it('keeps working for plans that carry no start date', () => {
+    expect(weekReorderSuggestion(plan({}), '2026-10-06')).toMatchObject({ date: '2026-09-30' })
+  })
+})

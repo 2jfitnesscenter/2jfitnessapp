@@ -82,6 +82,20 @@ test('the same for a program', async () => {
   assert.equal('image' in (await stateOf('member1')).programs[0], false);
 });
 
+test('the day a program became active survives a trainer edit, and an admin starter plan records it', async () => {
+  // lib/session-adaptation.js reads it so that days before the plan existed are never shown as missed sessions.
+  writeState('member1', baseState());
+  const r = await saveRoutine({ memberId: 'member1', name: 'A', emoji: 'dumbbell', ex });
+  const S = await stateOf('member1');
+  writeState('member1', { ...S, programs: [{ id: 'p1', name: 'Mine', emoji: 'folder', routineIds: [r.body.routineId], week: {}, activatedAt: 1700000000000 }], activeProgramId: 'p1' });
+  assert.equal((await saveProgram({ memberId: 'member1', programId: 'p1', name: 'Mine 2', emoji: 'folder', routineIds: [r.body.routineId], week: {} })).status, 200);
+  assert.equal((await stateOf('member1')).programs[0].activatedAt, 1700000000000);
+  writeState('member1', baseState());
+  const before = Date.now();
+  assert.equal((await req('POST', '/api/admin/user/apply-starter-plan', { uid: 'admin1', body: { id: 'member1', goal: 'hypertrophy', days: [1, 3, 5], length: 60 } })).status, 200);
+  assert.ok((await stateOf('member1')).programs[0].activatedAt >= before);
+});
+
 test('admin keeps today\'s permission; a member cannot use the trainer save to touch someone else\'s cover', async () => {
   writeState('member1', baseState());
   const img = await upload('admin1');

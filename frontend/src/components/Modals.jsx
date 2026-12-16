@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
+import { createSheetHistory } from '../lib/sheet-history.js'
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet }) {
@@ -49,7 +51,7 @@ function Sheet({ sheet }) {
     return (
       <div>
         <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
-        <div className="center">{sheet.render(close)}</div>
+        <div className="center" role="dialog" aria-modal="true">{sheet.render(close)}</div>
       </div>
     )
   }
@@ -61,7 +63,7 @@ function Sheet({ sheet }) {
   return (
     <div>
       <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
-      <div className={'sheet' + (sheet.wide ? ' wide' : '')} ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className={'sheet' + (sheet.wide ? ' wide' : '')} ref={ref} role="dialog" aria-modal="true" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="grab" />
         {sheet.render(close)}
       </div>
@@ -71,6 +73,21 @@ function Sheet({ sheet }) {
 
 export default function Modals() {
   const sheets = useUI(s => s.sheets)
+  const location = useLocation()
+  const back = useRef(null)
+
+  // Back (phone gesture/button, browser) and Escape close the top sheet instead of moving the screen behind it.
+  useEffect(() => {
+    const ui = () => useUI.getState()
+    back.current = createSheetHistory(window, { getSheets: () => ui().sheets, closeSheet: id => ui().closeSheet(id) })
+    const onKey = e => {
+      const top = ui().sheets.at(-1)
+      if (e.key === 'Escape' && !e.defaultPrevented && top && !top.locked) ui().closeSheet(top.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { back.current.dispose(); back.current = null; window.removeEventListener('keydown', onKey) }
+  }, [])
+  useEffect(() => { back.current?.sync() }, [sheets, location])
 
   // lock the page behind any open sheet (iOS-safe)
   useEffect(() => {

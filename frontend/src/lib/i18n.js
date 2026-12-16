@@ -34,8 +34,17 @@ const notify = () => { version++; subs.forEach(f => f()) }
 export const getLang = () => lang
 export const dateLocale = () => DATE_LOCALES[lang] || 'es-ES'
 
+// Counts whose wording changes with the number. Same rule as setsLabel: used only where the language has that wording.
+const COUNTS = {
+  '{0} workouts': { 1: '{0} workout' }, '{0} sessions': { 1: '{0} session' }, '{0} exercises': { 1: '{0} exercise' },
+  '{0} members in the centre': { 1: '{0} member in the centre' }, '{0} members assigned to you': { 1: '{0} member assigned to you' },
+  'Logged {0} sessions in the last 28 days.': { 1: 'Logged {0} session in the last 28 days.' },
+  'Last workout was {0} days ago.': { 0: 'Last workout was today.', 1: 'Last workout was yesterday.' },
+}
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
 export function t(s, ...args) {
+  const exact = args.length && COUNTS[s]?.[args[0]]
+  if (exact && (lang === 'en' || dict[exact])) s = exact
   let v = dict[s] || s
   if (typeof v !== 'string') return ''     // never "undefined" on screen: a missing key falls back to its English source, a missing source to nothing
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i])

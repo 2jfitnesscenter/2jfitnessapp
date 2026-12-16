@@ -55,7 +55,7 @@ function PrefCard({ item, on, onChange }) {
   return <div className={'ux-card' + (on ? ' on' : '')}>
     <span className="ux-ico"><Icon name={item.icon} /></span>
     <div className="ux-txt"><div className="ux-t">{t(item.title)}</div><div className="ux-s">{t(item.sub)}</div></div>
-    <Switch checked={on} onChange={onChange} />
+    <Switch label={t(item.title)} checked={on} onChange={onChange} />
   </div>
 }
 
@@ -91,7 +91,7 @@ function ProgressLayout({ layout, setLayout, uses, cards = PROGRESS_CARDS }) {
         <span className="ux-pc-t">{t(c.label)}</span>
         <button type="button" className="iconbtn ux-pc-mv" disabled={i === 0} onClick={() => move(id, -1)} aria-label={t('Move up: {0}', t(c.label))}><Icon name="arrowUp" /></button>
         <button type="button" className="iconbtn ux-pc-mv" disabled={i === listed.length - 1} onClick={() => move(id, 1)} aria-label={t('Move down: {0}', t(c.label))}><Icon name="arrowDown" /></button>
-        {fixed ? <span className="ux-pc-fixed muted small">{t('Always shown')}</span> : <Switch checked={on} onChange={v => toggle(id, v)} />}
+        {fixed ? <span className="ux-pc-fixed muted small">{t('Always shown')}</span> : <Switch label={t(c.label)} checked={on} onChange={v => toggle(id, v)} />}
       </div>
     })}
   </div>
