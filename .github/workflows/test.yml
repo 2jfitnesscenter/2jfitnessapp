@@ -88,6 +88,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The runner comes with its own Docker Hub login; when Docker Hub rejects it nothing can be pulled. The images are public: pull them anonymously.
+      - run: docker logout
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
