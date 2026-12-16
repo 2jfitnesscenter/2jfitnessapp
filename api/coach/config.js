@@ -188,9 +188,11 @@ export function jobEnv(jobDir) {
 
 /* ---------- instance-level job log (counts and outcomes only, never contents — FR-12/42) ---------- */
 
+// Who a job was for is not an operational fact: it is dropped here, also from entries kept by older versions.
+const anonymous = e => { const { uid: _uid, memberHandle: _handle, ...facts } = e || {}; return facts; };
 export function logJob(entry) {
   const cfg = load();
-  const log = [...(cfg.log || []), entry].slice(-LOG_MAX);
+  const log = [...(cfg.log || []), entry].slice(-LOG_MAX).map(anonymous);
   save({ log });
 }
 export const lastError = () => [...(load().log || [])].reverse().find(e => e.outcome === 'failed') || null;
