@@ -6331,5 +6331,17 @@ export default {
   'Routines deleted': 'Rutinas eliminadas',
   'Join with another program': 'Unir con otro programa',
   'Program deleted': 'Programa eliminado',
-  'Program actions': 'Acciones del programa'
+  'Program actions': 'Acciones del programa',
+  'For trainers: join routines in a program, join programs, and delete programs or several routines at once from the member’s plan': 'Para entrenadores: unir rutinas en un programa, unir programas y eliminar programas o varias rutinas a la vez desde el plan del socio',
+  'For trainers: the next routine comes prepared from the previous one, with its loads reviewed, exercises to change and optional help from Claude': 'Para entrenadores: la siguiente rutina se prepara a partir de la anterior, con las cargas revisadas, ejercicios para cambiar y ayuda opcional de Claude',
+  'For trainers: renew several members’ routines in a row, and a one-minute review': 'Para entrenadores: renovar las rutinas de varios socios seguidos y revisión en un minuto',
+  'Ask your trainer for a review once you finish the cycle they set': 'Pide una revisión a tu entrenador cuando termines el ciclo que te marcó',
+  'Your new routine, explained: what changes from the previous one': 'Tu rutina nueva, explicada: qué cambia respecto a la anterior',
+  'Real photos in the guided programs': 'Fotos reales en los programas guiados',
+  'Machine busy? See alternatives on the spot': '¿Máquina ocupada? Mira alternativas al momento',
+  'A monthly summary to share, and a guide for your first 30 days': 'Resumen mensual para compartir y guía para tus primeros 30 días',
+  'Simple or Complete app, and exercises filtered by the equipment of each place': 'App Simple o Completa, y ejercicios filtrados por el material de cada lugar',
+  'Fairer load suggestions, and a long history no longer fills your phone': 'Sugerencias de carga más acertadas, y un historial largo ya no llena tu teléfono',
+  'The installed app updates by itself': 'La app instalada se actualiza sola',
+  'Turning off the Coach also discards what it was still preparing': 'Al desactivar el Coach también se descarta lo que aún estaba preparando'
 }
