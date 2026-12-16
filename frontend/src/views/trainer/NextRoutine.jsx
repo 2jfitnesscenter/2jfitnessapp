@@ -10,6 +10,7 @@ import { fmtDate, fmtNum } from '../../lib/format.js'
 import { EXIDX } from '../../lib/exercises.js'
 import { modeOf } from '../../lib/history.js'
 import { trainerAiAvailable } from '../../lib/ai-available.js'
+import { waitForJob } from '../../lib/trainer-ai-api.js'
 import { fetchNextRoutine, saveNextRoutine, askNextRoutineAi, nextRoutineAiStatus } from '../../lib/trainer-api.js'
 import { buildDraft, editRow, addRow, aiRows, applyAi, toPayload, weightChoices, swapOptions, isBasic } from '../../lib/next-routine.js'
 import Icon from '../../components/Icon.jsx'
@@ -95,14 +96,10 @@ function AiBox({ memberId, routineId, rows, data, onApply }) {
     setBusy(true); setSummary('')
     try {
       const { id } = await askNextRoutineAi({ id: memberId, routineId, request: text, lang: getLang(), rows: aiRows(rows, data) })
-      for (const until = Date.now() + AI_LIMIT; alive.current && Date.now() < until;) {
-        await new Promise(r => setTimeout(r, AI_POLL))
-        const s = await nextRoutineAiStatus(memberId, routineId)
-        if (!alive.current) return
-        if (s.result && s.result.id === id) { latest.current(s.result.changes); setSummary(s.result.summary || t('It would not change anything.')); return }
-        if (!s.job) break
-      }
-      if (alive.current) toast(t('The AI did not answer anything useful. Your draft is still here.'))
+      const s = await waitForJob(() => nextRoutineAiStatus(memberId, routineId), { every: AI_POLL, limit: AI_LIMIT, alive: () => alive.current })
+      if (!alive.current) return
+      if (s?.result?.id === id) { latest.current(s.result.changes); setSummary(s.result.summary || t('It would not change anything.')) }
+      else toast(t('The AI did not answer anything useful. Your draft is still here.'))
     } catch (e) { if (alive.current) toast(t(AI_ERROR[e.data?.code]) || e.message) } finally { if (alive.current) setBusy(false) }
   }
   return <Surface className="nr-ai">

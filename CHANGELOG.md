@@ -1,5 +1,25 @@
 # Changelog
 
+### IA del entrenador, ajustes más cortos y organizar el plan del socio (2026-12-16)
+
+- IA del panel del entrenador: modelo rápido por defecto (`sonnet`, con `haiku` de respaldo; manda el que elija el propietario) y esfuerzo bajo, petición sin relleno, límites de tiempo más cortos (6 min el borrador, antes 12; menos de 2 min las preguntas cortas). Los números fuera de la zona del protocolo 2J los corrige la app en vez de rechazar el plan entero; la reparación ve su respuesta completa; una respuesta inservible se pide una vez más. La pantalla aguanta cortes de conexión, muestra el tiempo y se puede cancelar.
+- Ajustes: una sola entrada para personalizar, para privacidad e IA y para eliminar la cuenta; en «Durante el entreno» queda a la vista lo que se usa y el resto va en «Más opciones». No se borra ninguna preferencia guardada.
+- Panel del entrenador, plan del socio: «Organizar rutinas» une rutinas en un programa nuevo o existente, o elimina varias a la vez; el menú ⋯ de cada programa permite unirlo con otro, ver su historial de versiones y eliminarlo, solo o con sus rutinas. Entrenos, marcas y progresión no se tocan. Los programas oficiales 2J se pueden eliminar, no unir.
+- Fotos reales, con su atribución, en los programas guiados (sustituye a #73).
+- Al retirar el consentimiento del Coach se cancela también el trabajo en cola o en marcha y no se guarda su resultado; el registro de trabajos ya no guarda quién era (parte útil de #31).
+
+### Siguiente rutina, revisiones y panel del centro (2026-12-16, desplegado en `5630ef2`)
+
+- Siguiente rutina del socio preparada desde la anterior: cargas revisadas, ejercicios para cambiar, corrección opcional con Claude y rutinas anteriores recuperables.
+- Renovar varias rutinas seguidas, y «Pide revisión» para el socio al terminar el ciclo marcado.
+- El socio ve qué cambia en su rutina nueva; una sola pantalla de personal y un menú de cinco sitios.
+
+### Revisión completa de la app (2026-12-16, desplegado en `76c96a8`)
+
+- Progresión, sugerencias de carga, almacenamiento de historiales largos, hojas, plurales y accesibilidad corregidos; pantallas más limpias; solo español e inglés.
+- Nuevo: alternativas a una máquina ocupada, resumen mensual para compartir, primeros 30 días y revisión en un minuto del entrenador.
+- La app instalada se actualiza sola al volver a ella.
+
 ### F9o · Acciones fuertes del personal con la passkey de 2J Hub (rama `agent/codex/F9o-staff-stepup`, NO desplegado, todo apagado)
 
 - `PLATFORM_HUB_STAFF_STEPUP_ENABLED` (apagado; exige `PLATFORM_HUB_STAFF_ROLES_ENABLED`): una sesión de personal vinculado que entró desde 2J Hub confirma con su passkey **de 2J Hub** las acciones fuertes de una **lista cerrada**: cambiar rol, cambiar entrenador, desactivar/reactivar, crear y anular invitaciones y cerrar **sus** sesiones. `POST /api/admin/user/recovery-link` y `POST /api/me/delete` **no** entran nunca (H-128.3): siguen con la passkey de Búnker.

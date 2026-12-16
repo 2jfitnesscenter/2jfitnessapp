@@ -58,6 +58,11 @@ function patchUser(uid, patch) {
 }
 /** Consent revoked, profile deleted, "reset everything" — no server-side residue (FR-51). */
 export function clearUser(uid) {
+  // A job still alive must not bring the record back: a queued one never runs, a running one is told
+  // to stop (no more calls) and whatever it was waiting for is dropped in execute()/finish().
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].uid === uid) queue.splice(i, 1);
+  inflight.get(uid)?.abort();
+  inflight.delete(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing to clear */ }
 }
 
@@ -114,7 +119,12 @@ function archive(uid, rec, outcome) {
 
 const queue = [];
 let running = 0;
-const inflight = new Set();     // uids with a job queued or running (FR-07 single-flight)
+const inflight = new Map();     // uid → AbortController of the job queued or running (FR-07 single-flight)
+/** Ends a job's claim — only its own: after a forget, a newer job may already hold the slot. */
+const release = (uid, controller) => { if (inflight.get(uid) === controller) inflight.delete(uid); };
+const hasConsent = S => !!S?.coach?.consent?.agreedAt;
+let adapterOverride = null;
+export function setAdapterForTests(adapter) { adapterOverride = adapter; }
 
 class CoachError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -132,7 +142,7 @@ export function enqueue(uid, opts) {
   const S = readState(uid);
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
   // is not a gate (FR-08/13).
-  if (!S?.coach?.consent?.agreedAt) throw new CoachError('consent', 'the Coach needs your go-ahead first');
+  if (!hasConsent(S)) throw new CoachError('consent', 'the Coach needs your go-ahead first');
 
   const caps = cfgStore.load().caps || {};
   const { used, limit } = capState(uid);
@@ -153,9 +163,10 @@ export function enqueue(uid, opts) {
     note: opts.note || null,
     refine: opts.refine || null,
     state: 'queued',
-    startedAt: Date.now()
+    startedAt: Date.now(),
+    controller: new AbortController()
   };
-  inflight.add(uid);
+  inflight.set(uid, job.controller);
   job.resume = { kind: job.kind, trigger: job.trigger, intake: job.intake, note: job.note, refine: job.refine };
   patchUser(uid, { current: currentOf(job, 'queued', 'queued') });
   queue.push(job);
@@ -163,7 +174,7 @@ export function enqueue(uid, opts) {
   return { id: job.id };
 }
 
-/** Reserve the same consent, single-flight and daily budget for a short, optional explanation. */
+/** Reserve the same consent, single-flight and daily budget for a short, optional explanation. Returns { release, signal }. */
 export function claimExplanation(uid) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
@@ -173,10 +184,11 @@ export function claimExplanation(uid) {
   const { used, limit } = capState(uid);
   if (limit > 0 && used >= limit) throw new CoachError('cap', 'daily limit reached');
   if (caps.instanceDaily > 0 && instanceUsedToday() >= caps.instanceDaily) throw new CoachError('cap', 'this instance has reached its daily limit');
-  inflight.add(uid);
+  const controller = new AbortController();
+  inflight.set(uid, controller);
   bumpDaily(uid);
-  cfgStore.logJob({ at: new Date().toISOString(), uid, kind: 'intelligence-explanation', trigger: 'manual', outcome: 'requested' });
-  return () => inflight.delete(uid);
+  cfgStore.logJob({ at: new Date().toISOString(), kind: 'intelligence-explanation', trigger: 'manual', outcome: 'requested' });
+  return { release: () => release(uid, controller), signal: controller.signal };
 }
 
 /** The job record the client polls (id/kind/state/phase/startedAt) plus what a restart needs to run it again. */
@@ -191,11 +203,12 @@ function pump() {
     running++;
     execute(job)
       .catch(e => { console.error('coach job crashed', job.id, e); finish(job, { outcome: 'failed', errorClass: 'internal' }); })
-      .finally(() => { running--; inflight.delete(job.uid); pump(); });
+      .finally(() => { running--; release(job.uid, job.controller); pump(); });
   }
 }
 
 function finish(job, result) {
+  if (job.controller.signal.aborted) return;      // forgotten meanwhile: leave no trace
   const rec = readUser(job.uid);
   const history = [...(rec.history || []), {
     id: job.id, kind: job.kind, trigger: job.trigger, outcome: result.outcome,
@@ -208,7 +221,7 @@ function finish(job, result) {
     history
   });
   cfgStore.logJob({
-    at: new Date().toISOString(), uid: job.uid, kind: job.kind, trigger: job.trigger,
+    at: new Date().toISOString(), kind: job.kind, trigger: job.trigger,
     outcome: result.outcome, errorClass: result.errorClass || null,
     ms: Date.now() - job.startedAt, detail: result.detail || null
   });
@@ -229,14 +242,15 @@ function promptPart(name) {
   if (!promptCache.has(name)) promptCache.set(name, fs.readFileSync(path.join(PROMPTS, name), 'utf8'));
   return promptCache.get(name);
 }
+const PREVIOUS_MAX = 40000;
 export function buildPrompt(kind, payload, repair) {
   const task = kind === 'review' ? 'review.md' : payload.refine ? 'refine.md' : 'create.md';
   let out = promptPart('common.md') + '\n\n---\n\n' + promptPart(task) +
-    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(payload, null, 1) + '\n```\n';
+    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(payload) + '\n```\n';
   if (repair) {
     out += '\n\n---\n\n' + promptPart('repair.md')
-      .replace('{{PREVIOUS}}', String(repair.previous || '').slice(0, 4000))
-      .replace('{{ERRORS}}', repair.errors.map(e => '- ' + e).join('\n'));
+      .replace('{{PREVIOUS}}', () => String(repair.previous || '').slice(0, PREVIOUS_MAX))      // whole: it must be sent back corrected, not rebuilt from a fragment
+      .replace('{{ERRORS}}', () => repair.errors.map(e => '- ' + e).join('\n'));
   }
   return out;
 }
@@ -255,9 +269,11 @@ async function execute(job) {
 
   const S = readState(job.uid);
   if (!S) return finish(job, { outcome: 'failed', errorClass: 'nostate' });
+  // The consent can also go through the sync, while the job waited its turn.
+  if (!hasConsent(S)) return finish(job, { outcome: 'failed', errorClass: 'consent' });
 
   const cfg = cfgStore.load();
-  const adapter = adapterFor(cfg.provider);
+  const adapter = adapterOverride || adapterFor(cfg.provider);
   if (!adapter) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
   const pendingCreate = job.refine ? readUser(job.uid).pending : null;
@@ -278,14 +294,17 @@ async function execute(job) {
   try {
     const ids = (await import('./adapters/spawn.js')).unprivilegedIds();
     if (ids) fs.chownSync(jobDir, ids.uid, ids.gid);
+    if (job.controller.signal.aborted) { track.finish(false); return; }
 
     aiLog('AI_REQUEST_START', { flow, job: job.id, provider: cfg.provider, trigger: job.trigger });
     // Retry/backoff/fallback happen inside; the member sees "preparing" until the budget is truly spent.
     const attempt = await generateWithRepair({
       flow, job: job.id, provider: cfg.provider, adapter, kind: job.kind, payload, buildPrompt,
       args: { cfg, jobDir, env, model: cfg.model || null, timeoutMs: TIMEOUT_MS },
-      policy, budget: makeBudget(policy), track, onPhase: p => setPhase(job, p), fallbacks: fb
+      policy, budget: makeBudget(policy, job.controller.signal), track, onPhase: p => setPhase(job, p), fallbacks: fb
     });
+    if (job.controller.signal.aborted) { track.finish(false); return; }
+    if (!hasConsent(readState(job.uid))) { track.finish(false); return finish(job, { outcome: 'failed', errorClass: 'consent' }); }
     if (!attempt.ok) {
       track.finish(false);
       aiLog('AI_FINAL_FAILURE', { flow, job: job.id, class: attempt.errorClass, ms: Date.now() - job.startedAt });
@@ -397,8 +416,8 @@ export function recoverOnBoot() {
       if (!rec.current) continue;
       const cur = rec.current;
       if (cur.resume && !(cur.resumes >= 1) && cfgStore.isEnabled() && cfgStore.isConnected()) {
-        const job = { id: cur.id, uid, kind: cur.resume.kind, trigger: cur.resume.trigger || 'manual', intake: cur.resume.intake || null, note: cur.resume.note || null, refine: cur.resume.refine || null, state: 'queued', startedAt: cur.startedAt, resume: cur.resume, resumes: 1 };
-        inflight.add(uid);
+        const job = { id: cur.id, uid, kind: cur.resume.kind, trigger: cur.resume.trigger || 'manual', intake: cur.resume.intake || null, note: cur.resume.note || null, refine: cur.resume.refine || null, state: 'queued', startedAt: cur.startedAt, resume: cur.resume, resumes: 1, controller: new AbortController() };
+        inflight.set(uid, job.controller);
         patchUser(uid, { current: currentOf(job, 'queued', 'queued') });
         queue.push(job);
         resumed++;

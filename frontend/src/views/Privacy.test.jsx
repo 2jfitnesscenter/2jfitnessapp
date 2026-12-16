@@ -83,7 +83,7 @@ describe('third parties match the code', () => {
     ['generativelanguage.googleapis.com', 'Google (Gemini API)'], ['api.openai.com', 'OpenAI'], ['api.prod.whoop.com', 'WHOOP'], ['www.strava.com', 'Strava'],
     ['fonts.googleapis.com', 'Google Fonts'], ['fonts.gstatic.com', 'Google Fonts'], ['cdn.jsdelivr.net', 'jsDelivr'],
     // links and citations only: nothing is sent to these hosts at runtime
-    ['developer.whoop.com', null], ['developers.strava.com', null], ['commons.wikimedia.org', null], ['upload.wikimedia.org', null],
+    ['developer.whoop.com', null], ['developers.strava.com', null], ['commons.wikimedia.org', null], ['upload.wikimedia.org', null], ['creativecommons.org', null],
     ['github.com', null], ['www.gnu.org', null], ['play.google.com', null], ['app.2jfitnesscenter.com', null], ['2jfitnesscenter.com', null],
     ['localhost', null], ['127.0.0.1', null], ['www.w3.org', null], ['link', null], ['enlace', null], ['api', null], ['x', null], ['example.com', null]
   ])
@@ -108,8 +108,10 @@ describe('third parties match the code', () => {
 
 describe('entry points in Settings', () => {
   const settings = doc('frontend/src/views/Settings.jsx')
-  it('Settings shows the policy, data, AI and providers entries, plus export and delete', () => {
-    for (const topic of Object.keys(TOPICS)) expect(settings).toContain(`<PrivacySheet topic="${topic}" />`)
+  it('Settings has one privacy entry that opens every section, plus export and delete (once)', () => {
+    expect(settings).toContain('<PrivacySheet topic="policy" />')
+    for (const ids of Object.values(TOPICS)) for (const id of ids) expect(TOPICS.policy, id).toContain(id)
+    expect(settings.split("t('Delete my account')")).toHaveLength(2)
     expect(settings).not.toContain('StaffAiConsentSheet')      // the member-side switch for staff AI no longer exists
     expect(settings).toContain("t('Export my data')")
     expect(settings).toContain("t('Delete my account')")

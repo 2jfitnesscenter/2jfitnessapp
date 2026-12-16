@@ -51,7 +51,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 describe('Training Settings isolates optional Web Push', () => {
   it('renders the normal training settings with Web Push available', async () => {
     const html = await renderTraining()
-    expect(html).toContain('Training')
+    expect(html).toContain('During a workout')
     expect(html).toContain('Rest timer')
     expect(html).toContain('Enable web notifications and test')
   })
@@ -63,14 +63,14 @@ describe('Training Settings isolates optional Web Push', () => {
     ['permission denied', { permission: 'denied' }],
   ])('renders all settings when %s', async (_label, options) => {
     const html = await renderTraining(options)
-    expect(html).toContain('Training')
+    expect(html).toContain('During a workout')
     expect(html).toContain('Rest timer')
     expect(html).toContain('Sound')
   })
 
   it('keeps settings usable when the public-key request fails during the optional test flow', async () => {
     const html = await renderTraining()
-    expect(html).toContain('Training')
+    expect(html).toContain('During a workout')
     expect(html).toContain('Rest timer')
     expect(html).toContain('Sound')
 

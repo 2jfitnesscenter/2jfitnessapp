@@ -108,11 +108,10 @@ describe('Health, integrations, labels and copy', () => {
     await seed({ ux: F.makeUx(F.currentUses({ ux: null }), 1, { progress: { order: P.PROGRESS_IDS, hidden: ['weight'] } }) })
     expect(await render(views.Health)).toContain('Log and review your weight in Measurements.')
   })
-  it('Settings has one Integrations row and no second "Connected apps"; the reminder copy says Progress', async () => {
+  it('Settings has one Integrations row and no second "Connected apps"', async () => {
     await seed()
     const h = await render(views.Settings)
     expect(h).toContain('Integrations'); expect(h).not.toContain('Connected apps')
-    expect(h).toContain('A reminder in Progress'); expect(h).not.toContain('A nudge on Home')
   })
   it('Profile names the real health source, never a fixed "Apple Health"', async () => {
     const profile = readFileSync(new URL('./Profile.jsx', import.meta.url), 'utf8')          // the row lives inside a collapsed section, so check the source

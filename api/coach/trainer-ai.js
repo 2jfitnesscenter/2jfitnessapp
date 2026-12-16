@@ -22,8 +22,8 @@ const DEFAULTS = {
   enabled: false,
   auth: null,                          // { type:'cli-token', connectedAt, data:<encrypted> }
   caps: { instanceDaily: 30 },         // 0 = unlimited
-  model: null,                         // null = the Claude runtime's default
-  fallbackModel: null,                 // optional second Claude model tried when the first stays overloaded
+  model: null,                         // null = DEFAULT_MODEL
+  fallbackModel: null,                 // tried when the first is too slow or overloaded; null = DEFAULT_FALLBACK
   log: []
 };
 const LOG_MAX = 100;
@@ -51,6 +51,15 @@ export function save(patch) {
   return next;
 }
 export function reset() { cache = null; resetKeyCache(); }
+
+// Left to itself the runtime picks its largest model and thinks at length: minutes per draft. These aliases follow the current fast models; the answer is checked
+// against the 2J protocol either way, and the owner's own choice (POST /api/admin/trainer-ai/config) wins.
+const DEFAULT_MODEL = 'sonnet', DEFAULT_FALLBACK = 'haiku';
+export const EFFORT = 'low';
+export const modelOf = () => load().model || DEFAULT_MODEL;
+export const fallbackOf = () => load().fallbackModel || DEFAULT_FALLBACK;
+/** The second candidate for invokeWithRetry, if it is a different model. */
+export const fallbacks = () => (fallbackOf() === modelOf() ? [] : [{ id: 'claude:' + fallbackOf(), args: { model: fallbackOf() } }]);
 
 export function isEnabled() { return !!load().enabled; }
 export function isConnected() {
@@ -91,9 +100,11 @@ export function jobEnv(jobDir) {
 }
 
 /* ---------- instance-level job log (counts and outcomes only, same privacy rule as config.js) ---------- */
+// Who a job was for is not an operational fact: it is dropped here, also from entries kept by older versions.
+const anonymous = e => { const { uid: _uid, memberHandle: _handle, ...facts } = e || {}; return facts; };
 export function logJob(entry) {
   const cfg = load();
-  const log = [...(cfg.log || []), entry].slice(-LOG_MAX);
+  const log = [...(cfg.log || []), entry].slice(-LOG_MAX).map(anonymous);
   save({ log });
 }
 const todayISO = () => new Date().toISOString().slice(0, 10);

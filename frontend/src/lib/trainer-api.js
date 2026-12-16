@@ -14,6 +14,10 @@ export const saveMemberRoutine = payload => savePlan('member-routine', payload)
 export const deleteMemberRoutine = (memberId, routineId, sync) => savePlan('member-routine-delete', { memberId, routineId, sync })
 export const duplicateMemberRoutine = (memberId, routineId, sync) => savePlan('member-routine-duplicate', { memberId, routineId, sync })
 export const saveMemberProgram = payload => savePlan('member-program', payload)
+// Tidying the plan: several routines off at once, a program off it (with or without its routines), and routines or whole programs joined in one.
+export const deleteMemberRoutines = (memberId, routineIds, sync) => savePlan('member-routine-delete', { memberId, routineIds, sync })
+export const deleteMemberProgram = (memberId, programId, withRoutines, sync) => savePlan('member-program-delete', { memberId, programId, withRoutines, sync })
+export const mergeMemberProgram = (memberId, choice, sync) => savePlan('member-program-merge', { memberId, ...choice, sync })
 // V3 — traceability only: past versions of a trainer-assigned routine/program, newest first.
 export const fetchRoutineVersions = (memberId, routineId) =>
   api('/api/trainer/routine-versions?memberId=' + encodeURIComponent(memberId) + '&routineId=' + encodeURIComponent(routineId))

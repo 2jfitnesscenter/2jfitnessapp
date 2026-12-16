@@ -122,7 +122,7 @@ export default {
     return { ok: true, version: SDK_VERSION };
   },
 
-  async invoke({ prompt, jobDir, env, model, timeoutMs }) {
+  async invoke({ prompt, jobDir, env, model, timeoutMs, effort }) {
     const abortController = new AbortController();
     let child = null;
     let stderr = '';
@@ -135,6 +135,7 @@ export default {
           // creates it from scratch, so this adds no server secrets to the model process.
           env: { ...env, CLAUDE_AGENT_SDK_CLIENT_APP: '2jfitness-coach/1.3.0' },
           model: model || undefined,
+          ...(effort ? { effort } : {}),      // how long it thinks before answering; the runtime's default is 'high'
           maxTurns: 1,
           tools: [],
           permissionMode: 'dontAsk',

@@ -153,6 +153,75 @@ test('forgetting a profile leaves no server-side residue', async () => {
   assert.deepEqual(jobs.readUser(uid).history, []);
 });
 
+/* ---------------- consent withdrawn while a job is alive ----------------
+   The consent screen promises that turning the Coach off discards what it holds. These pin that
+   for the two moments in which a job could bring it back: queued, and waiting for the provider. */
+function heldAdapter() {
+  const calls = [];
+  return { calls, id: 'held', invoke: () => new Promise(resolve => calls.push({ answer: () => resolve({ code: 0, text: '{"coach_contract":1,"nochange":true,"reading":"ok"}', stderr: '' }) })) };
+}
+const until = async (ok, ms = 5000) => { const end = Date.now() + ms; while (!ok()) { if (Date.now() > end) throw new Error('timed out'); await new Promise(r => setTimeout(r, 5)); } };
+const flush = () => new Promise(r => setTimeout(r, 60));
+const NOTHING = { daily: null, current: null, pending: null, history: [] };
+async function withHeld(fn) {
+  const held = heldAdapter();
+  cfg.save({ caps: { perProfileDaily: 0, instanceDaily: 0 } });
+  jobs.setAdapterForTests(held);
+  try { await fn(held); } finally { held.calls.forEach(c => c.answer()); await flush(); jobs.setAdapterForTests(null); }
+}
+
+test('forgetting a profile while its job is running keeps the late answer out', () => withHeld(async held => {
+  const uid = 'u-forget-running';
+  writeState(DIR, uid, sampleState());
+  jobs.enqueue(uid, { kind: 'review' });
+  await until(() => held.calls.length === 1);
+  jobs.clearUser(uid);
+  held.calls[0].answer();
+  await flush();
+  assert.deepEqual(jobs.readUser(uid), NOTHING);
+}));
+
+test('forgetting a profile while its job is queued sends nothing to the provider', () => withHeld(async held => {
+  const uid = 'u-forget-queued';
+  for (const u of ['u-busy-1', 'u-busy-2', uid]) { writeState(DIR, u, sampleState()); jobs.enqueue(u, { kind: 'review' }); }
+  await until(() => held.calls.length === 2);
+  jobs.clearUser(uid);
+  held.calls.forEach(c => c.answer());
+  await until(() => !jobs.status('u-busy-1').job && !jobs.status('u-busy-2').job);
+  await flush();
+  assert.equal(held.calls.length, 2);
+  assert.deepEqual(jobs.readUser(uid), NOTHING);
+}));
+
+test('consent gone from the synced state stops a queued job and discards a running one', () => withHeld(async held => {
+  for (const u of ['u-sync-run', 'u-sync-busy', 'u-sync-queued']) { writeState(DIR, u, sampleState()); jobs.enqueue(u, { kind: 'review' }); }
+  await until(() => held.calls.length === 2);
+  for (const u of ['u-sync-run', 'u-sync-queued']) writeState(DIR, u, sampleState({ coach: {} }));
+  held.calls.forEach(c => c.answer());
+  await until(() => ['u-sync-run', 'u-sync-busy', 'u-sync-queued'].every(u => !jobs.status(u).job));
+  assert.equal(held.calls.length, 2);
+  assert.equal(lastOutcome('u-sync-run').errorClass, 'consent');
+  assert.equal(lastOutcome('u-sync-queued').errorClass, 'consent');
+  assert.equal(lastOutcome('u-sync-busy').outcome, 'nochange');
+}));
+
+test('a forgotten job that ends late does not release or overwrite the one asked for afterwards', () => withHeld(async held => {
+  const uid = 'u-forget-again';
+  writeState(DIR, uid, sampleState());
+  jobs.enqueue(uid, { kind: 'review' });
+  await until(() => held.calls.length === 1);
+  jobs.clearUser(uid);
+  const second = jobs.enqueue(uid, { kind: 'review' });
+  await until(() => held.calls.length === 2);
+  held.calls[0].answer();
+  await flush();
+  assert.equal(jobs.status(uid).job.id, second.id);
+  assert.throws(() => jobs.enqueue(uid, { kind: 'review' }), e => e.code === 'busy');
+  held.calls[1].answer();
+  await settle(uid);
+  assert.deepEqual(jobs.readUser(uid).history.map(h => h.id), [second.id]);
+}));
+
 test('a job interrupted by a restart is reported as failed, not left spinning', () => {
   const uid = 'u-restart';
   fs.mkdirSync(`${DIR}/coach`, { recursive: true });

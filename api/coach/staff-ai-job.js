@@ -11,18 +11,19 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as trainerAI from './trainer-ai.js';
 import { adapterFor } from './adapters/index.js';
-import { invokeWithRetry, aiLog } from './ai-run.js';
+import { invokeWithRetry, makeBudget, POLICIES, aiLog } from './ai-run.js';
 import { extractJSON } from './validate.js';
 
-export const TIMEOUT_MS = 90000;
+const POLICY = POLICIES.staff_question;
+export const TIMEOUT_MS = POLICY.callTimeoutMs;
 export const CACHE_MS = 30 * 60000;
 export class StaffAIError extends Error { constructor(code, message) { super(message); this.code = code; } }
 export const available = () => trainerAI.isEnabled() && trainerAI.isConnected();
 export const factsHash = facts => crypto.createHash('sha256').update(JSON.stringify(facts)).digest('hex').slice(0, 16);
 const keyOf = (trainerId, memberId) => trainerId + ':' + memberId;
 
-/** flow: name in the log · prompt: instructions · maxPayload: characters of facts · validate(answer, facts, context) → { ok, value } | { ok: false, error } · model(): null = the runtime's own. */
-export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate, model = () => null }) {
+/** flow: name in the log · prompt: instructions · maxPayload: characters of facts · validate(answer, facts, context) → { ok, value } | { ok: false, error } */
+export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate }) {
   let adapterOverride = null;
   function setAdapterForTests(adapter) { adapterOverride = adapter; }
 
@@ -63,7 +64,7 @@ export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate, model =
   async function run(job) {
     const t0 = Date.now();
     const set = patch => records.set(job.key, { id: job.id, startedAt: t0, hash: job.hash, ...patch });
-    const fail = errorClass => { set({ state: 'failed', errorClass, finishedAt: Date.now() }); trainerAI.logJob({ at: new Date().toISOString(), flow, memberHandle: job.memberId.slice(0, 6), outcome: 'failed', errorClass, ms: Date.now() - t0 }); };
+    const fail = errorClass => { set({ state: 'failed', errorClass, finishedAt: Date.now() }); trainerAI.logJob({ at: new Date().toISOString(), flow, outcome: 'failed', errorClass, ms: Date.now() - t0 }); };
     const jobDir = fs.mkdtempSync(path.join(os.tmpdir(), flow + '-ai-'));
     try {
       const adapter = adapterOverride || adapterFor('claude');
@@ -71,14 +72,20 @@ export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate, model =
       if (ids) fs.chownSync(jobDir, ids.uid, ids.gid);
       const prompt = PROMPT + '\n\nlang: ' + (job.lang === 'en' ? 'en' : 'es') + '\n\nFACTS (JSON):\n' + JSON.stringify(job.facts);
       aiLog('AI_REQUEST_START', { flow, job: job.id, provider: 'claude', chars: prompt.length });
-      const r = await invokeWithRetry(adapter, { prompt, jobDir, env: trainerAI.jobEnv(jobDir), model: model(), timeoutMs: TIMEOUT_MS }, { flow, job: job.id, provider: 'claude' });
-      if (r.failure) return fail(r.failure.errorClass === 'empty' ? 'provider' : r.failure.errorClass);
-      const parsed = extractJSON(r.text);
-      if (parsed.error) return fail('unusable');
-      const v = validate(parsed.value, job.facts, job.context);
-      if (!v.ok) { aiLog('AI_UNUSABLE', { flow, job: job.id, why: v.error }); return fail('unusable'); }
+      const budget = makeBudget(POLICY), args = { jobDir, env: trainerAI.jobEnv(jobDir), model: trainerAI.modelOf(), effort: trainerAI.EFFORT, timeoutMs: TIMEOUT_MS };
+      let v = null;
+      for (let round = 0; round < 2; round++) {                        // an answer that cannot be used is asked for once more, with the reason
+        const again = v ? `\n\nYour previous answer could not be used (${v.error}). Answer again with ONLY the JSON object described above.` : '';
+        const r = await invokeWithRetry(adapter, { ...args, prompt: prompt + again }, { flow, job: job.id, provider: 'claude', repair: round > 0, budget, fallbacks: trainerAI.fallbacks() }, POLICY);
+        if (r.failure) { if (v) break; return fail(r.failure.errorClass === 'empty' ? 'provider' : r.failure.errorClass); }
+        const parsed = extractJSON(r.text);
+        v = parsed.error ? { ok: false, error: 'not JSON' } : validate(parsed.value, job.facts, job.context);
+        if (v.ok) break;
+        aiLog('AI_UNUSABLE', { flow, job: job.id, why: v.error });
+      }
+      if (!v.ok) return fail('unusable');
       set({ state: 'done', result: v.value, finishedAt: Date.now() });
-      trainerAI.logJob({ at: new Date().toISOString(), flow, memberHandle: job.memberId.slice(0, 6), outcome: 'ready', errorClass: null, ms: Date.now() - t0 });
+      trainerAI.logJob({ at: new Date().toISOString(), flow, outcome: 'ready', errorClass: null, ms: Date.now() - t0 });
       aiLog('AI_SUCCESS', { flow, job: job.id, ms: Date.now() - t0 });
     } catch (e) {
       console.error(flow + '-ai crashed', job.id, e?.message);

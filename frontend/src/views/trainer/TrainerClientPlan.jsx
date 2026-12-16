@@ -8,12 +8,14 @@ import { scanAvailable, trainerAiAvailable } from '../../lib/ai-available.js'
 import { t } from '../../lib/i18n.js'
 import { glyphOf } from '../../lib/glyphs.js'
 import { RoutineSummaryLine, ProgramSummaryLine } from '../../components/PlanSummaryLine.jsx'
-import { fetchMemberPlan, fetchTrainerMembers, fetchRoutineCycles, deleteMemberRoutine, duplicateMemberRoutine } from '../../lib/trainer-api.js'
+import { fetchMemberPlan, fetchTrainerMembers, fetchRoutineCycles, deleteMemberRoutine, deleteMemberRoutines, duplicateMemberRoutine, deleteMemberProgram, mergeMemberProgram } from '../../lib/trainer-api.js'
 import { RoutineCycles } from '../AdminFollowUp.jsx'
 import { mediaUrl } from '../../lib/media.js'
 import { Button } from '../../components/ui.jsx'
 import Icon from '../../components/Icon.jsx'
-import { confirmSheet, routineVersionsSheet } from '../../sheets.jsx'
+import { confirmSheet, programVersionsSheet, routineVersionsSheet } from '../../sheets.jsx'
+import { joinable } from '../../lib/plan-organizer.js'
+import { DeleteProgramSheet, JoinProgramsSheet, OrganizeSheet } from './PlanOrganizer.jsx'
 
 // One member's current plan, as the trainer sees it — read-only list here; building/editing a
 // routine or program happens in TrainerRoutineBuilder/TrainerProgramBuilder. Deliberately only
@@ -53,6 +55,24 @@ export default function TrainerClientPlan() {
     <button className="btn plain danger" onClick={() => { close(); remove(r) }}><Icon name="trash" />{t('Delete routine')}</button>
   </div>)
 
+  // A refused action usually means the plan moved meanwhile: read it again, so the next try starts from what is there.
+  const act = (call, done) => call.then(done).catch(e => { toast(e.message); load() })
+  const join = choice => act(mergeMemberProgram(memberId, choice, plan.sync), r => { toast(t('Program ready: check its days')); nav('/trainer/' + memberId + '/build/p/' + r.programId) })
+  const removeMany = ids => confirmSheet({
+    title: t('Delete {0} routines?', ids.length),
+    message: t('They leave {0}’s plan. Their past workouts, marks, progression and stats are kept.', member?.name || t('Member')),
+    confirmText: t('Delete'), danger: true,
+    onConfirm: () => act(deleteMemberRoutines(memberId, ids, plan.sync), () => { toast(t('Routines deleted')); load() }) })
+  const organize = () => openSheet(close => <OrganizeSheet plan={plan} close={close} onJoin={join} onDelete={removeMany} />)
+  const programMenu = p => openSheet(close => <div className="col" style={{ gap: 4, padding: 8 }}>
+    <div className="tt" style={{ padding: '4px 12px' }}>{p.name}</div>
+    <button className="btn plain" onClick={() => { close(); nav('/trainer/' + memberId + '/build/p/' + p.id) }}><Icon name="pencil" />{t('Edit')}</button>
+    {p.source !== 'guided-v2' && joinable(plan.programs).length > 1 && <button className="btn plain" onClick={() => { close(); openSheet(c => <JoinProgramsSheet plan={plan} program={p} close={c} onJoin={join} />) }}><Icon name="folder" />{t('Join with another program')}</button>}
+    <button className="btn plain" onClick={() => { close(); programVersionsSheet(memberId, p.id) }}><Icon name="history" />{t('Version history')}</button>
+    <button className="btn plain danger" onClick={() => { close(); openSheet(c => <DeleteProgramSheet plan={plan} program={p} memberName={member?.name || t('Member')} close={c}
+      onDelete={withRoutines => act(deleteMemberProgram(memberId, p.id, withRoutines, plan.sync), () => { toast(t('Program deleted')); load() })} />) }}><Icon name="trash" />{t('Delete program')}</button>
+  </div>)
+
   const config = useStore(s => s.config)
 
   if (!plan) return <div id="trainer-app" />
@@ -75,6 +95,7 @@ export default function TrainerClientPlan() {
       {(plan.routines || []).length > 0 && <Button icon="rocket" variant="primary" onClick={() => nav('/trainer/' + memberId + '/next')}>{t('Prepare the next routine')}</Button>}
       <Button icon="plus" onClick={() => nav('/trainer/' + memberId + '/build/r/new')}>{t('New routine')}</Button>
       <Button icon="plus" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/build/p/new')}>{t('New program')}</Button>
+      {(plan.routines || []).length > 0 && <Button icon="folder" variant="tinted" onClick={organize}>{t('Organize routines')}</Button>}
       {trainerAiAvailable(config) && <Button icon="sparkles" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/ai')}>{t('Generate with AI')}</Button>}
       {scanAvailable(config) && <Button icon="scan" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/scan')}>{t('Scan a routine')}</Button>}
       <Button icon="checkCircle" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/review')}>{t('One-minute review')}</Button>
@@ -87,7 +108,7 @@ export default function TrainerClientPlan() {
         {p.image ? <img src={mediaUrl(p.image)} alt="" style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
           : <span className="lrow-i"><Icon name={glyphOf(p.emoji)} /></span>}
         <div className="grow"><div className="tt">{p.name}</div><div className="ss"><ProgramSummaryLine p={p} routines={plan.routines || []} /></div></div>
-        <Icon name="chevronRight" className="chev" />
+        <button className="iconbtn" aria-label={t('Program actions')} aria-haspopup="menu" onClick={e => { e.stopPropagation(); programMenu(p) }}><Icon name="moreH" /></button>
       </div>
       {(p.routineIds || []).map(rid => (plan.routines || []).find(r => r.id === rid)).filter(Boolean).map(r => <div key={r.id} className="item" style={{ paddingLeft: 28 }} onClick={() => open(r)}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>

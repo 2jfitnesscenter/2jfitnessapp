@@ -10,6 +10,7 @@ import { mediaUrl } from '../../lib/media.js'
 import { PAIN_ZONE } from '../../lib/checkin.js'
 import { fetchMemberPlan } from '../../lib/trainer-api.js'
 import { analyzeRoutineStructure, structuralFactsForAI } from '../../lib/routine-structure.js'
+import { waitForJob } from '../../lib/trainer-ai-api.js'
 import { findingLine } from '../../lib/routine-structure-text.js'
 import { reviewReasons } from '../../lib/routine-review-text.js'
 import * as cf from '../../lib/coach-followup.js'
@@ -243,12 +244,8 @@ function Analysis({ d, plan, id, nav, notesRef, setDraft, reload }) {
   const [ai, setAi] = useState(null)
   const base = d.view.analysis
   const poll = async () => {
-    for (let i = 0; i < 70; i++) {
-      await new Promise(r => setTimeout(r, 1500))
-      const s = await cf.fetchAnalysis(id)
-      if (!s.job) { if (s.result) { setAi(s.result); setState('done') } else setState('failed'); return }
-    }
-    setState('failed')
+    const s = await waitForJob(() => cf.fetchAnalysis(id), { every: 2000, limit: 120000 })
+    if (s?.result) { setAi(s.result); setState('done') } else setState('failed')
   }
   const run = async () => {
     setState('running'); setAi(null)

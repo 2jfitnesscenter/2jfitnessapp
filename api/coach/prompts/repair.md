@@ -1,6 +1,6 @@
 # REPAIR REQUEST
 
-Your previous answer was rejected by the app's validator. It was never shown to anyone, and this is the only retry — if this answer also fails, the job is reported to the user as failed.
+Your previous answer was rejected by the app's validator. It was never shown to anyone, and retries are few — if the corrected answer fails too, the job is reported to the user as failed.
 
 ## What you sent
 

@@ -15,7 +15,7 @@
  */
 import { invokeWithRetry, aiLog, budgetCancelled, budgetExhausted } from './ai-run.js';
 import { extractJSON, validatePlan, validateReview, contractOK } from './validate.js';
-import { expandBlocks, gatePlan, gateReview, ctxFromPayload } from './protocol-gate.js';
+import { expandBlocks, snapEffort, gatePlan, gateReview, ctxFromPayload } from './protocol-gate.js';
 import * as payloadLib from './payload.js';
 
 export const MAX_REPAIRS = 2;
@@ -65,7 +65,7 @@ export async function generateWithRepair(o) {
       if (v.ok && v.proposal) { const g = gateReview(v.proposal, payload.plan, ctx); v = g.ok ? { ok: true, proposal: g.proposal } : { ok: false, errors: g.errors }; }
     } else {
       // Official blocks first (reuse 2J curation), then shape/ids, then the protocol.
-      const expanded = expandBlocks(parsed.value);
+      const expanded = expandBlocks(snapEffort(parsed.value));
       v = expanded.errors.length ? { ok: false, errors: expanded.errors }
         : validatePlan(expanded.data, { workingWeights: payload.history?.workingWeights, daysPerWeek: payload.coachProfile?.daysPerWeek });
       if (v.ok) { const g = gatePlan(v.bundle, ctx); v = g.ok ? { ok: true, bundle: g.bundle } : { ok: false, errors: g.errors }; }

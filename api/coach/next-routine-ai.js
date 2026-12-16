@@ -4,7 +4,6 @@
  * trainer asks for: no name, no ids of the member or of their routines, no dates, notes, body data or health answers; an exercise the member created goes without its
  * name. It can only correct rows of that draft, with exercises the app itself offered, and the trainer approves the result. */
 import fs from 'node:fs';
-import * as trainerAI from './trainer-ai.js';
 import { staffAiJob } from './staff-ai-job.js';
 import { startRange } from '../lib/next-routine.js';
 import { lookup } from '../lib/blocks-store.js';
@@ -64,4 +63,4 @@ export function validateNext(answer, facts, keys) {
 }
 
 export const { available, status, discard, enqueue, setAdapterForTests } = staffAiJob({
-  flow: 'next-routine', prompt: fs.readFileSync(new URL('./prompts/next-routine.md', import.meta.url), 'utf8'), maxPayload: 40000, validate: validateNext, model: () => trainerAI.load().model || null });
+  flow: 'next-routine', prompt: fs.readFileSync(new URL('./prompts/next-routine.md', import.meta.url), 'utf8'), maxPayload: 40000, validate: validateNext });

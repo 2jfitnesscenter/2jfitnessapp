@@ -255,7 +255,7 @@ test('trainer generation: timeout then retry succeeds; exhausted timeouts finish
     trainerJobs.enqueue('coach-timeout', 'mem-timeout-retry', brief);
     const recovered = await settleTrainer('coach-timeout', 'mem-timeout-retry');
     assert.ok(recovered.pending?.bundle?.routines?.length, 'a valid, protocol-checked draft is produced after retry');
-    assert.equal(retryCalls, 2);
+    assert.equal(retryCalls, 2, 'one slow call is enough to hand over to the fast fallback');
 
     writeState(DIR, 'mem-timeout-fallback', sampleState());
     trainerAI.save({ fallbackModel: 'claude-fallback-test', model: null });
@@ -268,7 +268,7 @@ test('trainer generation: timeout then retry succeeds; exhausted timeouts finish
     trainerJobs.enqueue('coach-timeout', 'mem-timeout-fallback', brief);
     const fallback = await settleTrainer('coach-timeout', 'mem-timeout-fallback');
     assert.ok(fallback.pending?.bundle?.routines?.length, 'configured same-provider model fallback also passes validation');
-    assert.equal(fallbackCalls, 3, 'two primary timeouts then one configured Claude model fallback');
+    assert.equal(fallbackCalls, 2, 'one primary timeout then the configured Claude model fallback');
 
     trainerAI.save({ fallbackModel: null });
     writeState(DIR, 'mem-timeout-final', sampleState());

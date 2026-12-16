@@ -34,8 +34,10 @@ const DEFAULT_POLICY = { maxAttempts: 3, maxCalls: 3, maxMs: Infinity, backoffMs
 export const POLICIES = {
   // routine creation for a member: 1 call normally; ≤8 calls only when the provider is struggling
   member_routine: { maxAttempts: 4, maxCalls: 8, maxMs: 9 * 60000, backoffMs: [1500, 3000, 6000, 12000], maxTimeouts: 2, jitter: 0.25, minCallMs: 20000 },
-  // the trainer can wait a little longer
-  trainer_routine: { maxAttempts: 5, maxCalls: 8, maxMs: 12 * 60000, callTimeoutMs: 5 * 60000, backoffMs: [1500, 3000, 6000, 12000, 20000], maxTimeouts: 2, jitter: 0.25, minCallMs: 20000 },
+  // a trainer is looking at the screen: one slow call is enough to hand over to the other model, and it never takes more than six minutes
+  trainer_routine: { maxAttempts: 3, maxCalls: 6, maxMs: 6 * 60000, callTimeoutMs: 150000, backoffMs: [1500, 4000, 8000], maxTimeouts: 1, jitter: 0.25, minCallMs: 20000 },
+  // one short question from staff; the panel waits two minutes (frontend NextRoutine.jsx AI_LIMIT), so it ends before that
+  staff_question: { maxAttempts: 2, maxCalls: 4, maxMs: 110000, callTimeoutMs: 60000, backoffMs: [1500, 4000], maxTimeouts: 1, jitter: 0.25, minCallMs: 10000 },
   coach_review: { maxAttempts: 4, maxCalls: 6, maxMs: 8 * 60000, backoffMs: [1500, 3000, 6000, 12000], maxTimeouts: 2, jitter: 0.25, minCallMs: 20000 },
   // vision reads: short calls, so many fast tries, but never ten reads of one photo
   scan: { maxAttempts: 4, maxCalls: 6, maxMs: 100000, backoffMs: [1500, 3000, 6000, 10000], maxTimeouts: 2, jitter: 0.25, minCallMs: 8000, callTimeoutMs: 40000 },

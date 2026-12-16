@@ -75,17 +75,53 @@ export function expandBlocks(data) {
   return { data: { ...data, routines }, errors };
 }
 
+/** An effort between two steps of the 2J scale (7, 8.5, 9…) is the step below it, not a reason to throw the plan away. */
+export function snapEffort(data) {
+  if (!Array.isArray(data?.routines)) return data;
+  const snap = v => (typeof v === 'number' && v >= 1 && v <= 10 ? (v < 6 ? 4 : v < 8 ? 6 : v < 10 ? 8 : 10) : v);
+  return { ...data, routines: data.routines.map(r => (Array.isArray(r?.ex) ? { ...r, ex: r.ex.map(e => (Array.isArray(e?.rpe) ? { ...e, rpe: e.rpe.map(snap) } : e)) } : r)) };
+}
+
+/* Numbers the protocol itself can settle: a set count, a repetition range, a rest or a maximal effort outside the allowed zone moves to its nearest allowed value.
+ * Which exercise to do, restrictions and weekly volume are judgements: those still go back to the model. */
+const rangeOf = s => String(s).split('-').map(Number);
+const within = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+function settle(e, i) {
+  const reps = range => {
+    e.reps = within(e.reps, range);
+    if (e.targetRepsMax) { e.targetRepsMin = within(e.targetRepsMin, range); e.targetRepsMax = within(e.targetRepsMax, range); e.reps = e.targetRepsMax; }
+    if (e.repsMin) e.repsMin = Math.min(within(e.repsMin, range), e.reps);
+  };
+  switch (i.code) {
+    case 'sets_outside_allowed': e.sets = within(e.sets, rangeOf(i.params[2])); if (e.rpe) e.rpe = e.rpe.slice(0, e.sets); return true;
+    case 'reps_outside_allowed': reps(rangeOf(i.params[3])); return true;
+    case 'power_reps': reps([1, 6]); return true;
+    case 'rest_outside_allowed': e.rest = within(e.rest, rangeOf(i.params[2])); return true;
+    case 'rpe10_power': case 'rpe10_beginner': e.rpe = e.rpe.map(v => Math.min(v, 8)); return true;
+    default: return false;
+  }
+}
+
 /** Validate a created plan as a whole program (the week, in order). */
 const typesOf = routines => Object.fromEntries((routines || []).flatMap(r => (Array.isArray(r?.blocks) ? r.blocks : []).filter(x => x && x.iid).map(x => [x.iid, x.type || 'strength'])));
 
-export function gatePlan(bundle, ctx) {
+export function gatePlan(original, ctx) {
+  const bundle = { ...original, routines: original.routines.map(r => ({ ...r, ex: r.ex.map(e => ({ ...e })) })) };
   const byId = new Map(bundle.routines.map(r => [r.id, r]));
   const order = Object.keys(bundle.week || {}).sort().map(d => byId.get(bundle.week[d])).filter(Boolean);
   const days = (order.length ? order : bundle.routines).map(r => r.ex);
   // Guided blocks copied from the library (circuit/interval/HIIT/mobility) are judged as what they are.
   const blockTypes = typesOf(bundle.routines);
-  const v = validateAgainst2JProtocol({ kind: 'program', goal: ctx.goal, level: ctx.level, days, protocolVersion: PROTOCOL_VERSION, blockTypes },
+  const judge = () => validateAgainst2JProtocol({ kind: 'program', goal: ctx.goal, level: ctx.level, days, protocolVersion: PROTOCOL_VERSION, blockTypes },
     { lookup: blocks.lookup, restrictions: ctx.restrictions, unavailableEq: ctx.unavailableEq });
+  let v = judge();
+  const adjusted = new Set();
+  for (let round = 0; round < 2 && v.result === 'FAIL'; round++) {
+    const before = adjusted.size;
+    for (const i of v.issues) if (i.severity === 'fail' && i.where?.index != null) { const e = days[i.where.day]?.[i.where.index]; if (e && settle(e, i)) adjusted.add(e); }
+    if (adjusted.size === before) break;
+    v = judge();
+  }
   // A model gets no benefit of the doubt on declared restrictions: an exercise that cannot be
   // verified against them (outside the curated catalogue) goes back for a verifiable alternative.
   const unverifiable = v.issues.filter(i => i.code === 'restriction_unverified')
@@ -93,7 +129,7 @@ export function gatePlan(bundle, ctx) {
   if (v.result === 'FAIL' || unverifiable.length) return { ok: false, errors: [...failuresForRepair(v).map(e => 'Protocol 2J: ' + e), ...unverifiable], validation: v };
   return {
     ok: true,
-    bundle: { ...bundle, protocol: { v: PROTOCOL_VERSION, goal: ctx.goal, level: ctx.level, result: v.result,
+    bundle: { ...bundle, protocol: { v: PROTOCOL_VERSION, goal: ctx.goal, level: ctx.level, result: v.result, ...(adjusted.size ? { adjusted: adjusted.size } : {}),
       reasons: v.issues.filter(i => i.severity === 'reason').map(i => ({ code: i.code, params: i.params, message: i.message, reason: i.reason, reasonGiven: i.reasonGiven })) } },
   };
 }

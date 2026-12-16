@@ -25,6 +25,7 @@ import * as trainerAI from './coach/trainer-ai.js';
 import { matchImportExercises } from './lib/import-exercise-match.js';
 import { readState, writeState, setStateWriteHook } from './lib/state-store.js';
 import { openSync, mutate, directReceipt, saveDirect, trainerReceipt, saveTrainer } from './lib/sync.js';
+import { dropProgram, dropRoutines, idList, mergeIntoProgram } from './lib/plan-organize.js';
 import { startCadence } from './coach/cadence.js';
 import { friendsRoutes } from './friends/routes.js';
 import * as friendsStore from './friends/store.js';
@@ -3471,9 +3472,9 @@ const routes = {
     json(res, 200, { ok: true, sync: { revision: S._sync.revision, generation: S._sync.generation }, routineId: copy.id });
   },
 
-  // body: { memberId, routineId } — takes ONE routine off this member's plan (same staff access as member-routine above).
+  // body: { memberId, routineId } or { memberId, routineIds } — takes routines off this member's plan (same staff access as member-routine above).
   // Only the plan changes: workouts, marks, progression and stats are never touched, and the old content stays in the
-  // member's routineVersions trace. If the routine drove the week (weekday map, a program's own map, a planned day) that slot
+  // member's routineVersions trace. If a routine drove the week (weekday map, a program's own map, a planned day) that slot
   // is cleared, and an active program left with no routine at all is deactivated, so the member is left with no active routine.
   'POST /api/trainer/member-routine-delete': async (req, res) => {
     const staff = requireTrainer(req, res); if (!staff) return;
@@ -3483,24 +3484,51 @@ const routes = {
     if (!S) return json(res, 400, { error: 'este miembro nunca ha sincronizado — todavía no hay nada donde asignar' });
     const replay = trainerReceipt(S, body, 'member-routine-delete');
     if (replay) return json(res, 200, replay);
-    const id = String(body.routineId || '');
-    const old = (S.routines || []).find(r => r.id === id);
-    if (!old) return json(res, 404, { error: 'esa rutina no existe' });
-    snapshotVersionIfChanged(S, 'routineVersions', old, { ...old, archivedAt: Date.now() });
-    S.routines = S.routines.filter(r => r.id !== id);
-    const clear = map => { for (const k of Object.keys(map || {})) if (map[k] === id) delete map[k]; };
-    clear(S.week); clear(S.dayPlan);
-    S.programs = (S.programs || []).map(p => {
-      if (!(p.routineIds || []).includes(id) && !Object.values(p.week || {}).includes(id)) return p;
-      const q = { ...p, routineIds: (p.routineIds || []).filter(x => x !== id) };
-      if (p.week) { q.week = { ...p.week }; clear(q.week); }
-      return q;
-    });
-    const activeProg = S.activeProgramId && S.programs.find(p => p.id === S.activeProgramId);
-    if (activeProg && !activeProg.routineIds.length) S.activeProgramId = null;
+    const removed = dropRoutines(S, body.routineIds ? idList(body.routineIds) : [String(body.routineId || '')], (key, before, after) => snapshotVersionIfChanged(S, key, before, after));
+    if (!removed.length) return json(res, 404, { error: 'esa rutina no existe' });
     S._ts = Date.now();
-    saveTrainer(member.id, S, body, 'member-routine-delete', { ok: true, routineId: id });
-    json(res, 200, { ok: true, sync: { revision: S._sync.revision, generation: S._sync.generation }, routineId: id });
+    const result = { ok: true, routineId: removed[0], removed: removed.length };
+    saveTrainer(member.id, S, body, 'member-routine-delete', result);
+    json(res, 200, { ...result, sync: { revision: S._sync.revision, generation: S._sync.generation } });
+  },
+
+  // body: { memberId, programId, withRoutines? } — takes a program off this member's plan. Its routines stay as loose ones unless
+  // `withRoutines`, which also removes those no other program uses. Same guarantees as member-routine-delete.
+  'POST /api/trainer/member-program-delete': async (req, res) => {
+    const staff = requireTrainer(req, res); if (!staff) return;
+    const body = await readBody(req);
+    const member = memberFor(res, staff, body.memberId, 'ese miembro no existe'); if (!member) return;
+    const S = readState(member.id);
+    if (!S) return json(res, 400, { error: 'este miembro nunca ha sincronizado — todavía no hay nada donde asignar' });
+    const replay = trainerReceipt(S, body, 'member-program-delete');
+    if (replay) return json(res, 200, replay);
+    const dropped = dropProgram(S, String(body.programId || ''), { withRoutines: body.withRoutines === true }, (key, before, after) => snapshotVersionIfChanged(S, key, before, after));
+    if (!dropped) return json(res, 404, { error: 'ese programa no existe' });
+    S._ts = Date.now();
+    const result = { ok: true, programId: body.programId, ...dropped };
+    saveTrainer(member.id, S, body, 'member-program-delete', result);
+    json(res, 200, { ...result, sync: { revision: S._sync.revision, generation: S._sync.generation } });
+  },
+
+  // body: { memberId, programId? | name, routineIds?, programIds? } — brings routines already on the plan, and/or whole programs,
+  // together in one program (lib/plan-organize.js). Grouping prescribes nothing new, so only a declared restriction stops it; the
+  // protocol's advice on the resulting week is shown by the Constructor, where the trainer arranges the days.
+  'POST /api/trainer/member-program-merge': async (req, res) => {
+    const staff = requireTrainer(req, res); if (!staff) return;
+    const body = await readBody(req);
+    const member = memberFor(res, staff, body.memberId, 'ese miembro no existe'); if (!member) return;
+    const S = readState(member.id);
+    if (!S) return json(res, 400, { error: 'este miembro nunca ha sincronizado — todavía no hay nada donde asignar' });
+    const replay = trainerReceipt(S, body, 'member-program-merge');
+    if (replay) return json(res, 200, replay);
+    const merged = mergeIntoProgram(S, body, (key, before, after) => snapshotVersionIfChanged(S, key, before, after),
+      (program, routines) => enforcePlanPolicy(routines.map(r => r.ex || []), program.meta && { ...program.meta, override: program.meta.override || { reason: 'grouping' } },
+        Object.assign({}, ...routines.map(r => blockTypesOf(r.blocks)))));
+    if (merged.error) return json(res, merged.status, { error: merged.error, ...(merged.validation ? { validation: merged.validation } : {}) });
+    S._ts = Date.now();
+    const result = { ok: true, programId: merged.program.id };
+    saveTrainer(member.id, S, body, 'member-program-merge', result);
+    json(res, 200, { ...result, sync: { revision: S._sync.revision, generation: S._sync.generation } });
   },
 
   // body: { memberId, programId?, name, emoji, routineIds, week? } — routineIds must already be

@@ -49,6 +49,8 @@ const LEGACY = (id, author = 'tr1') => [
   ['POST', '/api/trainer/member-program', { memberId: id, name: 'P', routineIds: ['r1'] }],
   ['POST', '/api/trainer/member-routine-delete', { memberId: id, routineId: 'nope' }],
   ['POST', '/api/trainer/member-routine-duplicate', { memberId: id, routineId: 'nope' }],
+  ['POST', '/api/trainer/member-program-delete', { memberId: id, programId: 'nope' }],
+  ['POST', '/api/trainer/member-program-merge', { memberId: id, programId: 'nope', routineIds: ['r1'] }],
   ['POST', '/api/trainer/assign-routine', { memberId: id, routineId: author === 'tr1' ? 'sr1' : 'sr2' }],
   ['POST', '/api/trainer/assign-program', { memberId: id, programId: author === 'tr1' ? 'sp1' : 'sp2' }],
   ['GET', `/api/trainer/routine-versions?memberId=${q(id)}&routineId=r1`],
@@ -167,6 +169,32 @@ test('deleting a routine takes it off the plan and the week, keeps history, and 
   assert.equal((await req('POST', '/api/trainer/member-routine-delete', 'tr2', { memberId: 'mb', routineId: 'r1' })).status, 404);
   assert.equal((await req('POST', '/api/trainer/member-routine-delete', 'mb', { memberId: 'mb', routineId: 'r2' })).status, 403, 'a member cannot use it');
   assert.equal((await req('POST', '/api/trainer/member-routine-delete', 'ad', { memberId: 'mb', routineId: 'r2' })).status, 200, 'admin can');
+});
+
+test('organising a plan over HTTP: group, join, delete with routines, several at once, and a lost answer is not applied twice', async () => {
+  const T = '/api/trainer/', plan = async () => (await req('GET', T + 'member-plan?id=ma', 'ad')).body;
+  const add = async name => (await req('POST', T + 'member-routine', 'ad', { memberId: 'ma', sync: (await plan()).sync, operationId: 'op-add-' + name, name, emoji: 'dumbbell', ex: [{ id: '0025', sets: 3, reps: 8 }] })).body.routineId;
+  const send = async (route, body) => req('POST', T + route, 'ad', { memberId: 'ma', sync: (await plan()).sync, ...body });
+  assert.equal((await req('GET', '/api/sync', 'ma')).status, 200);      // the member's device speaks Sync V2: receipts are on
+  const [x, y, z] = [await add('X'), await add('Y'), await add('Z')];
+  const one = await send('member-program-merge', { operationId: 'op-group-1', name: 'Uno', routineIds: [x, y] });
+  assert.equal(one.status, 200, JSON.stringify(one.body));
+  const two = await send('member-program-merge', { operationId: 'op-group-2', name: 'Dos', routineIds: [z] });
+  const joined = { operationId: 'op-join', memberId: 'ma', sync: (await plan()).sync, programId: one.body.programId, programIds: [two.body.programId] };
+  assert.equal((await req('POST', T + 'member-program-merge', 'ad', joined)).status, 200);
+  const again = await req('POST', T + 'member-program-merge', 'ad', joined);
+  assert.deepEqual([again.status, again.body.programId], [200, one.body.programId]);
+  let p = await plan();
+  assert.deepEqual(p.programs.find(q => q.id === one.body.programId).routineIds, [x, y, z]);
+  assert.ok(!p.programs.some(q => q.id === two.body.programId));
+  const gone = await send('member-program-delete', { operationId: 'op-del-p', programId: one.body.programId, withRoutines: true });
+  assert.deepEqual([gone.status, gone.body.routinesRemoved], [200, 3]);
+  p = await plan();
+  assert.ok(!p.routines.some(r => [x, y, z].includes(r.id)) && !p.programs.some(q => q.id === one.body.programId));
+  const [u, v] = [await add('U'), await add('V')];
+  const many = await send('member-routine-delete', { operationId: 'op-many', routineIds: [u, v] });
+  assert.deepEqual([many.status, many.body.removed], [200, 2]);
+  for (const route of ['member-program-delete', 'member-program-merge']) assert.equal((await req('POST', T + route, 'ma', { memberId: 'ma', programId: 'p1', routineIds: ['r1'] })).status, 403, route);
 });
 
 test.after(() => { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
