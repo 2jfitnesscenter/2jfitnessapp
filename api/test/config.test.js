@@ -139,6 +139,7 @@ test('the instance job log records outcomes, never contents', () => {
   assert.equal(cfg.lastError().errorClass, 'auth');
   assert.equal(cfg.lastSuccess().outcome, 'ready');
   assert.ok(!JSON.stringify(log).includes('changes'), 'no proposal content ever reaches the instance log');
+  assert.ok(!JSON.stringify(log).includes('u1'), 'nor who the job was for');
 });
 
 /* ---------------- cadence ---------------- */

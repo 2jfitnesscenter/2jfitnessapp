@@ -48,7 +48,7 @@ test('server-side consent, single-flight and daily caps protect optional explana
   assert.throws(() => jobs.claimExplanation('no-consent'), e => e.code === 'consent');
   writeState(dir, 'consented', sampleState());
   cfg.save({ caps: { perProfileDaily: 1, instanceDaily: 0 } });
-  const release = jobs.claimExplanation('consented');
+  const { release } = jobs.claimExplanation('consented');
   assert.throws(() => jobs.claimExplanation('consented'), e => e.code === 'busy');
   release();
   assert.throws(() => jobs.claimExplanation('consented'), e => e.code === 'cap');

@@ -168,7 +168,7 @@ function setResult(job, fields) {
   const rec = patch(job, { ...fields, phase: null, endedAt: Date.now(), brief: null });
   if (!rec) return;      // the trainer discarded it meanwhile
   trainerAI.logJob({
-    at: new Date().toISOString(), memberHandle: job.memberId.slice(0, 6),
+    at: new Date().toISOString(),
     outcome: fields.state === 'done' ? 'ready' : 'failed', errorClass: fields.errorClass || null,
     ms: Date.now() - job.startedAt
   });

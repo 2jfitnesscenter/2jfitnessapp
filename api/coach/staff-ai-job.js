@@ -63,7 +63,7 @@ export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate, model =
   async function run(job) {
     const t0 = Date.now();
     const set = patch => records.set(job.key, { id: job.id, startedAt: t0, hash: job.hash, ...patch });
-    const fail = errorClass => { set({ state: 'failed', errorClass, finishedAt: Date.now() }); trainerAI.logJob({ at: new Date().toISOString(), flow, memberHandle: job.memberId.slice(0, 6), outcome: 'failed', errorClass, ms: Date.now() - t0 }); };
+    const fail = errorClass => { set({ state: 'failed', errorClass, finishedAt: Date.now() }); trainerAI.logJob({ at: new Date().toISOString(), flow, outcome: 'failed', errorClass, ms: Date.now() - t0 }); };
     const jobDir = fs.mkdtempSync(path.join(os.tmpdir(), flow + '-ai-'));
     try {
       const adapter = adapterOverride || adapterFor('claude');
@@ -78,7 +78,7 @@ export function staffAiJob({ flow, prompt: PROMPT, maxPayload, validate, model =
       const v = validate(parsed.value, job.facts, job.context);
       if (!v.ok) { aiLog('AI_UNUSABLE', { flow, job: job.id, why: v.error }); return fail('unusable'); }
       set({ state: 'done', result: v.value, finishedAt: Date.now() });
-      trainerAI.logJob({ at: new Date().toISOString(), flow, memberHandle: job.memberId.slice(0, 6), outcome: 'ready', errorClass: null, ms: Date.now() - t0 });
+      trainerAI.logJob({ at: new Date().toISOString(), flow, outcome: 'ready', errorClass: null, ms: Date.now() - t0 });
       aiLog('AI_SUCCESS', { flow, job: job.id, ms: Date.now() - t0 });
     } catch (e) {
       console.error(flow + '-ai crashed', job.id, e?.message);
