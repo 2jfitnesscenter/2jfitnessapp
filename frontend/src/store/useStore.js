@@ -4,7 +4,7 @@ import { enqueueSafely, freeStorage, isStorageFull, resolveConflictSafely } from
 import { retryStateActions } from '../lib/state-action.js'
 import { create } from 'zustand'
 import { forgetAccount } from '../lib/device-data.js'
-import { api, passkeyDeleteAccount } from '../lib/api.js'
+import { api, passkeyDeleteAccount, platformDeleteAccount } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, setHiddenExercises, setUnavailableEquipment } from '../lib/exercises.js'
@@ -451,8 +451,8 @@ export const useStore = create((set, get) => {
 
     // Erases the account on the server (fresh passkey + typed username, see api/lib/account-erasure.js), then this device's copy. Errors are NOT swallowed:
     // if the server did not erase, nothing local is touched.
-    async deleteAccount(confirm) {
-      await passkeyDeleteAccount(confirm)
+    async deleteAccount(confirm, { platformStepUp = false } = {}) {
+      await (platformStepUp ? platformDeleteAccount(confirm) : passkeyDeleteAccount(confirm))   // F9d-2: grant confirmed in 2J Home
       clearLocalSession({ forget: true })
     },
 

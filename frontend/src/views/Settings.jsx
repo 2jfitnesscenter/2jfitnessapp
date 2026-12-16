@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import GymProfile from '../components/GymProfile.jsx'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ } from '../lib/format.js'
@@ -31,6 +31,9 @@ import { Section, Row as RowBase, SelectRow as SelectRowBase, Switch, Segmented,
 import PrivacySummary from '../components/PrivacySummary.jsx'
 import { bridgeState, getBridge, platformLabel } from '../lib/health-bridge.js'
 import { openAccent } from '../components/AccentSheet.jsx'
+import { webhooksEnabled } from '../lib/webhooks.js'
+import { showDataSection } from '../lib/deep-link.js'
+import { loadStepUp, signedInText, STEPUP_DELETE_READY, STEPUP_EXPORT_READY } from '../lib/platform-notices.js'
 
 // One-screen design trial (see the owner's ask for a less "colorful template" look): every row
 // here gets Row's muted `softIcon` badge instead of the solid-fill one the rest of the app still
@@ -41,6 +44,7 @@ const SelectRow = props => <SelectRowBase {...props} softIcon />
 
 export default function Settings() {
   const nav = useNavigate()
+  const { hash: routeHash } = useLocation()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
@@ -50,6 +54,15 @@ export default function Settings() {
   const fileRef = useRef(null)
   const importRef = useRef(null)
   const [adv, setAdv] = useState(false)
+  // Webhooks are listed only when the server reports them enabled (off by default; see api/webhooks/routes.js).
+  const [webhooksOn, setWebhooksOn] = useState(false)
+  const hasUser = !!user
+  useEffect(() => { if (hasUser && !MOBILE && !DEMO) webhooksEnabled().then(setWebhooksOn) }, [hasUser])
+  // F9c · 2J Home opens Settings → Data (export / delete, which ask for the passkey here) as /settings#data (lib/deep-link.js): bring that section into view.
+  // F9d-2 · 2J Home may send the member here with ONE export or erasure already confirmed with their 2J passkey (null = nothing to show).
+  const [hubStepUp, setHubStepUp] = useState(null)
+  useEffect(() => { if (hasUser && !MOBILE && !DEMO) loadStepUp().then(setHubStepUp) }, [hasUser])
+  useEffect(() => { showDataSection(routeHash) }, [routeHash, hasUser, hubStepUp])
 
   const doExport = async () => {
     const json = JSON.stringify(S, null, 2)
@@ -82,6 +95,7 @@ export default function Settings() {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '2jfitness-account-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(a.href)
       toast(t('Your data was exported'))
+      loadStepUp().then(setHubStepUp)   // a Platform confirmation is good for ONE export: stop announcing it
     } catch (e) { toast(t('Could not export your data')) }
   }
   // Ends the profile's sessions on every device — this one included, so on success it lands in
@@ -117,7 +131,7 @@ export default function Settings() {
         <Avatar name={user.name} size={52} />
         <span className="set-hero-m">
           <b className="capitalize">{user.name}</b>
-          <small>{t('Signed in with passkey — data syncs to this profile.')}</small>
+          <small>{t(signedInText(user))}</small>
           {roleLabel && <i className="set-pill">{roleLabel}</i>}
         </span>
         <Icon name="chevronRight" className="lrow-c" />
@@ -316,18 +330,22 @@ export default function Settings() {
     {(user || MOBILE) && <h3 className="set-grp">{t('Notifications')}<span>{t('Alerts and reminders')}</span></h3>}
     {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
     {(user || MOBILE) && <GymReminderCard />}
+    {webhooksOn && <Section footer={t('Off by default on this server. Your server gets a signed notice; your data stays in 2J.')}>
+      <Row icon="link" iconTint="var(--acc)" title={t('Webhooks')} subtitle={t('A signed notice to your own server after a workout or weigh-in')} accessory="chevron" onClick={() => nav('/settings/webhooks')} />
+    </Section>}
 
     {/* ---------- 7. data: your copy, in and out ---------- */}
+    <span id="data" className="set-anchor" aria-hidden="true" />
     <h3 className="set-grp">{t('Data')}<span>{t('Your information is yours')}</span></h3>
     <Section footer={t('What 2J stores, which AI and outside providers are involved, and how long it keeps it.')}>
       <Row icon="lock" iconTint="var(--acc)" title={t('Privacy policy')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="policy" />)} />
       <Row icon="clipboard" iconTint="var(--acc)" title={t('Data we process')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="data" />)} />
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Artificial intelligence')} subtitle={t('When it is used and what it receives')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="ai" />)} />
       <Row icon="globe" iconTint="var(--acc)" title={t('External providers')} subtitle={t('Who else receives data, and why')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="providers" />)} />
-      {signedIn && !user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={t('Permanently deletes your profile and everything linked to it')} danger accessory="chevron" onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} />)} />}
+      {signedIn && !user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={hubStepUp?.purpose === 'delete' ? t(STEPUP_DELETE_READY) : t('Permanently deletes your profile and everything linked to it')} danger accessory="chevron" onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} platformStepUp={hubStepUp?.purpose === 'delete'} />)} />}
     </Section>
     <Section footer={t('Take a copy any time, or bring one back.')}>
-      {signedIn && <Row icon="download" iconTint="var(--blue)" title={t('Export my data')} subtitle={t('Everything 2J holds about you, as one file')} accessory="chevron" onClick={exportMyData} />}
+      {signedIn && <Row icon="download" iconTint="var(--blue)" title={t('Export my data')} subtitle={hubStepUp?.purpose === 'export' ? t(STEPUP_EXPORT_READY) : t('Everything 2J holds about you, as one file')} accessory="chevron" onClick={exportMyData} />}
       <Row icon="download" iconTint="var(--blue)" title={t('Export backup (JSON)')} subtitle={t('Your plan, workouts and body weight')} accessory="chevron" onClick={doExport} />
       <Row icon="upload" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
     </Section>

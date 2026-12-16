@@ -10,7 +10,7 @@
 
 ## Webhooks salientes — 2026-11-05 (en PR, NO desplegado, desactivados)
 
-- Implementados según `docs/WEBHOOKS_SECURITY_REVIEW.md`: `api/webhooks/` (alta/baja/rotación por socio, envío HTTPS con IP fijada, sin redirecciones, firma HMAC-SHA256 con ventana de 300 s, reintentos acotados, registro sin cuerpo, borrado con la cuenta). Apagados salvo `WEBHOOKS_ENABLED=1`; sin interfaz de ajustes todavía. Campos fijos aprobados: solo tipo, id, marca temporal y fecha (`workout.finished`, `weighin.recorded`).
+- Implementados según `docs/WEBHOOKS_SECURITY_REVIEW.md`: `api/webhooks/` (alta/baja/rotación por socio, envío HTTPS con IP fijada, sin redirecciones, firma HMAC-SHA256 con ventana de 300 s, reintentos acotados, registro sin cuerpo, borrado con la cuenta). Apagados salvo `WEBHOOKS_ENABLED=1`; interfaz en Ajustes → Webhooks (`frontend/src/views/WebhookSettings.jsx`), visible solo si el servidor los tiene activos. Campos fijos aprobados: solo tipo, id, marca temporal y fecha (`workout.finished`, `weighin.recorded`).
 
 ## Series piramidales — 2026-11-05 (en PR, NO desplegado)
 
@@ -1071,7 +1071,7 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - Un programa Premium u Oposiciones cuenta como plan en el seguimiento (antes salía «sin rutina ni programa»).
 - **Release:** el manifiesto debe incluir los archivos nuevos y las bajas de `locales/` e `instr/`; no relajar guardas. Claves de estado nuevas clasificadas en `api/test/state-key-classes.mjs`.
 
-## 12 ter. Preparar la siguiente rutina (2026-12-16, rama `feat/next-routine` sobre `f8fc6fb`; SIN push ni deploy)
+## 12 ter. Preparar la siguiente rutina (2026-12-16; DESPLEGADO el 2026-12-16 en `5630ef2`, rollback `76c96a8`)
 
 - `/trainer/:memberId/next` (`?r=<rutina>` para una sola): borrador del programa activo o de las rutinas en uso, corregible y aprobado en un solo guardado. Diseño y plan en `docs/superpowers/`.
 - Servidor: `api/lib/next-routine.js` (hechos, validación, aplicar, recuperar) y `next-routine-routes.js` (`GET|POST /api/trainer/next-routine`, `POST /api/trainer/routine-restore`). La etapa
@@ -1096,6 +1096,13 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - **Renovar una tras otra** (`lib/renew-queue.js`): la cola va en la dirección (`?n=&q=`). Entran ciclos terminados con entrenos en los últimos 28 días o pedidos por el socio; nunca programas prescritos.
 - **Gestión del centro** (`/center`) es la única pantalla de socios: Hoy, Seguimiento, Socios y Entrenadores. `/admin/members`, `/admin/attention` y `/trainer/seguimiento` redirigen.
 - **Menú**: Inicio, Biblioteca, Entrenar, Progreso y Perfil, también en modo simple. Ajustes y Social se abren desde Perfil.
+
+### Línea de producción fusionada con `main` de GitHub (2026-12-16)
+
+- `main` de GitHub (`3d8678a`, hasta el PR #117) y la línea de producción (`5630ef2`) se han unido en un commit de fusión con los dos padres. La base real era `4a76179`: `aeeb71a` ya lo había integrado
+  sin enlazar el historial, y por eso Git veía 69 conflictos donde había 3. Desde ahora se parte siempre de `main`.
+- `POST /api/trainer/followup/quick-review` entra en `STAFF_FOLLOWUP_WRITES` (exige el `professionalFollowUp` del socio cuando el enforcement está encendido).
+- **Producción NO lleva todavía** lo que trae `main` de los PR #105 a #117 (puente 2J Hub, ajustes de webhooks): todo apagado por defecto. La siguiente release parte de `5630ef2` y necesita su «AUTORIZO DEPLOY».
 
 ## 13. Workflow con Claude (ahorro de contexto)
 

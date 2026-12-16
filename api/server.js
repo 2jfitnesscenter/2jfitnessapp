@@ -91,6 +91,8 @@ import { createPlatformProofStore } from './platform-proof/store.js';
 import { createPlatformProofRoutes } from './platform-proof/routes.js';
 import { parseServiceAuthKeys } from './platform-proof/service-auth.js';
 import { createPlatformIntegration, parsePlatformIntegrationEnv, gateFailureMayProceed } from './platform-sso/index.js';
+import { createPlatformHub, parseHubEnv } from './platform-hub/index.js';
+import { PLATFORM_ACTOR as STAFF_PLATFORM_ACTOR } from './platform-hub/staff.js';
 import { createPlatformLinkRoutes } from './platform-sso/link.js';
 import { createAssistedLink, parseIssuers, STEP_UP_PURPOSE as ASSIST_STEP_UP } from './platform-sso/assisted-link.js';
 import { isJsonRecord, readJsonStore } from './lib/json-store.js';
@@ -117,6 +119,8 @@ const PLATFORM_TRAINING_SUMMARY_ENABLED = /^(1|true)$/i.test(process.env.PLATFOR
 const PLATFORM_TRAINING_EVOLUTION_ENABLED = /^(1|true)$/i.test(process.env.PLATFORM_TRAINING_EVOLUTION_ENABLED || '');
 // Platform SSO + capability consumption: off unless explicitly enabled; enforcement is per user (legacy -> shadow -> enforced).
 const PLATFORM_INTEGRATION_CONFIG = parsePlatformIntegrationEnv(process.env);
+// F9b · 2J Hub bridge (docs/PLATFORM_HUB_F9B_RECONCILIATION.md). Every switch OFF by default.
+const PLATFORM_HUB_CONFIG = parseHubEnv(process.env);
 // Bilateral link lifecycle (activate / revoke) and idempotent provisioning from Platform: each is its own opt-in and needs Platform's service key.
 const PLATFORM_LINK_LIFECYCLE_ENABLED = /^(1|true)$/i.test(process.env.PLATFORM_LINK_LIFECYCLE_ENABLED || '');
 const PLATFORM_PROVISIONING_ENABLED = /^(1|true)$/i.test(process.env.PLATFORM_PROVISIONING_ENABLED || '');
@@ -208,11 +212,14 @@ db.machineAliases = db.machineAliases || [];
 // { key, exerciseId, source, externalName, updatedAt }.
 db.importExerciseAliases = db.importExerciseAliases || [];
 // A Platform SSO session is member-level only: readSession gives it admin:false / trainer:false claims and refuses accounts listed in ADMIN_UIDS.
-const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+// F9e: while Platform decides the staff roles, a linked staff account whose Platform role is none right now (suspended there) is PAUSED: no staff
+// powers, but its flags and its members' assignments are kept. ADMIN_UIDS are never linked, so never paused.
+const staffPaused = user => PLATFORM_HUB_CONFIG.staffRolesEnabled === true && user.platformStaffLink?.state === 'active' && user.platformStaffLink.role === null;
+const isAdmin = user => !!user && !staffPaused(user) && (user.admin === true || ADMIN_UIDS.includes(user.id));
 // Trainer: gym staff, granted by the owner (admin) from the admin panel — a persisted flag on
 // the user record, same shape as `admin` itself. Admins keep trainer powers so the owner never
 // has to grant themselves a separate flag to use the trainer-only endpoints below.
-const isTrainer = user => !!user && (user.trainer === true || isAdmin(user));
+const isTrainer = user => !!user && !staffPaused(user) && (user.trainer === true || isAdmin(user));
 function saveDb() { atomicWrite(dbFile, JSON.stringify(db, null, 2)); }
 function revokeSharedStaffSessions(userId, actorId, reason) {
   const at = new Date().toISOString(); let revoked = 0;
@@ -613,7 +620,10 @@ function readSession(req) {
     const record = db.deviceSessions.find(x => x.id === field6);
     if (ADMIN_UIDS.includes(uid)) return null;            // environment-listed administrators never get an sso session
     if (!record || record.userId !== uid || record.via !== 'sso' || record.revokedAt || record.expiresAt <= Date.now()) return null;
-    claims = { authLevel, issuedAt: Number(field5), sid: record.id, admin: false, trainer: false };
+    // F9e: a STAFF entry from 2J Hub Admin (record.staff, roles switch on, active staff link) keeps the account's role, which Platform decides;
+    // every other sso session stays member-level. Either way it is `sso`: it never satisfies a passkey check.
+    const staffSso = record.staff === true && PLATFORM_HUB_CONFIG.staffRolesEnabled && user.platformStaffLink?.state === 'active';
+    claims = { authLevel, issuedAt: Number(field5), sid: record.id, ...(staffSso ? { staffSso: true } : { admin: false, trainer: false }) };
     if (Date.now() - Date.parse(record.lastUsedAt) > SESSION_TOUCH_MS) { record.lastUsedAt = new Date().toISOString(); saveDb(); }
   }
   if (authLevel === 'pin') {
@@ -847,11 +857,13 @@ function requireSharedDevice(req, res) {
   if (!device) { json(res, 403, { error: 'este ordenador no está autorizado para acceso de entrenadores' }); return null; }
   return device;
 }
-function requireStrongAuth(req, res) {
+function requireStrongAuth(req, res, key = null) {
   const user = readSession(req);
   if (!user) { json(res, 401, { error: 'no has iniciado sesión' }); return null; }
   if (user.authLevel === 'sso' || (user.authLevel === 'pin' && !(user.strongUntil > Date.now()))) {
-    json(res, 403, { error: 'confirma con tu passkey para continuar', code: 'passkey_required' }); return null;
+    // F9o: a linked staff session of 2J Hub may confirm this action with its 2J Hub passkey (closed list; only with the switch on).
+    const staffStepUp = key && platformHub.staffStepUp.offered(req, key) ? { staffStepUp: true } : {};
+    json(res, 403, { error: 'confirma con tu passkey para continuar', code: 'passkey_required', ...staffStepUp }); return null;
   }
   return user;
 }
@@ -982,6 +994,8 @@ const snippet = s => String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 8
 function changeRole(admin, u, role) {
   if (!['member', 'trainer', 'admin'].includes(role)) return { status: 400, body: { error: 'rol no válido' } };
   const oldRole = isAdmin(u) ? 'admin' : isTrainer(u) ? 'trainer' : 'member';
+  // F9e: while Platform decides the staff roles (PLATFORM_HUB_STAFF_ROLES_ENABLED), a linked staff account's role only changes from 2J Hub.
+  if (admin?.id !== STAFF_PLATFORM_ACTOR.id && platformHub.staff.governs(u)) return { status: 409, body: { error: 'el rol de esta cuenta lo decide 2J Hub', code: 'role_from_platform' } };
   if (role !== 'admin' && ADMIN_UIDS.includes(u.id)) return { status: 409, body: { error: 'este administrador viene de la configuración del servidor (ADMIN_UIDS)', code: 'admin_by_config' } };
   if (role !== 'admin' && isAdmin(u) && !db.users.some(x => x.id !== u.id && !x.disabled && isAdmin(x))) return { status: 409, body: { error: 'no puede quedar el sistema sin administradores', code: 'last_admin' } };
   if (role === 'admin') { u.admin = true; delete u.trainer; }
@@ -1057,6 +1071,7 @@ function removeReportedContent(type, id, actor, reason) {
   return true;
 }
 function readBody(req, maxBytes = MAX_BODY) {
+  if (req._body !== undefined) return Promise.resolve(req._body);   // already read once (F9b staff-for-member gate reads it before the handler)
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', d => {
@@ -1105,6 +1120,7 @@ const platformIntegration = createPlatformIntegration({
   proofStore: platformProofStore, origin: new URL(ORIGIN).origin, newSsoSession, secureCookie: SECURE !== '', isEnvAdmin: id => ADMIN_UIDS.includes(id),
   // Its own limiter: SSO failures must never lock people out of passkey login, nor an SSO success reset the login limiter.
   rateLimit: { gate: (req, res) => authGate(req, res, ssoLimiter), fail: ip => ssoLimiter.fail(ip) },
+  retainDelivered: PLATFORM_HUB_CONFIG.enforcementEnabled, enforcementEnabled: PLATFORM_HUB_CONFIG.enforcementEnabled,
 });
 const assistedLink = createAssistedLink({
   config: { enabled: PLATFORM_ASSISTED_LINK_ENABLED, issuers: PLATFORM_LINK_ISSUERS, ledgerFile: path.join(DATA, 'platform-link-ledger.jsonl'), ledgerKey: process.env.PLATFORM_LINK_LEDGER_KEY || '' },
@@ -1119,9 +1135,38 @@ const platformLinkRoutes = createPlatformLinkRoutes({
   db, saveDb, secEvent, json, store: platformProofStore, serviceKeys: PLATFORM_SERVICE_AUTH_KEYS,
   revokeSsoSessions: platformIntegration.revokeSsoSessions, applySignal: platformIntegration.applySignal, generateUsername,
 });
+const platformHub = createPlatformHub({
+  hub: PLATFORM_HUB_CONFIG, integrationConfig: PLATFORM_INTEGRATION_CONFIG,
+  db, saveDb, secEvent, json, readBody, readSession, newSsoSession, integration: platformIntegration, isEnvAdmin: id => ADMIN_UIDS.includes(id),
+  isStaff: isTrainer,   // F9d: trainers and admins (incl. ADMIN_UIDS) are never affected by PLATFORM_LOGIN_RETIRED
+  // F9e (inert unless PLATFORM_HUB_STAFF_ROLES_ENABLED): staff roles from Platform, through the same changeRole and its protections.
+  isAdmin, changeRole, envAdminIds: ADMIN_UIDS,
+  revokeSsoStaffSessions: userId => { const at = new Date().toISOString(); for (const x of db.deviceSessions) if (x.userId === userId && x.via === 'sso' && x.staff === true && !x.revokedAt) x.revokedAt = at; },
+  rateLimit: { gate: (req, res) => authGate(req, res, ssoLimiter), fail: ip => ssoLimiter.fail(ip) },
+  store: platformProofStore, generateUsername, legacyProvision: platformLinkRoutes['POST /api/platform/v1/provision'],
+  // F9c (all inert unless PLATFORM_HUB_SETTINGS_ENABLED): settings from 2J Home and the end-of-link notice after an account erasure.
+  readState, writeState, notifications: notificationStore, dataDir: DATA,
+});
+// F9o: retiring the staff login without the 2J Hub passkey path leaves linked staff without the strong actions (roles, invites, sessions).
+if (PLATFORM_HUB_CONFIG.staffLoginRetired && !PLATFORM_HUB_CONFIG.staffStepupEnabled) {
+  console.warn('[platform-hub] PLATFORM_STAFF_LOGIN_RETIRED está encendido sin PLATFORM_HUB_STAFF_STEPUP_ENABLED: el personal vinculado no podrá cambiar roles, invitar ni cerrar sus sesiones (solo ADMIN_UIDS con su passkey de Búnker).');
+}
+// The erasure itself, once the person is proven (Búnker passkey, or a Platform passkey grant for `delete`, F9d-2). Irreversible; clears the cookie.
+function eraseNow(res, user) {
+  try {
+    const hubSubject = platformHub.erasure.before(db.users.find(u => u.id === user.id));   // F9c: null unless the settings switch is on
+    const report = eraseMember(erasureDeps(), user.id);
+    platformHub.erasure.after(hubSubject);   // F9c: after a SUCCESSFUL erasure only; never blocks or undoes it
+    return json(res, 200, { ok: true, report }, { 'Set-Cookie': clearCookie });
+  } catch (e) {
+    if (e instanceof ErasureError) return json(res, e.status, { error: e.message, code: e.code });
+    throw e;
+  }
+}
 const routes = {
   ...platformIntegration.routes,
   ...platformLinkRoutes,
+  ...platformHub.routes,          // F9b: same provision key — the contract-F9a handler only with the bridge on, otherwise the one above unchanged
   ...assistedLink.routes,
   ...centerRoutes({ db, json, requireTrainer, isAdmin, isTrainer, readState, stateFingerprint, livePresence }),
   ...coachFollowUpRoutes(coachDeps),
@@ -1170,7 +1215,8 @@ const routes = {
       // Gym-wide, like the equipment: the admin's library corrections and the catalogue revision, so
       // every device (and its offline copy) learns about an edit the next time it asks.
       libraryOverlay: libraryAdmin.publicOverlay(), guidedRev: guidedStore.contentRev(),
-      strava: stravaConfig.isConfigured(), whoop: whoopConfig.isConfigured()
+      strava: stravaConfig.isConfigured(), whoop: whoopConfig.isConfigured(),
+      ...platformHub.publicConfig()   // F9b: `platformBridge: true` only while the bridge is on (absent = byte-identical config)
     });
   },
 
@@ -1341,6 +1387,9 @@ const routes = {
     const user = db.users.find(u => u.id === cred.userId);
     if (!user) { saveDb(); return json(res, 500, { error: 'falta el usuario' }); }
     if (user.disabled) { saveDb(); return json(res, 403, { error: 'esta cuenta ha sido desactivada' }); }
+    // F9d: a linked member is sent to 2J Home instead of getting a session here (inert unless PLATFORM_LOGIN_RETIRED). The assertion was
+    // verified first, so only the real owner sees it; the counter update above is kept as for any other verified assertion.
+    if (platformHub.loginRetire.appliesTo(user)) return platformHub.loginRetire.refuse(res, user, 'passkey');
     // Whether the authenticator verified the person (PIN, biometrics) is recorded, not enforced: it is the data the decision on requireUserVerification needs.
     secEvent('login_ok', { userId: user.id, meta: { uv: !!verification.authenticationInfo.userVerified } });
     saveDb();
@@ -1582,6 +1631,7 @@ const routes = {
     if (r.status === 'pending') return json(res, 202, { status: 'pending' });
     const user = db.users.find(u => u.id === r.userId);
     if (!user || user.disabled) return json(res, 403, { error: 'esta cuenta no está disponible' });
+    if (platformHub.loginRetire.appliesTo(user)) return platformHub.loginRetire.refuse(res, user, 'qr');   // F9d: linked members enter from 2J Home
     secEvent('device_linked', { userId: user.id, meta: { platform: r.platform, kind: 'qr' } });
     const cookie = newSession(req, user, { via: 'qr' });
     json(res, 200, { user: {
@@ -1650,6 +1700,8 @@ const routes = {
   'GET /api/me/export': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'no has iniciado sesión' });
+    // F9d-2: an SSO session reaches here only with a Platform passkey grant for `export`, spent now (one download).
+    if (user.authLevel === 'sso' && !platformHub.stepUp.consume(req, user, 'export')) return json(res, 403, { error: 'esta acción requiere iniciar sesión con passkey', code: 'passkey_required' });
     const name = '2jfitness-export-' + (user.username || 'cuenta') + '-' + new Date().toISOString().slice(0, 10) + '.json';
     json(res, 200, exportMember(erasureDeps(), user.id), { 'Content-Disposition': 'attachment; filename="' + name.replace(/[^a-zA-Z0-9._-]/g, '_') + '"' });
   },
@@ -1674,6 +1726,12 @@ const routes = {
     if (!user) return json(res, 401, { error: 'no has iniciado sesión' });
     const body = await readBody(req);
     if (String(body.confirm || '').trim().toLowerCase() !== String(user.username || '').toLowerCase() || !user.username) return json(res, 400, { error: 'escribe tu nombre de usuario exactamente para confirmar' });
+    // F9d-2: a Platform passkey grant for `delete` of THIS session replaces Búnker's own assertion (one use; the typed username still applies).
+    if (isTrainer(user) && body.platformStepUp === true) return json(res, 403, { code: 'staff', error: 'las cuentas de administración o entrenador no se pueden borrar desde aquí: un administrador debe quitar antes el rol' });
+    if (body.platformStepUp === true || user.authLevel === 'sso') {
+      if (!platformHub.stepUp.consume(req, user, 'delete')) return json(res, 403, { error: 'confirma con tu passkey para continuar', code: 'step_up_required' });
+      return eraseNow(res, user);
+    }
     const c = takeChallenge(body.cid);
     if (!c || c.purpose !== 'delete-account' || c.uid !== user.id) return json(res, 400, { error: 'el desafío ha caducado — inténtalo de nuevo' });
     const cred = db.creds.find(x => x.id === body.credential?.id && x.userId === user.id);
@@ -1687,13 +1745,7 @@ const routes = {
       });
     } catch (e) { return json(res, 400, { error: 'verificación fallida: ' + e.message }); }
     if (!verification.verified) return json(res, 400, { error: 'no verificado' });
-    try {
-      const report = eraseMember(erasureDeps(), user.id);
-      json(res, 200, { ok: true, report }, { 'Set-Cookie': clearCookie });
-    } catch (e) {
-      if (e instanceof ErasureError) return json(res, e.status, { error: e.message, code: e.code });
-      throw e;
-    }
+    return eraseNow(res, user);
   }),
 
   'GET /api/sync': async (req, res) => {
@@ -3633,6 +3685,7 @@ const routes = {
 
 // Route-table dump for the security review (scripts/route-matrix.mjs and the route-classification test): print the keys of the EFFECTIVE router and exit
 // before anything listens or runs. Run it against an empty temporary DATA_DIR.
+platformHub.wrapStaffForMember(routes);   // F9b: no-op unless PLATFORM_ENFORCEMENT_ENABLED
 if (process.env.DUMP_ROUTES === '1') { process.stdout.write(JSON.stringify(Object.keys(routes)) + String.fromCharCode(10)); process.exit(0); }
 
 /* ---------- Coach: boot recovery, notifications, scheduled reviews ---------- */
@@ -3656,19 +3709,24 @@ startCadence({ users: () => db.users, userNow });
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
-  const handler = routes[key];
+  const handler = routes[key] || platformHub.resolve(req.method, url.pathname);   // F9b: parametrised directory route, null while off
   if (!handler) return json(res, 404, { error: 'no encontrado' });
   const gate = featureOfRoute(url.pathname);
   if (gate && !featuresStore.isOn(gate)) return json(res, 403, { error: 'esta función está desactivada por el gimnasio', code: 'feature_off' });
-  if (requiresStrongAuth(key) && !requireStrongAuth(req, res)) return;
-  try { if (!(await platformIntegration.gate(req, res, key))) return; }
+  // F9d-2: a live Platform passkey grant of THIS session opens exactly its own export / erasure (closed list in platform-hub/stepup.js).
+  const hubStepUp = platformHub.stepUp.admits(req, key);
+  // F9o: a live 2J Hub passkey grant of THIS staff session for THIS action and exact body (closed list in platform-hub/staff-stepup.js).
+  const staffStepUp = requiresStrongAuth(key) && !hubStepUp ? await platformHub.staffStepUp.admits(req, key) : false;
+  if (requiresStrongAuth(key) && !hubStepUp && !staffStepUp && !requireStrongAuth(req, res, key)) return;
+  // F9o: a staff grant already validated above (closed list, exact body) opens its route like the F9d-2 grant does.
+  try { if (!(await platformIntegration.gate(req, res, key, { stepUp: hubStepUp || staffStepUp }))) return; }
   catch (e) {
     console.error('platform gate', key, e);
     if (res.headersSent) return;
     // A failure of the integration must never take access away from a historical (legacy) user or an anonymous caller: only users who opted in to
     // Platform enforcement fail closed.
     let legacyOrAnonymous = true;
-    try { const who = readSession(req); legacyOrAnonymous = gateFailureMayProceed(who); } catch { legacyOrAnonymous = true; }
+    try { const who = readSession(req); legacyOrAnonymous = !PLATFORM_HUB_CONFIG.enforcementEnabled || gateFailureMayProceed(who); } catch { legacyOrAnonymous = true; }
     if (!legacyOrAnonymous) return json(res, 503, { error: 'servicio no disponible', code: 'platform_gate_unavailable' });
   }
   try { await handler(req, res); }
@@ -3687,3 +3745,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpID=${RP_ID}, origin=${ORIGIN})`));
+platformHub.staff.start();   // F9e: the 60-second staff state refresh; no-op unless PLATFORM_HUB_STAFF_ROLES_ENABLED

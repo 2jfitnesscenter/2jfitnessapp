@@ -1,5 +1,51 @@
 # Changelog
 
+### F9o · Acciones fuertes del personal con la passkey de 2J Hub (rama `agent/codex/F9o-staff-stepup`, NO desplegado, todo apagado)
+
+- `PLATFORM_HUB_STAFF_STEPUP_ENABLED` (apagado; exige `PLATFORM_HUB_STAFF_ROLES_ENABLED`): una sesión de personal vinculado que entró desde 2J Hub confirma con su passkey **de 2J Hub** las acciones fuertes de una **lista cerrada**: cambiar rol, cambiar entrenador, desactivar/reactivar, crear y anular invitaciones y cerrar **sus** sesiones. `POST /api/admin/user/recovery-link` y `POST /api/me/delete` **no** entran nunca (H-128.3): siguen con la passkey de Búnker.
+- Flujo (contrato §11 de 2JHub, ADR 0037): `passkey_required` + `staffStepUp: true` → «Confirmar con tu passkey de 2J Hub» → `POST /api/platform/v1/staff-stepup/start` fija **en el servidor** la acción, el objetivo y los campos del cuerpo y registra la intención en 2J Hub (firmado) → Admin enseña qué y sobre quién y pide la passkey → formulario POST a `POST /api/platform/v1/staff-stepup/receive` (Origin exacto de `PLATFORM_ADMIN_URL`, misma cookie) → canje firmado → **un permiso de un solo uso, 5 min, solo en memoria**, atado a la sesión, la acción y el cuerpo exacto; se gasta al intentar la acción.
+- `ADMIN_UIDS`, personal sin vincular, socios y sesiones de PIN: nunca. Platform caído → se niega con aviso. Al arrancar, aviso en el registro si `PLATFORM_STAFF_LOGIN_RETIRED` está encendido sin este interruptor.
+- Eventos `platform_staff_stepup_started|granted|used|refused` (acción y motivo; nunca códigos ni códigos de invitación). Apagado = idéntico a hoy.
+
+### F9m · Entrada del personal directa a la página de un socio (rama `agent/codex/F9m-staff-deeplink`, NO desplegado, todo apagado)
+
+- `PLATFORM_HUB_STAFF_DEEPLINK_ENABLED` (apagado; exige `PLATFORM_HUB_STAFF_ROLES_ENABLED`): si el canje firmado del personal trae `next: "member"` y `memberTrainingUserId`, la entrada aterriza en `/#/trainer/<id>` en vez de `/`. Búnker **construye la ruta él** a partir del id; nunca acepta una ruta de 2J Hub. Id inexistente, la propia cuenta o con caracteres no seguros → `/`. Apagado, `next` se ignora y todo es como en F9e.
+- Campos nuevos **opcionales** en la respuesta de canje (`next`, `memberTrainingUserId`; `member` exige el id y al revés). Ejemplos válidos e inválidos nuevos en `contracts/platform-training-staff-v1.examples.json` (copia idéntica en 2JHub).
+- Evento `platform_staff_sso_deeplink` (`next`, `memberId`, `landed`; nunca el código). Sin tocar passkeys, `RP_ID`, cookies ni datos.
+
+### F9e · Personal con el rol de 2J Hub y su login apagado con respaldo (rama `agent/codex/F9e-staff-from-platform`, NO desplegado, todo apagado)
+
+- `PLATFORM_HUB_STAFF_ROLES_ENABLED` (apagado; con el puente y `PLATFORM_SSO_ENABLED`): entrada del personal desde 2J Hub Admin (`POST /api/platform/v1/staff-sso/receive`, Origin exacto de `PLATFORM_ADMIN_URL`), rol decidido por 2J Hub por cola firmada y relectura cada 60 s, con la protección del último administrador y de `ADMIN_UIDS`. Sin rol en 2J Hub = cuenta en pausa (sin perder asignaciones).
+- `PLATFORM_STAFF_LOGIN_RETIRED` (apagado): el personal vinculado ve «Entra desde 2J Hub»; `ADMIN_UIDS` y el personal sin vincular entran como siempre.
+- Directorio firmado de cuentas de personal (con `PLATFORM_DIRECTORY_ENABLED`) para el informe en seco de 2J Hub. Eventos `platform_staff_*`. Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §12.
+
+### F9d-2 · Exportar/eliminar con la passkey de 2J Hub (rama `agent/codex/F9d2-stepup-receiver`, NO desplegado, todo apagado)
+
+- `PLATFORM_HUB_STEPUP_ENABLED` (apagado; además del puente y de `PLATFORM_SSO_ENABLED`): receptor `POST /api/platform/v1/stepup/receive` del formulario de Home (Origin exacto, cuerpo cerrado, `no-store`, sin registrar el cuerpo). Canjea con Platform una confirmación con passkey hecha **en Platform** (`platform_passkey`) y marca **esa sesión** con una autorización de un solo uso, 5 min, para **exportar** o **eliminar** la propia cuenta. Nada más: passkeys, dispositivos, sesiones, webhooks, Coach y todo lo del personal siguen pidiendo la passkey de Búnker; `platform_sso` sigue sin valer.
+- Un perfil creado por alta automática (sin passkey de Búnker) ya puede exportar y eliminar su cuenta desde Home cuando se encienda. Personal y `ADMIN_UIDS`: nunca.
+- Eventos `platform_hub_stepup_granted`, `platform_hub_stepup_used` y `platform_hub_stepup_refused` (propósito o motivo, nunca códigos). Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §11.
+
+### F9d · Passkeys para 2J Hub y login de socios apagado con respaldo (rama `agent/codex/F9d-login-retire`, NO desplegado, todo apagado)
+
+- `PLATFORM_HUB_CREDENTIALS_ENABLED` (apagado): Platform puede leer, firmado, las passkeys **públicas** de un socio vinculado a esa persona para importarlas (contrato §8). Nunca secretos ni `userHandle`; personal y `ADMIN_UIDS` fuera.
+- `PLATFORM_LOGIN_RETIRED` (apagado, solo con el receptor SSO y `PLATFORM_HOME_URL`): los socios con vínculo activo ya no inician sesión aquí (passkey ni QR); la web les muestra «Entra desde 2J Home». Personal, `ADMIN_UIDS`, socios sin vínculo, PIN de sala y recuperación no cambian. Las passkeys de Búnker se conservan; apagar el interruptor restaura el login.
+- Eventos de seguridad `platform_hub_credentials_read` y `platform_login_retired_refused`. Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §10.
+
+### F9c · Ajustes de Búnker desde 2J Home (rama `agent/codex/F9c-hub-settings`, NO desplegado, todo apagado)
+
+- **Punto 0 (H-80):** el receptor del formulario de Home exige el `Origin` exacto de `PLATFORM_HOME_URL`; `Origin: null` o ausente se rechaza (se retira el respaldo por Fetch Metadata). Los rechazos del puente vuelven a quedar en el registro de seguridad (sus eventos faltaban en la lista blanca).
+- Ajustes desde 2J Home (`PLATFORM_HUB_SETTINGS_ENABLED`, apagado): `GET/PATCH /api/internal/platform/v1/training-users/{id}/settings` firmados, lista blanca exacta (acento, tema, tamaño de texto, avisos sociales y privacidad), aplicados con las mismas reglas y almacenes que Ajustes; idempotencia por `Idempotency-Key`; evento `platform_hub_settings_changed` sin valores.
+- Campo `next` del formulario (lista cerrada: `account` → `/settings#data`) para exportar/eliminar con passkey dentro de Búnker.
+- Aviso de fin de vínculo a Platform tras eliminar la cuenta (sin tocar la eliminación): cola persistente `platform-hub-outbox.json` con reintentos; se borran además los registros del puente que nombran la cuenta.
+
+### F9b · Puente con 2J Hub (rama `agent/codex/F9b-platform-bridge`, NO desplegado, todo apagado)
+
+- Receptor del formulario de Home (`POST /api/platform/v1/sso/receive`): canje con el contrato F9a, vínculo único en los dos sentidos, capacidades verificadas y sesión propia de Búnker (`platform_sso`, nunca passkey). Errores genéricos, sin sesión, auditados.
+- Alta automática con el contrato F9a (`POST /api/platform/v1/provision`, idempotente) y directorio de usuarios para vincular desde Admin; verificador de firma propio (±30 s, GET, allowlist exacta), sin tocar el de proofs.
+- Puertas nuevas (`PLATFORM_ENFORCEMENT_ENABLED`): seguimiento profesional que hace el staff para un socio exige el derecho del socio; Básico conserva y puede continuar los programas que le dio un entrenador.
+- Web: franja «Volver a Home» (sesiones SSO) y aviso «cuota pendiente» (H-79.1). Sin cambios en Android/iOS.
+- Interruptores: `PLATFORM_TRAINING_BRIDGE_ENABLED`, `PLATFORM_DIRECTORY_ENABLED`, `PLATFORM_ENFORCEMENT_ENABLED`, `PLATFORM_HUB_INBOUND_KEYS` (más los existentes). Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md`.
+
 ### Catálogo de openGym — paso 1, solo datos (rama, NO desplegado)
 
 - Se añaden 4.036 ejercicios de openGym (commit `8fb98b16`, AGPL-3.0) con nombre en español, sin imágenes ni animaciones. Los 1.324 existentes no cambian (lo verifica un test sobre el texto del fichero base). Ver `docs/OPENGYM_CATALOGUE_IMPORT.md`.

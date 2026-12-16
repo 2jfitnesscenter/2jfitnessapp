@@ -17,9 +17,26 @@ export const SECURITY_EVENTS = [
   'logout_all', 'session_revoked', 'device_linked', 'step_up', 'content_removed', 'admin_action',
   'platform_sso_login', 'platform_sso_sessions_revoked', 'platform_state_stripped',
   'platform_link_activated', 'platform_link_revoked', 'platform_provisioned', 'platform_sso_switch_requested', 'platform_sso_switch_confirmed', 'platform_signal_applied',
+  // F9b/F9c · 2J Hub bridge (were emitted since F9b but missing here, so they were silently dropped; F9c punto 0)
+  'platform_hub_sso_refused', 'platform_hub_service_refused', 'platform_hub_provision_conflict', 'platform_link_adopted',
+  // F9q (H-129) · a member linked by hand from Admin joined the capability gates on a Home SSO sign-in (legacy -> enforced, no manual step)
+  'platform_enforcement_auto',
+  // F9c · settings changed from 2J Home (which groups, never values) and the end-of-link notice after an account erasure
+  'platform_hub_settings_changed', 'platform_hub_link_end_sent', 'platform_hub_link_end_dropped',
+  // F9d · Platform read a member's PUBLIC passkey data (count only) and a linked member was sent to 2J Home instead of signing in here
+  'platform_hub_credentials_read', 'platform_login_retired_refused',
+  // F9d-2 · a Platform passkey re-authentication was granted to / used by / refused for a session (purpose or reason only)
+  'platform_hub_stepup_granted', 'platform_hub_stepup_used', 'platform_hub_stepup_refused',
+  // F9e · staff with the role decided by 2J Hub: entries, refusals, adopted / ended links, roles applied or kept (last admin…), login retired
+  'platform_staff_sso_login', 'platform_staff_sso_refused', 'platform_staff_link_adopted', 'platform_staff_link_ended', 'platform_staff_role',
+  'platform_staff_kept', 'platform_staff_state_invalid', 'platform_staff_login_retired_refused',
+  // F9m · a staff entry that asked to land on a member's page (the member's id and whether it did; never a route, never the code)
+  'platform_staff_sso_deeplink',
+  // F9o · a strong staff action confirmed with the 2J Hub passkey: started / granted / used / refused (action and reason only, never a code)
+  'platform_staff_stepup_started', 'platform_staff_stepup_granted', 'platform_staff_stepup_used', 'platform_staff_stepup_refused',
 ]
 // The only facts an event may carry. Values are scalars, strings are clipped.
-const META_KEYS = ['count', 'platform', 'role', 'from', 'to', 'reason', 'handle', 'uv', 'revokedPasskeys', 'sessionsEnded', 'kept', 'purpose', 'kind', 'target', 'capabilityLevel', 'revoked']
+const META_KEYS = ['count', 'platform', 'role', 'from', 'to', 'reason', 'handle', 'uv', 'revokedPasskeys', 'sessionsEnded', 'kept', 'purpose', 'kind', 'target', 'capabilityLevel', 'revoked', 'via', 'next', 'memberId', 'landed', 'action']
 
 export function cleanMeta(meta) {
   if (!meta || typeof meta !== 'object') return undefined
