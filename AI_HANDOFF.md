@@ -1,9 +1,16 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Producción `043cb41` — 2026-12-16 (rollback `5630ef2`; en `main` por los PR #121 y #122)
+## Aspecto nuevo y carga ligera — 2026-12-16 (rama `feat/lighter-start-premium-home`, SIN desplegar)
+
+- `src/appearance.css` es la última hoja (`main.jsx`) y contiene el rediseño; fuentes y foto en `src/look/` (DM Sans y Barlow Condensed, OFL; foto derivada de una de dominio público). Sin Google Fonts. Reglas fijadas en `lib/appearance.test.js`.
+- Solo Inicio, Entrenar y acceso van en el arranque; el resto con `screen()` (`lib/screen.jsx`) y precarga a los 4 s. El CSS de componentes se importa en `screen-styles.js`, en orden fijo: no importar CSS desde una pantalla, cambia el orden de la cascada.
+- Las instrucciones de ejercicios ya no van en el catálogo compilado (`vite.config.js` `exerciseSteps`): llegan con `loadSteps()` (`i18n.js`).
+- `sheet-history.js`: un `<a href="#/x">` también dispara `popstate`; solo cuenta como Atrás si la dirección es la de la guarda.
+
+## Producción `3ff54c8` — 2026-12-16 (rollback `043cb41`; en `main`)
 
 - Incluye las dos notas siguientes y el código de 2J Hub, apagado. `sync-client.js` no puede cambiar (el ensayo de entrega lo rechaza): lo que haga falta alrededor va en `CompactSyncClient` (`sync-storage.js`).
-- SIN desplegar, en PR: inicio sin conexión (`sw.js` solo guarda como inicio la raíz o `index.html`, y solo borra cachés propias) y `weekProgress()` en `history.js` como única cuenta de la semana (días, no sesiones).
+- Desplegado en `3ff54c8`: inicio sin conexión (`sw.js` solo guarda como inicio la raíz o `index.html`, y solo borra cachés propias) y `weekProgress()` en `history.js` como única cuenta de la semana (días, no sesiones).
 
 ## IA del entrenador y ajustes — 2026-12-16 (sobre producción `5630ef2`)
 

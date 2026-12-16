@@ -7,6 +7,15 @@
 .le-btn.add{border-color:color-mix(in srgb,var(--acc) 55%,var(--sep));color:var(--acc)}
 .le-fixed{flex:none;font-size:11.5px;color:var(--label-2);padding:0 6px}
 .le-empty{padding:8px 4px}
+/* On a phone the name needs the room: smaller arrows and the hide button as its icon (its accessible name says what it hides). */
+@media (max-width:480px){
+  .le .ux-pc-row{gap:5px}
+  .le .ux-pc-t{overflow-wrap:break-word}
+  .le .ux-pc-mv{width:36px;height:36px}
+  .le-btn:not(.add){width:36px;padding:0;justify-content:center}
+  .le-btn:not(.add) span{display:none}
+  .le-fixed{width:58px;padding:0;text-align:center;line-height:1.25}
+}
 .le-restore{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;margin-top:4px;border:1px solid var(--sep);border-radius:14px;background:transparent;color:var(--label);font-size:13px;font-weight:650}
 .le-restore svg{width:16px}
 .le-restore:disabled{opacity:.45}

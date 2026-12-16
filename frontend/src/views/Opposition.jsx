@@ -20,7 +20,6 @@ import { t } from '../lib/i18n.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import PremiumCover from '../components/PremiumCover.jsx'
-import './premium.css'
 import './opposition.css'
 
 const OPPOSITION_COVER = { coverImage: op.COVER.image, coverImageAlt: op.COVER.alt, coverFocalPoint: op.COVER.focal }

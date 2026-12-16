@@ -12,7 +12,6 @@ import { Surface, Pill, ListSkeleton, EmptyState } from '../components/v2.jsx'
 import { Avatar, Segmented, Button } from '../components/ui.jsx'
 import CoachBoard from '../components/coach/CoachBoard.jsx'
 import { UserDetail } from './Admin.jsx'
-import './center.css'
 
 /* Gestión del centro V1 — Hoy · Seguimiento · Miembros · Entrenadores: the one place for the members of the centre. It only arranges what the app already knows: organizational assignments, the Coach follow-up engine, the derived workout
    summary and the live presence (GET /api/center/*). Nothing is recomputed here and "active" never means "synced": activity is the last workout. */

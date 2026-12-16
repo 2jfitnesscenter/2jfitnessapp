@@ -200,7 +200,9 @@ textarea.pm-input{padding:10px 12px}
 .pm-mgr-row .grow{flex:1 1 180px}
 .pm-mgr-acts{flex:1 1 100%;justify-content:flex-start}
 .pm-head .btn{margin-left:auto}
-.pm-page .pm-note .btn{margin-left:auto}
+.pm-page .pm-note .btn{margin-left:auto;width:auto}
+.pm-page .pm-note:has(.btn){flex-wrap:wrap}
+.pm-note-t{flex:1 1 200px}
 .pm-cover-edit .pm-cover{max-width:560px}
 .pm-rail{scroll-padding-inline:16px}
 @media(min-width:640px){.pm-rail{scroll-padding-inline:24px}}

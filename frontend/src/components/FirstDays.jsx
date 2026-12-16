@@ -5,7 +5,6 @@ import { t } from '../lib/i18n.js'
 import { FIRST_DAYS } from '../lib/first-days.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
-import './first-days.css'
 
 /* Home, first month of a new member: where they are, the one thing to do next and why. The whole list is a tap away. `actions` maps a step to what its button does:
    { plan: [{ label, onClick }], … }. */

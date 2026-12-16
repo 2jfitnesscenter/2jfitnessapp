@@ -25,7 +25,6 @@ import BioimpedanceFields from '../components/BioimpedanceFields.jsx'
 import { stateAction } from '../lib/state-action.js'
 import { adminIntelligenceFor } from '../lib/admin-intelligence.js'
 import { RecoveryLinkError, recoveryLinkErrorText } from './recovery-link-error.jsx'
-import '../components/intelligence-today.css'
 
 export function AdminIntelligence({ detail }) {
   const cards = useMemo(() => adminIntelligenceFor(detail), [detail])

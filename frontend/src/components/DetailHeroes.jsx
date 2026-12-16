@@ -7,7 +7,6 @@ import { LEVEL_LABEL } from '../lib/protocol/index.js'
 import { startFlow } from '../sheets.jsx'
 import Icon from './Icon.jsx'
 import WorkoutCover from './WorkoutCover.jsx'
-import '../views/guided-programs.css'
 
 /* Detail heroes for the existing routine / program editors: the same cover, source and figures as the Library cards, then one clear action, and
    the editor continues below untouched. Every figure is derived (lib/plan-cards.js); a missing one leaves no gap. */

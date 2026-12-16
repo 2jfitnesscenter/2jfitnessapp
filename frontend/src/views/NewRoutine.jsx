@@ -11,7 +11,6 @@ import { newRoutine, newRoutineNotice } from '../lib/new-routine.js'
 import Icon from '../components/Icon.jsx'
 import { Surface, EmptyState } from '../components/v2.jsx'
 import { Button } from '../components/ui.jsx'
-import './new-routine.css'
 
 const ICON = { raise: 'arrowUp', ease: 'reset', swap: 'shuffle', added: 'plus', scheme: 'sparkles', same: 'check' }
 const WHY = { raise: 'You are ready for more weight.', added: 'New in your routine.', scheme: 'Different sets or repetitions, to keep progressing.', same: 'It stays the same: it is working.' }

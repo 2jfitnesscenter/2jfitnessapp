@@ -19,9 +19,7 @@ import { Button, Segmented, Stepper, TextField, TextArea } from '../../component
 import { alternativesSheet, exercisePicker, confirmSheet } from '../../sheets.jsx'
 import Topbar from './Topbar.jsx'
 import CycleWeeks, { DEFAULT_WEEKS } from '../../components/coach/CycleWeeks.jsx'
-import '../../components/coach/coach-followup.css'
 import { readQueue, queueUrl } from '../../lib/renew-queue.js'
-import './next-routine.css'
 
 const ICON = { raise: 'arrowUp', reset: 'reset', swap: 'shuffle', change: 'sparkles', keep: 'check' }
 const REASON = {

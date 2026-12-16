@@ -4,7 +4,6 @@ import { t } from '../lib/i18n.js'
 import { fmtDate } from '../lib/format.js'
 import { Button } from './ui.jsx'
 import { Surface } from './v2.jsx'
-import './followup-v2.css'
 
 const trainerApi = (id, params = '') => api(`/api/trainer/followup/records?id=${encodeURIComponent(id)}${params}`)
 export const loadMemberFollowUpRecords = () => api('/api/followup/records')

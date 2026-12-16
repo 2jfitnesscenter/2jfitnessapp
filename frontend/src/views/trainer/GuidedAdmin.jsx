@@ -4,7 +4,7 @@
 // official one, edit, delete) — private to them. Admins: also the official catalogue's curation
 // (featured, order, badge, active), content edits and collections. A light V1, not a CMS: the
 // same DayCanvas and block library the Constructor uses, and the server validates every save.
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../../store/useStore.js'
 import { useUI } from '../../store/useUI.js'
@@ -81,15 +81,8 @@ function ProgramCurationSheet({ program, close }) {
   </div>
 }
 
-const StudioAdmin = lazy(() => import('./studio/StudioAdmin.jsx'))
-
-/** Admins get the Studio (lazy); trainers keep their own routines page. */
+/** Trainers keep their own routines here; admins get the Studio instead (App.jsx picks the screen). */
 export default function GuidedAdmin() {
-  const admin = useStore(s => !!s.user?.admin)
-  return admin ? <Suspense fallback={<div className="cx-shell" role="status" />}><StudioAdmin /></Suspense> : <TrainerGuided />
-}
-
-function TrainerGuided() {
   const nav = useNavigate()
   const user = useStore(s => s.user)
   const openSheet = useUI(s => s.openSheet)

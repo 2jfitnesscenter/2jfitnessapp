@@ -18,7 +18,7 @@ export default function TrainingPriorities() {
     <div className="hdr"><button className="iconbtn" onClick={() => nav('/profile')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div><h1>{t('Training priorities')}</h1></div></div>
     <Section footer={t('Optional. The quick plan and the AI Coach give these a little more work than the rest.')}>
-      <div style={{ padding: '2px 16px 4px' }}>
+      <div style={{ padding: '14px 16px' }}>
         <div className="dim small" style={{ marginBottom: 6 }}>{t('What do you want to prioritize? (up to 2)')}</div>
         <div className="row" style={{ flexWrap: 'wrap', gap: 7 }}>
           {MUSCLES.map(m => <button key={m} className={'chip' + ((S.priorityMuscles || []).includes(m) ? ' on' : '')}

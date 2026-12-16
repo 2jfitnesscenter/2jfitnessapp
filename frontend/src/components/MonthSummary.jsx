@@ -12,7 +12,6 @@ import { openStory } from './StorySheet.jsx'
 import { Pill, Stat } from './v2.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
-import './month-summary.css'
 
 export const monthName = ym => cap(new Date(ym + '-01T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' }))
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(n))

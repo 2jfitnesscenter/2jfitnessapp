@@ -17,6 +17,7 @@ import './v2-social.css'
 import './v3-training.css'
 import './v3-progress.css'
 import './v3-library.css'
+import './appearance.css'
 
 // Capture the browser's one-shot installation event at app startup, even before Home mounts.
 if (!MOBILE) initPwaInstallEvents(window)

@@ -10,7 +10,6 @@ import { HOME_BLOCKS, homeLayoutOf, homeChoice, defaultHomeLayout } from '../lib
 import { orderedBodyWeightSeries } from '../lib/bodyweight.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Switch } from '../components/ui.jsx'
-import './experience.css'
 
 /* "Personalise my experience" — ONE configurator, two entry points: a short visual setup right after a brand-new profile
    finishes the physical-profile wizard (App.jsx), and Settings → My experience (route /settings/experience) for anyone,

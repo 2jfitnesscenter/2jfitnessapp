@@ -8,6 +8,7 @@ const isGuard = state => !!state?.sheetGuard
 export function createSheetHistory(win, { getSheets, closeSheet }) {
   const history = win.history
   let onGuard = isGuard(history.state)
+  let guardUrl = win.location.href
   let skipping = false
   let skipTimer = null
   const step = () => {
@@ -19,12 +20,13 @@ export function createSheetHistory(win, { getSheets, closeSheet }) {
   /** Call after every change of the open sheets or of the route. */
   const sync = () => {
     if (getSheets().length && !isGuard(history.state)) history.pushState({ ...history.state, sheetGuard: true }, '', win.location.href)
-    if (isGuard(history.state)) { onGuard = true; return }
+    if (isGuard(history.state)) { onGuard = true; guardUrl = win.location.href; return }
     // The router can hear a Back first and re-render before onPop runs: let onPop see where that Back started from.
     win.setTimeout(() => { onGuard = isGuard(history.state) }, 0)
   }
   const onPop = e => {
-    const fromGuard = onGuard
+    // A plain <a href="#/x"> also fires popstate. It lands on another address; Back from a guard lands on the guard's own.
+    const fromGuard = onGuard && win.location.href === guardUrl
     onGuard = isGuard(e.state)
     const top = getSheets().at(-1)
     if (top) {

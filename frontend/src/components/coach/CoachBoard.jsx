@@ -12,7 +12,6 @@ import { Surface, Pill, ListSkeleton, EmptyState } from '../v2.jsx'
 import { Button, Avatar } from '../ui.jsx'
 import { runLabel } from '../../lib/premium-text.js'
 import { renewRows, queueUrl } from '../../lib/renew-queue.js'
-import './coach-followup.css'
 
 /* Seguimiento (staff): who needs attention, why, and what changed — in one request. The server computes this for all active centre members. */
 const TABS = [['attention', 'Need attention'], ['upcoming', 'Upcoming reviews'], ['stable', 'Stable follow-up']]

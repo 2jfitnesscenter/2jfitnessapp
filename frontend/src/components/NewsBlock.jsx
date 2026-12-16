@@ -6,7 +6,6 @@ import { t } from '../lib/i18n.js'
 import { mediaUrl } from '../lib/media.js'
 import { safeAccent, visibleNews, parseNewsText } from '../lib/news.js'
 import { useStore } from '../store/useStore.js'
-import './news.css'
 
 // The notice text as React nodes — **bold**, line breaks, https links. No HTML is ever injected.
 export function NewsText({ text }) {

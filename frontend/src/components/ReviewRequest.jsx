@@ -8,7 +8,6 @@ import { useReviewRequest } from '../lib/review-request.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 import { Surface } from './v2.jsx'
-import './review-request.css'
 
 /** The button alone: open when the cycle is complete, then "sent" until the trainer reviews it. */
 export function ReviewRequestAction({ r, onSend }) {

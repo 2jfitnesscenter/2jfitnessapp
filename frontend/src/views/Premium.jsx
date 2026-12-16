@@ -17,7 +17,6 @@ import { t, nameFor } from '../lib/i18n.js'
 import { confirmSheet, startPremiumSession } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import PremiumCover from '../components/PremiumCover.jsx'
-import './premium.css'
 
 const exName = id => nameFor(EXIDX[id]) || t(EXIDX[id]?.n || id)
 const lang = S => S?.lang || 'es'

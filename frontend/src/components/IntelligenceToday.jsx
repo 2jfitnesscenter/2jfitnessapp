@@ -12,7 +12,6 @@ import { hasConsent } from '../lib/coach.js'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.js'
 import { uxOn, helpsOn } from '../lib/features.js'
-import './intelligence-today.css'
 
 const icon = { PROGRAM_NEXT_SESSION: 'calendar', NEXT_SESSION: 'calendar', PROGRESSION_READY: 'chartLine', EQUIPMENT_CONFLICT: 'dumbbell', PR_RECENT: 'sparkles', CONTENT_SUGGESTION: 'sparkles',
   RETURN_AFTER_GAP: 'heart', PLATEAU: 'chart', LOAD_TOO_HIGH: 'target', MISSED_SESSION: 'calendar', ADHERENCE_GOOD: 'checkCircle' }

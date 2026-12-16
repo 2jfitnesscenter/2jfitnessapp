@@ -23,7 +23,6 @@ import { formatMark } from '../../lib/opposition.js'
 import { TrainerFollowUpRecords } from '../FollowUpV2.jsx'
 import { Surface, Pill, ProgressBar, Sparkline, Skeleton } from '../v2.jsx'
 import { Button, Avatar, TextArea, Row } from '../ui.jsx'
-import './coach-followup.css'
 
 /* The sheet of one member (staff). Order: summary · now · progress · adherence · review · 2J analysis · check-in · professional history · notes. Everything is read
    from GET /api/trainer/followup/member; the AI only rewrites what is already computed. Sections are collapsible so nothing is a wall of text. */
