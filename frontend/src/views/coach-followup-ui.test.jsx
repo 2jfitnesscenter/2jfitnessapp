@@ -195,11 +195,10 @@ describe('rules the screens keep', () => {
     for (const bp of ['max-width: 420px', 'min-width: 720px', 'min-width: 1180px']) expect(css).toContain(bp)
     expect(css).toContain('prefers-reduced-motion')
   })
-  it('routes: admin board and sheet behind the admin gate; the trainer panel has its own entry', () => {
+  it('routes: one board and one sheet for staff, in the centre; the old addresses lead there', () => {
     const app = read('../App.jsx')
-    expect(app).toMatch(/path="\/admin\/attention\/:id" element=\{user\?\.admin \? <AdminAttentionMember \/> : <Navigate to="\/home" replace \/>\}/)
-    expect(app).toContain('path="/trainer/seguimiento" element={<TrainerFollowBoard />}'); expect(app).toContain('path="/trainer/seguimiento/:id" element={<TrainerFollowMember />}')
-    expect(read('./trainer/TrainerClients.jsx')).toContain('#/trainer/seguimiento')
-    expect(read('./AdminAttention.jsx')).toContain('if (!user?.admin) return null')
+    expect(app).toContain('path="/center/member/:id" element={user?.admin || user?.trainer ? <CoachMember')
+    for (const p of ['/admin/attention', '/trainer/seguimiento']) { expect(app).toContain(`path="${p}" element={<Navigate to="/center?tab=follow" replace />}`); expect(app).toContain(`path="${p}/:id" element={<ToMember />}`) }
+    expect(read('./Center.jsx')).toContain('<CoachBoard base="/center/member" />')
   })
 })

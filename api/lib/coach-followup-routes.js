@@ -9,7 +9,7 @@
 // review marks and, when the trainer raises, the starting weights of the next session (lib/quick-review.js).
 import crypto from 'node:crypto';
 import { sanitizeFollowUp, templateKeys, addReview } from './followup.js';
-import { quickReview, checkRaises, applyReview, CHOICES } from './quick-review.js';
+import { quickReview, checkRaises, applyReview, cycleWeeks, CHOICES } from './quick-review.js';
 import { directReceipt, saveDirect } from './sync.js';
 import { routineReviews } from './routine-review.js';
 import { memberView, overviewRow, unreadableRow, bucketRows, sanitizeGoal, aiFacts, cleanStructure } from './coach-followup.js';
@@ -111,6 +111,8 @@ export function coachFollowUpRoutes(d) {
       const body = await readBody(req);
       const a = access(req, res, { id: body.id, write: true }); if (!a) return;
       if (!CHOICES.includes(body.choice)) return json(res, 400, { error: 'decisión no válida' });
+      const weeks = cycleWeeks(body.weeks);
+      if (weeks === null) return json(res, 400, { error: 'la duración del ciclo va de 2 a 16 semanas' });
       const S = readState(a.u.id);
       if (!S) return json(res, 400, { error: 'este socio nunca ha sincronizado' });
       const replay = directReceipt(S, body, 'quick-review');
@@ -122,7 +124,7 @@ export function coachFollowUpRoutes(d) {
         if (r.error) return json(res, 400, { error: r.error });
         raises = r.value;
       }
-      applyReview(S, { choice: body.choice, raises, today, by: a.staff.id });
+      applyReview(S, { choice: body.choice, raises, today, by: a.staff.id, weeks });
       S._ts = Date.now();
       saveDirect(a.u.id, S, body, 'quick-review', { ok: true, raised: Object.keys(raises).length });
       // With an active follow-up the review also counts there, with its reason in the private history. A note that cannot be read is left alone.

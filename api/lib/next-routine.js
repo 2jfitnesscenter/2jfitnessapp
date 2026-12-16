@@ -5,8 +5,8 @@
 // kept in routineVersions with its dates and results (`cycle`), the new one takes its place under the same id (so the week and the program keep working), and the
 // starting weights wait in coachRaise for the next session.
 import { memberView } from './coach-followup.js';
-import { plateau } from './routine-review.js';
-import { applyReview } from './quick-review.js';
+import { plateau, setCycleDates } from './routine-review.js';
+import { applyReview, cycleDue } from './quick-review.js';
 import { countsForProgression } from './workout-policy.js';
 import { gymEquipmentContext } from './gym-profiles.js';
 import { lookup } from './blocks-store.js';
@@ -118,7 +118,9 @@ export function checkNext(S, data, body) {
     if (w == null || w < min || w > max) return { error: 'peso fuera de rango' };
     starts[s.id] = { w: Math.round(w * 100) / 100, from };
   }
-  return { value: { routines, starts, resets: (Array.isArray(body.resets) ? body.resets : []).filter(id => planned.has(id)).slice(0, 40) } };
+  const had = new Set(data.routines.flatMap(r => r.ex.map(e => e.id)));
+  const swaps = (Array.isArray(body.swaps) ? body.swaps : []).filter(x => had.has(x?.from) && planned.has(x?.to) && x.from !== x.to).slice(0, 40).map(({ from, to }) => ({ from, to }));
+  return { value: { routines, starts, swaps, resets: (Array.isArray(body.resets) ? body.resets : []).filter(id => planned.has(id)).slice(0, 40) } };
 }
 
 const keepVersion = (S, version) => {
@@ -128,16 +130,17 @@ const keepVersion = (S, version) => {
   if (list.length > VERSION_CAP) list.splice(0, list.length - VERSION_CAP);
 };
 
-export function applyNext(S, data, { routines, starts, resets }, { today, by, now }) {
+export function applyNext(S, data, { routines, starts, resets, swaps = [], weeks }, { today, by, now }) {
   const before = new Set(), after = new Set(routines.flatMap(r => r.ex.map(e => e.id)));
   // The review is closed while the old routines are still there: it looks at the cycles as they were.
-  applyReview(S, { choice: 'change', today, by });
+  applyReview(S, { choice: 'change', today, by, weeks });
   for (const r of routines) {
     const i = S.routines.findIndex(x => x.id === r.id), old = S.routines[i];
     old.ex.forEach(e => before.add(e.id));
     const results = Object.fromEntries([...new Set(old.ex.map(e => e.id))].map(id => { const f = data.facts[id]; return [id, { status: f.status, first: f.first || null, last: short(f.last) || null }]; }));
-    keepVersion(S, { ...old, versionedAt: now, cycle: { from: data.from, to: today, sessions: data.sessions, by, results, resets } });
+    keepVersion(S, { ...old, versionedAt: now, cycle: { from: data.from, to: today, sessions: data.sessions, by, results, resets, starts, swaps } });
     S.routines[i] = r;
+    if (weeks) setCycleDates(S, r.id, { due: cycleDue(today, weeks) }, by);      // also the ones with too few sessions to have been reviewed
   }
   const raise = { ...(S.coachRaise || {}) };
   for (const id of before) if (!after.has(id) || starts[id]) delete raise[id];

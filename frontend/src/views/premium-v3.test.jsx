@@ -119,15 +119,15 @@ describe('Seguimiento V3 (member)', () => {
 })
 
 describe('Needs attention (staff) and permissions', () => {
-  it('the staff view exists only behind the admin route; the member page needs no role', () => {
+  it('the staff view exists only behind the staff route; the member page needs no role', () => {
     const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
-    expect(app).toMatch(/path="\/admin\/attention" element=\{user\?\.admin \? <AdminAttention \/> : <Navigate to="\/home" replace \/>\}/)
+    expect(app).toContain(`<Route path="/admin/attention" element={<Navigate to="/center?tab=follow" replace />} />`)
+    expect(app).toContain(`<Route path="/center" element={user?.admin || user?.trainer ? <Center /> : <Navigate to="/home" replace />} />`)
     expect(app).toMatch(/path="\/seguimiento" element=\{<Seguimiento \/>\}/)
-    expect(readFileSync(new URL('./AdminAttention.jsx', import.meta.url), 'utf8')).toMatch(/if \(!user\?\.admin\) return null/)
   })
-  it('a non-admin session renders nothing for the staff view', async () => {
-    await seed({}, null, { id: 'u1', name: 'Member', trainer: true })
-    const html = await render(async () => (await import('./AdminAttention.jsx')).default)
+  it('a member session renders nothing for the staff view', async () => {
+    await seed({}, null, { id: 'u1', name: 'Member' })
+    const html = await render(async () => (await import('./Center.jsx')).default)
     expect(html).toBe('')
   })
 })

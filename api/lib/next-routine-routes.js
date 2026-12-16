@@ -3,12 +3,13 @@
 // HTTP surface of "Prepare the next routine" (lib/next-routine.js). Staff only, on members they may edit, with the same revision/operationId protection as every other
 // staff write on a member's state: an old screen is refused (409) and the retry of a lost answer is not applied twice.
 import { nextRoutineFacts, checkNext, applyNext, restoreVersion } from './next-routine.js';
+import { cycleWeeks } from './quick-review.js';
 import { trainerReceipt, saveTrainer } from './sync.js';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const revision = S => (S?._sync ? { revision: S._sync.revision, generation: S._sync.generation } : null);
 
-export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai }) {
+export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai, sendPush = () => {} }) {
   function access(res, staff, id, write) {
     const u = memberFor(res, staff, String(id || ''), 'ese miembro no existe'); if (!u) return null;
     if (isTrainer(u)) { json(res, 403, { error: 'prohibido' }); return null; }
@@ -41,21 +42,24 @@ export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, i
       const u = access(res, staff, new URL(req.url, 'http://x').searchParams.get('id')); if (!u) return;
       json(res, 200, ai.status(staff.id, u.id));
     },
-    // body: { id, routineId?, routines: [{ id, name, ex }], starts: [{ id, w }], resets: [id], reason? }
+    // body: { id, routineId?, routines: [{ id, name, ex }], starts: [{ id, w }], resets: [id], swaps?: [{ from, to }], weeks?, reason? }
     'POST /api/trainer/next-routine': async (req, res) => {
       const staff = requireTrainer(req, res); if (!staff) return;
       const body = await readBody(req), u = access(res, staff, body.id, true); if (!u) return;
       const S = readState(u.id);
       if (!S) return json(res, 400, { error: 'este socio nunca ha sincronizado' });
+      const weeks = cycleWeeks(body.weeks);
+      if (weeks === null) return json(res, 400, { error: 'la duración del ciclo va de 2 a 16 semanas' });
       const replay = trainerReceipt(S, body, 'next-routine');
       if (replay) return json(res, 200, replay);
       const today = todayISO(), data = nextRoutineFacts({ S, u, today, routineId: body.routineId || undefined });
       if (data.reason) return json(res, 400, { error: 'este plan no se puede renovar desde aquí' });
       const r = checkNext(S, data, body);
       if (r.error) return json(res, 400, r);
-      applyNext(S, data, r.value, { today, by: staff.id, now: Date.now() });
+      applyNext(S, data, { ...r.value, weeks }, { today, by: staff.id, now: Date.now() });
       S._ts = Date.now();
       saveTrainer(u.id, S, body, 'next-routine', { ok: true });
+      Promise.resolve(sendPush(u.id, { title: 'Tu nueva rutina está lista', body: 'Mira qué cambia y por qué.', tag: 'new-routine', url: '#/new-routine' })).catch(() => {});
       json(res, 200, { ok: true, sync: revision(S) });
     },
     'POST /api/trainer/routine-restore': async (req, res) => {

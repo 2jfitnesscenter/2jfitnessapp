@@ -11,6 +11,7 @@ import Icon from '../Icon.jsx'
 import { Surface, Pill, ListSkeleton, EmptyState } from '../v2.jsx'
 import { Button, Avatar } from '../ui.jsx'
 import { runLabel } from '../../lib/premium-text.js'
+import { renewRows, queueUrl } from '../../lib/renew-queue.js'
 import './coach-followup.css'
 
 /* Seguimiento (staff): who needs attention, why, and what changed — in one request. The server computes this for all active centre members. */
@@ -44,6 +45,7 @@ export function MemberCard({ r, open, review }) {
       <Metric label={t('Next review')} value={r.nextReview ? fmtDate(r.nextReview) : '—'} sub={r.reviewIn == null ? null : r.reviewIn < 0 ? t('Overdue') : r.reviewIn <= 7 ? inText(r.reviewIn) : null} />
     </div>
     <div className="cf-acts">
+      {r.requested && <Pill icon="bell" tone="acc" className="nocap">{t('Asks for a review')}</Pill>}
       {r.flagged && <Pill icon="flag" className="nocap">{t('Marked')}</Pill>}
       {review && <Button size="sm" variant="tinted" icon="checkCircle" onClick={() => review(r.id)}>{t('Review')}</Button>}
       <Button size="sm" variant="primary" icon="chartLine" onClick={() => open(r.id)}>{t('View follow-up')}</Button>
@@ -75,7 +77,17 @@ export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => 
   </>
 }
 
-export default function CoachBoard({ base, back, title }) {
+/** Stages that have ended, to be renewed one after the other. */
+export function RenewBar({ d, onStart }) {
+  const rows = renewRows(d), asked = rows.filter(r => r.requested).length
+  if (!rows.length) return null
+  return <Surface className="cf-renew"><span><b>{t(rows.length === 1 ? '{0} routine to renew' : '{0} routines to renew', rows.length)}</b>
+    {asked > 0 ? t(asked === 1 ? '{0} member has asked for it.' : '{0} members have asked for it.', asked) : t('Their cycle has ended.')}</span>
+    <Button variant="primary" icon="clipboard" onClick={() => onStart(queueUrl(rows.map(r => r.id)))}>{t(rows.length === 1 ? 'Renew' : 'Renew one after another')}</Button></Surface>
+}
+
+/** The Follow-up tab of the centre (views/Center.jsx): the only place where this board is drawn. */
+export default function CoachBoard({ base }) {
   const nav = useNavigate()
   const toast = useUI(s => s.toast)
   const [d, setD] = useState(null)
@@ -83,10 +95,7 @@ export default function CoachBoard({ base, back, title }) {
   const [q, setQ] = useState('')
   useEffect(() => { fetchBoard().then(setD).catch(e => { toast(e.message || t('Failed to load')); setD({ counts: { attention: 0, upcoming: 0, stable: 0 }, attention: [], upcoming: [], stable: [], assigned: 0, error: true }) }) }, [])
   return <div className="cf-wrap">
-    <div className="hdr">
-      {back && <button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
-      <div style={{ flex: 1, marginLeft: back ? 8 : 0 }}><h1>{title || t('Follow-up')}</h1><div className="sub">{t('Who needs attention today, and why')}</div></div>
-    </div>
+    {d && <RenewBar d={d} onStart={nav} />}
     {!d ? <ListSkeleton rows={3} /> : <BoardBody d={d} shown={tab || defaultTab(d)} q={q} onTab={setTab} onQuery={setQ} open={id => nav(base + '/' + id)} review={id => nav('/trainer/' + id + '/review')} />}
   </div>
 }

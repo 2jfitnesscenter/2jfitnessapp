@@ -12,7 +12,9 @@ import { fetchQuickReview, saveQuickReview, signalText, goalName } from '../../l
 import Icon from '../Icon.jsx'
 import { Surface, Skeleton } from '../v2.jsx'
 import { Avatar, Button } from '../ui.jsx'
+import CycleWeeks, { DEFAULT_WEEKS } from './CycleWeeks.jsx'
 import './quick-review.css'
+import './coach-followup.css'
 
 /* The one-minute review (staff): what changed since the last time, and three answers. The server does the sums (api/lib/quick-review.js). */
 const REASON = {
@@ -51,7 +53,7 @@ function RaiseSheet({ review, onSave, close }) {
 }
 
 /** The screen from data already loaded, so it renders the same in tests. */
-export function ReviewBody({ member, review, busy, onChoose }) {
+export function ReviewBody({ member, review, busy, onChoose, weeks = DEFAULT_WEEKS, onWeeks = () => {} }) {
   const r = review, s = r.sessions, canRaise = raiseOptions(r).length > 0
   const suggested = r.suggestion.choice === 'raise' && !canRaise ? 'keep' : r.suggestion.choice
   return <>
@@ -70,6 +72,7 @@ export function ReviewBody({ member, review, busy, onChoose }) {
         <span className="w">{l.from ? `${set(l.from, r.unit)} → ` : ''}<b>{set(l.to, r.unit)}</b></span></li>)}</ul>
     </Surface>}
     <p className="qr-why"><b>{t('Suggestion: {0}', t(CHOICE[suggested][1]))}.</b> {t(REASON[suggested === r.suggestion.choice ? r.suggestion.reason : 'steady'])}</p>
+    <CycleWeeks value={weeks} onChange={onWeeks} />
     <div className="qr-choices">{Object.entries(CHOICE).map(([k, [icon, label, sub]]) => <button key={k} type="button" className={'qr-choice' + (k === suggested ? ' on' : '')} disabled={busy || (k === 'raise' && !canRaise)} onClick={() => onChoose(k)}>
       <Icon name={icon} /><b>{t(label)}</b><span>{t(k === 'raise' && !canRaise ? (r.prescribed ? 'Their program sets the weights' : 'Nothing ready to go up') : sub)}</span></button>)}</div>
   </>
@@ -82,6 +85,7 @@ export default function QuickReview() {
   const [d, setD] = useState(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [weeks, setWeeks] = useState(DEFAULT_WEEKS)
   const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/trainer/' + memberId, { replace: true }))      // opened from a link: there is nothing behind
   const load = () => { setFailed(false); return fetchQuickReview(memberId).then(setD).catch(e => { setFailed(true); toast(e.message || t('Failed to load')) }) }
   useEffect(() => { setD(null); load() }, [memberId])
@@ -89,7 +93,7 @@ export default function QuickReview() {
   const send = async payload => {
     setBusy(true)
     try {
-      await saveQuickReview(memberId, payload, d.sync)
+      await saveQuickReview(memberId, { ...payload, weeks }, d.sync)
       toast(t('Review saved'))
       if (payload.choice === 'change') nav('/trainer/' + memberId + '/next', { replace: true }); else back()
       return true
@@ -102,6 +106,6 @@ export default function QuickReview() {
     {failed ? <p className="small dim">{t('This member is not available to you.')}</p>
       : !d ? <Skeleton height={220} />
         : !d.review ? <p className="small dim">{t('This member has not synced any workout yet.')}</p>
-          : <ReviewBody member={d.member} review={d.review} busy={busy} onChoose={choose} />}
+          : <ReviewBody member={d.member} review={d.review} busy={busy} onChoose={choose} weeks={weeks} onWeeks={setWeeks} />}
   </div>
 }

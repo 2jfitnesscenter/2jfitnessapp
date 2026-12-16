@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { uxOn } from '../lib/features.js'
+import ReviewRequestCard from '../components/ReviewRequest.jsx'
 import { useStore } from '../store/useStore.js'
 import { uid } from '../lib/format.js'
 import { RoutineCard, ProgramCard, ViewToggle } from '../components/PlanCards.jsx'
@@ -109,6 +110,7 @@ export default function Plan() {
       ))}
     </div>
     <div style={{ height: 14 }} />
+    {tab !== 'library' && <ReviewRequestCard />}
 
     {tab === 'programs' ? <>
       <div className="row between v3-sec-row" style={{ marginBottom: 10 }}>

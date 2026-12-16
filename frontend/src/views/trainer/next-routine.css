@@ -29,3 +29,4 @@
 .nr-w button { flex: none; min-width: 60px; min-height: 44px; padding: 0 10px; border-radius: 12px; font-variant-numeric: tabular-nums; } .nr-w button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, var(--surface)); font-weight: 600; }
 .nr-lab { font-size: 13px; color: var(--label-2); margin-bottom: 6px; }
 .nr-opts { display: grid; gap: 6px; } .nr-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 14px; text-align: left; } .nr-opt.on { border-color: var(--acc); } .nr-opt span { color: var(--label-2); font-size: 13px; white-space: nowrap; }
+.nr-queue { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 16px; font-size: 14px; font-weight: 600; color: var(--label-2); } .nr-queue .btn { width: auto; }

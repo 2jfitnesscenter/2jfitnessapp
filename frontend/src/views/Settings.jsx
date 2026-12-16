@@ -106,7 +106,8 @@ export default function Settings() {
 
   return <div className="narrow set-v3">
     <div className="hdr">
-      <div><h1>{t('Settings')}</h1></div>
+      <button className="iconbtn" onClick={() => nav('/profile')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Settings')}</h1></div>
     </div>
 
     {/* ---------- 1. account: who you are, your session, your account (guests create/sign in from Perfil; the demo/mobile builds have their own message) ---------- */}
@@ -207,7 +208,6 @@ export default function Settings() {
           onChange={v => update(s => { setAppMode(s, v) })}
         />
       </Row>
-      {isSimpleMode(S) && uxOn(S, 'social') && <Row icon="users" iconTint="var(--blue)" title={t('Social')} accessory="chevron" onClick={() => nav('/social')} />}
     </Section>
     <Section footer={t('Your gym may switch some features off for everyone; the rest is yours to show or hide. Nothing is deleted.')}>
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Personalise my experience')}

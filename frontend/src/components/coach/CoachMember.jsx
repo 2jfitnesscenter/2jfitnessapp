@@ -343,6 +343,9 @@ function Notes({ d, id, draft, setDraft, notesRef, reload, admin }) {
 
 /* ------------------------------------------------------------------ page */
 /** The whole sheet from already-loaded data (pure of fetching, so it renders the same in tests). */
+// The tab it was opened from (Follow-up, Members, a trainer's list); opened from a link, there is nothing behind.
+const goBack = (nav, back) => (window.history.state?.idx > 0 ? nav(-1) : nav(back, { replace: true }))
+
 export function MemberView({ d, plan = null, id, back, reload = () => {}, setData = () => {} }) {
   const nav = useNavigate()
   const user = useStore(s => s.user)
@@ -352,7 +355,7 @@ export function MemberView({ d, plan = null, id, back, reload = () => {}, setDat
   const pendingReview = (d.routineCycles || []).some(c => !c.reviewed && ['due', 'overdue', 'early'].includes(c.status))
   return <div className="cf-wrap cf-member">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" onClick={() => goBack(nav, back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Follow-up')}</h1><div className="sub">{d.member.disabled ? t('Account disabled') : t('Summary, progress and decisions')}</div></div>
     </div>
     <Summary d={d} id={id} nav={nav} reload={reload} admin={!!user?.admin} />
@@ -377,7 +380,7 @@ export function MemberView({ d, plan = null, id, back, reload = () => {}, setDat
 
 function Shell({ back, children }) {
   const nav = useNavigate()
-  return <div className="cf-wrap"><div className="hdr"><button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+  return <div className="cf-wrap"><div className="hdr"><button className="iconbtn" onClick={() => goBack(nav, back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
     <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Follow-up')}</h1></div></div>{children}</div>
 }
 

@@ -74,9 +74,11 @@ describe('Routes stay protected', () => {
     expect(adminRoutes.length).toBeGreaterThanOrEqual(8)
     for (const [path, el] of adminRoutes) {
       if (path === '/admin' || path === '/admin/bunker') continue
+      if (/^\/admin\/(members|attention)/.test(path)) { expect(el, path).toMatch(/^(<Navigate to="\/center\?tab=|<ToMember \/>)/); continue }      // old addresses: they only lead to the centre, which has its own gate
       expect(el, path).toMatch(/^user\?\.admin \? </)
       expect(el, path).not.toMatch(/trainer/)
     }
+    for (const p of ['/center" element={', '/center/member/:id" element={']) expect(app).toContain(`<Route path="${p}user?.admin || user?.trainer ? `)
     expect(app).toContain(`<Route path="/admin/bunker" element={(user?.admin || user?.trainer) ? <BunkerAdminPage />`)
   })
   it('the /trainer shell requires the trainer flag; the admin-only trainer screens keep their admin check', () => {

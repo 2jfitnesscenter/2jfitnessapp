@@ -74,7 +74,7 @@ describe('staff signal', () => {
   })
   it('the staff cannot apply a deload: only the member screens write S.deload', () => {
     const read = f => readFileSync(new URL(f, import.meta.url), 'utf8')
-    for (const f of ['./AdminAttention.jsx', './AdminFollowUp.jsx']) expect(read(f)).not.toMatch(/applyDeload|S\.deload|cancelDeload/)
+    for (const f of ['../components/coach/CoachMember.jsx', './AdminFollowUp.jsx']) expect(read(f)).not.toMatch(/applyDeload|S\.deload|cancelDeload/)
     expect(read('../components/ReadinessSection.jsx')).toMatch(/applyDeload/)
   })
 })

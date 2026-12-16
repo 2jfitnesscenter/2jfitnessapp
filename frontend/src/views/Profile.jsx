@@ -99,6 +99,12 @@ export default function Profile() {
       </div>
     </div>
 
+    {/* ---------- the two places that used to be tabs of their own (components/TabBar.jsx) ---------- */}
+    <Section>
+      <Row icon="gear" iconTint="var(--grey)" title={t('Settings')} subtitle={t('Appearance, training, notifications and your data')} accessory="chevron" onClick={() => nav('/settings')} />
+      {uxOn(S, 'social') && <Row icon="users" iconTint="var(--blue)" title={t('Social')} subtitle={t('Community, routines and activity')} accessory="chevron" onClick={() => nav('/social')} />}
+    </Section>
+
     {/* ---------- create/sign in — nothing to show once there's an account, or on the
          demo/mobile builds, which don't have passkey accounts at all ---------- */}
     {!MOBILE && !DEMO && !user && (

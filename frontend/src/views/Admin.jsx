@@ -604,11 +604,7 @@ export default function Admin() {
 
     <AdminGroup title={t('Members')}>
       <AdminNavCard icon="grid" tint="var(--green)" title={t('Center management')}
-        sub={t('Today, members and trainers in one place')} onClick={() => nav('/center')} />
-      <AdminNavCard icon="users" tint="var(--blue)" title={t('Members')}
-        sub={users ? t('{0} users · {1} active this week', users.length, activeCount) : t('Loading…')} onClick={() => nav('/admin/members')} />
-      <AdminNavCard icon="chartLine" tint="var(--orange)" title={t('Follow-up')}
-        sub={t('Who needs attention, upcoming reviews and who is on track')} onClick={() => nav('/admin/attention')} />
+        sub={users ? t('{0} users · {1} active this week', users.length, activeCount) : t('Loading…')} onClick={() => nav('/center')} />
       <AdminNavCard icon="link" tint="var(--blue)" title={t('Invite codes')}
         sub={invites ? t('{0} unused · {1} redeemed', invites.filter(i => !i.usedBy).length, invites.filter(i => i.usedBy).length) : t('Loading…')}
         onClick={() => openSheet(() => <InvitesSheet initial={invites} onChanged={loadInvites} />)} />

@@ -17,6 +17,9 @@ import { Surface, Skeleton } from '../../components/v2.jsx'
 import { Button, Segmented, Stepper, TextField, TextArea } from '../../components/ui.jsx'
 import { alternativesSheet, exercisePicker, confirmSheet } from '../../sheets.jsx'
 import Topbar from './Topbar.jsx'
+import CycleWeeks, { DEFAULT_WEEKS } from '../../components/coach/CycleWeeks.jsx'
+import '../../components/coach/coach-followup.css'
+import { readQueue, queueUrl } from '../../lib/renew-queue.js'
 import './next-routine.css'
 
 const ICON = { raise: 'arrowUp', reset: 'reset', swap: 'shuffle', change: 'sparkles', keep: 'check' }
@@ -131,13 +134,16 @@ export default function NextRoutine() {
   const { memberId } = useParams(), [params] = useSearchParams(), routineId = params.get('r') || undefined
   const nav = useNavigate(), toast = useUI(s => s.toast), openSheet = useUI(s => s.openSheet), config = useStore(s => s.config)
   const [d, setD] = useState(null), [rows, setRows] = useState([]), [names, setNames] = useState({})
-  const [failed, setFailed] = useState(false), [busy, setBusy] = useState(false), [policy, setPolicy] = useState(null), [reason, setReason] = useState('')
+  const [failed, setFailed] = useState(false), [busy, setBusy] = useState(false), [policy, setPolicy] = useState(null), [reason, setReason] = useState(''), [weeks, setWeeks] = useState(DEFAULT_WEEKS)
+  const queue = readQueue(params)      // renewing several in a row: after this one comes the next
   const touched = rows.some(r => r.edited) || Object.keys(names).length > 0
-  const leave = () => nav('/trainer/' + memberId, { replace: true })
-  const back = () => (touched ? confirmSheet({ title: t('Leave without saving?'), message: t('The changes of this draft are lost. The current routine stays as it is.'), confirmText: t('Leave'), danger: true, onConfirm: leave }) : leave())
+  const leave = () => nav(queue ? '/center?tab=follow' : '/trainer/' + memberId, { replace: true })
+  const next = () => nav(queueUrl(queue.rest, queue.total), { replace: true })
+  const unsaved = go => (touched ? confirmSheet({ title: t('Leave without saving?'), message: t('The changes of this draft are lost. The current routine stays as it is.'), confirmText: t('Leave'), danger: true, onConfirm: go }) : go())
+  const back = () => unsaved(leave)
   useEffect(() => {
     let on = true
-    setD(null); setFailed(false); setNames({}); setPolicy(null)
+    setD(null); setFailed(false); setRows([]); setNames({}); setPolicy(null); setReason('')
     fetchNextRoutine(memberId, routineId).then(x => { if (on) { setD(x); setRows(x.next.reason ? [] : buildDraft(x.next)) } }).catch(e => { if (on) { setFailed(true); toast(e.message) } })
     return () => { on = false }
   }, [memberId, routineId])
@@ -147,8 +153,8 @@ export default function NextRoutine() {
     if (empty) return toast(t('Every routine needs a name and at least one exercise.'))
     setBusy(true)
     try {
-      await saveNextRoutine(memberId, { ...(routineId ? { routineId } : {}), ...payload, ...(policy && reason.trim() ? { reason: reason.trim() } : {}) }, d.sync)
-      toast(t('New routine saved. The previous one is kept in its history.')); leave()
+      await saveNextRoutine(memberId, { ...(routineId ? { routineId } : {}), ...payload, weeks, ...(policy && reason.trim() ? { reason: reason.trim() } : {}) }, d.sync)
+      toast(t('New routine saved. The previous one is kept in its history.')); if (queue) next(); else leave()
     } catch (e) {
       if (e.data?.validation) setPolicy(e.message)
       // The plan moved on meanwhile (the member trained, another trainer saved): keep the draft on screen and take the new revision, so a second press is a conscious one.
@@ -163,6 +169,8 @@ export default function NextRoutine() {
   const open = row => openSheet(close => <EditSheet data={data} initial={rows} rowKey={row.key} restrictions={data.routines.find(r => r.id === row.routineId)?.meta?.restrictions || []} onChange={setRows} close={close} />)
   return <div id="trainer-app"><div className="nr">
     <Topbar title={t('Next routine')} onBack={back} />
+    {queue && <div className="nr-queue"><span>{t('{0} of {1}', queue.position, queue.total)}</span>
+      <Button size="sm" onClick={() => unsaved(next)} disabled={busy}>{t(queue.rest.length ? 'Skip this member' : 'Finish without saving')}</Button></div>}
     {failed ? <p className="small dim">{t('This member is not available to you.')}</p>
       : !d ? <Skeleton height={260} />
         : data.reason ? <Surface className="nr-warn"><p>{t(data.reason === 'prescribed' ? 'This program already sets its weights week by week, so it is not changed from here.' : 'This member has no routine yet. Create the first one and, when the stage ends, the next one is prepared here.')}</p></Surface>
@@ -172,8 +180,9 @@ export default function NextRoutine() {
               ai={trainerAiAvailable(config) && <AiBox memberId={memberId} routineId={routineId} rows={rows} data={data} onApply={changes => setRows(r => applyAi(r, changes, data))} />} />
             <div className="nr-save">
               {policy && <Surface className="nr-warn"><p>{policy}</p><TextField maxLength={300} aria-label={t('Reason')} placeholder={t('Reason for saving it anyway')} value={reason} onChange={e => setReason(e.target.value)} /></Surface>}
+              <CycleWeeks value={weeks} onChange={setWeeks} />
               <p>{t('It replaces the current routine. The old one is kept with its dates and results, and you can recover it.')}</p>
-              <Button variant="primary" className="block" disabled={busy} onClick={save}>{t('Save the new routine')}</Button>
+              <Button variant="primary" className="block" disabled={busy} onClick={save}>{t(queue?.rest.length ? 'Save and go to the next' : 'Save the new routine')}</Button>
             </div>
           </>}
   </div></div>

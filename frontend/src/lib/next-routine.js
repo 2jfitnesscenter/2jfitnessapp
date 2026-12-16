@@ -166,6 +166,7 @@ export function toPayload(rows, data, names = {}) {
     routines: data.routines.map(r => ({ id: r.id, name: (names[r.id] || r.name || '').trim(),
       ex: live.filter(x => x.routineId === r.id).map(x => (x.w > 0 && !starts.has(x.cfg.id) ? { ...x.cfg, weight: x.w } : x.cfg)) })),
     starts: [...starts].map(([id, w]) => ({ id, w })),
+    swaps: live.filter(r => !r.added && r.cfg.id !== r.from.id).map(r => ({ from: r.from.id, to: r.cfg.id })),
     resets: [...new Set(live.filter(r => r.action === 'reset').map(r => r.cfg.id))],
   }
 }

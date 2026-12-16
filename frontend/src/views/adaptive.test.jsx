@@ -149,13 +149,14 @@ describe('Settings, Profile and navigation follow the same rules', () => {
     await seed({ ...HISTORY(), ux: ux({ bioimpedance: false, health: false }) })
     expect(await render(views.Profile)).not.toContain('Body &amp; health')
   })
-  it('the tab bar drops Social when it is off for the gym or for the member', async () => {
+  it('Profile opens Settings always, and Social unless it is off for the gym or for the member', async () => {
+    const row = 'Community, routines and activity'
     await seed({ ...HISTORY() })
-    expect(await render(views.TabBar)).toContain('Social')
+    expect(await render(views.Profile)).toContain(row); expect(await render(views.Profile)).toContain('Settings')
     await seed({ ...HISTORY() }, { social: false })
-    expect(await render(views.TabBar)).not.toContain('Social')
+    expect(await render(views.Profile)).not.toContain(row); expect(await render(views.Profile)).toContain('Settings')
     await seed({ ...HISTORY(), ux: ux({ social: false }) })
-    expect(await render(views.TabBar)).not.toContain('Social')
+    expect(await render(views.Profile)).not.toContain(row)
   })
 })
 

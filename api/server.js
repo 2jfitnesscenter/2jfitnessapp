@@ -71,6 +71,7 @@ import { cleanEquipment, setOfficialGymEquipment, gymEquipmentContext } from './
 import { EQUIPMENT } from './lib/protocol/movements.js';
 import { VERSION_CAP } from './lib/next-routine.js';
 import { nextRoutineRoutes } from './lib/next-routine-routes.js';
+import { reviewRequestRoutes } from './lib/review-request.js';
 import { sanitizeRoutineBlocks, sanitizePlanMeta, enforcePlanPolicy, blockTypesOf } from './lib/plan-meta.js';
 import { expectedOrigins } from './lib/webauthn-origins.js';
 import { sanitizeFollowUp, followUpSummary, addReview, nextReview, lastReview, templateKeys } from './lib/followup.js';
@@ -1124,7 +1125,8 @@ const routes = {
   ...assistedLink.routes,
   ...centerRoutes({ db, json, requireTrainer, isAdmin, isTrainer, readState, stateFingerprint, livePresence }),
   ...coachFollowUpRoutes(coachDeps),
-  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai: nextRoutineAI }),
+  ...reviewRequestRoutes({ db, json, readSession, isTrainer, readState, saveDb, sendPush }),
+  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai: nextRoutineAI, sendPush }),
   ...followUpV2Routes({ db, json, readBody, readSession, requireAdmin, requireTrainer, isAdmin, isTrainer, saveDb, readState, dataDir: DATA, followupPhotosDir,
     existingTimeline: (member, S) => {
       const encrypted = member.followUp?.privateNotesEncrypted;
@@ -1380,7 +1382,7 @@ const routes = {
     saveDb();
     db.users.filter(isAdmin).forEach(a => sendPush(a.id, {
       title: 'Solicitud de recuperación', body: `${name} ha perdido su passkey`,
-      tag: 'recovery-request-' + reqRecord.id, url: '#/admin/members'
+      tag: 'recovery-request-' + reqRecord.id, url: '#/center?tab=members'
     }));
     json(res, 200, { ok: true });
   },

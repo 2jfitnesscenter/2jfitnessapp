@@ -86,8 +86,8 @@ export const makeUx = (uses, now = Date.now(), extra = {}) => ({ v: 1, at: now, 
 export const currentUses = S => Object.fromEntries(USER_PREFS.map(k => [k, chosenByMember(S, k)]))
 
 // ---- App mode: "simple" or "complete" -------------------------------------------------------------------------------------------------------------------------
-// One visible switch (Settings, and the first-run setup) on top of the same S.ux — not a second preference system. Simple = the "Just train" preset AND a shorter
-// tab bar (components/TabBar.jsx) AND the simple workout view. Complete = the app as it always was. `before` keeps the member's own switches from before they went
+// One visible switch (Settings, and the first-run setup) on top of the same S.ux — not a second preference system. Simple = the "Just train" preset AND
+// the simple workout view; the tab bar is the same in both. Complete = the app as it always was. `before` keeps the member's own switches from before they went
 // simple, so coming back restores exactly what they had (absent = they never personalised: everything on). Layout choices (home/progress/guide) are never touched.
 export const isSimpleMode = S => S?.ux?.mode === 'simple'
 /** Mutates the draft state `s` (call inside useStore.update). No-op when already in that mode. */

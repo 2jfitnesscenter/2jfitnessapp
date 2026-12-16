@@ -12,6 +12,8 @@ import WorkoutCover from '../components/WorkoutCover.jsx'
 import HomeHero from '../components/HomeHero.jsx'
 import FollowUpCard from '../components/FollowUpCard.jsx'
 import RoutineReviewCard from '../components/RoutineReviewCard.jsx'
+import { useReviewRequest } from '../lib/review-request.js'
+import { NewRoutineNotice } from './NewRoutine.jsx'
 import ReadinessSection from '../components/ReadinessSection.jsx'
 import { pendingReviews } from '../lib/routine-review.js'
 import { useFollowUp } from '../lib/followup-view.js'
@@ -90,6 +92,7 @@ export default function Home() {
   const closeGuide = () => { setGuide(false); update(s => { markGuideSeen(s) }) }
   const coachOn = coachAvailable(config, user, { demo: DEMO, mobile: MOBILE })
   const reviewNow = pendingReviews(S, todayISO())[0] || null   // a routine due for review (shown only then)
+  const [request, askReview] = useReviewRequest()
   const followUp = useFollowUp()   // the gym's follow-up schedule; Home only shows it when a review is near or overdue
 
   const today = new Date()
@@ -129,7 +132,7 @@ export default function Home() {
   // The blocks of Home, in the member's order (the default order is the one Home always had). Each one keeps its own gates.
   const blocks = {
     readiness: () => <ReadinessSection compact />,
-    review: () => reviewNow && <RoutineReviewCard compact review={reviewNow} onView={() => nav(reviewNow.kind === 'program' ? '/train2j/program/' + (S.programs || []).find(p => p.id === reviewNow.programId)?.catalogId : '/plan/r/' + reviewNow.routineId)} />,
+    review: () => reviewNow && <RoutineReviewCard compact review={reviewNow} request={request} onRequest={askReview} onView={() => nav(reviewNow.kind === 'program' ? '/train2j/program/' + (S.programs || []).find(p => p.id === reviewNow.programId)?.catalogId : '/plan/r/' + reviewNow.routineId)} />,
     followup: () => <FollowUpCard fu={followUp} S={S} nav={nav} compact />,
     month: () => <MonthNotice />,
     news: () => <NewsBlock />,
@@ -172,7 +175,7 @@ export default function Home() {
     effort: [{ label: t('How is it measured?'), onClick: () => import('./Settings.jsx').then(m => m.effortHelpSheet()) }],
   }
   const shown = visibleHomeBlocks(S)
-  const notices = [...shown.filter(id => HOME_NOTICES.includes(id)).map(id => ({ id, node: blocks[id]() })), { id: 'personalise', node: <PersonalizeInvite nav={nav} /> }]
+  const notices = [{ id: 'new-routine', node: <NewRoutineNotice /> }, ...shown.filter(id => HOME_NOTICES.includes(id)).map(id => ({ id, node: blocks[id]() })), { id: 'personalise', node: <PersonalizeInvite nav={nav} /> }]
   const stackAt = shown.find(id => HOME_NOTICES.includes(id))
   return <div className="narrow">
     <GymProfile compact />

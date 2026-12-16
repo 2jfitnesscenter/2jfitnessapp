@@ -1,0 +1,6 @@
+/* Ask my trainer for a review. */
+.rrq { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.rrq-t { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rrq-t b { font-size: 15px; } .rrq-t span { font-size: 13px; line-height: 1.4; color: var(--label-2); }
+.rrq .btn { width: auto; flex: 0 1 auto; }
+.rrq-sent { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--label-2); } .rrq-sent svg { flex: none; width: 17px; height: 17px; color: var(--acc); }

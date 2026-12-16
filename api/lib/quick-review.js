@@ -4,9 +4,10 @@
 // every figure is read from the member's own log. A raise is a starting weight for the next session of an exercise (S.coachRaise); it never edits a routine, a
 // program or the history, and it is spent as soon as that exercise is trained again.
 import { adherence, memberView, sessionKind } from './coach-followup.js';
-import { routineReviews, markProgramReviewed, markReviewed } from './routine-review.js';
+import { routineReviews, markProgramReviewed, markReviewed, setCycleDates, setProgramCycleDates } from './routine-review.js';
 
 export const CHOICES = ['keep', 'raise', 'change'];
+export const WEEKS = [2, 16];                                      // how long a cycle set by the trainer may last
 export const WINDOW_DAYS = 28, MAX_DAYS = 120, TREND = 2;         // days looked at when nobody has reviewed yet · at most · % that counts as a change
 const REVIEW_DUE = ['review_overdue', 'review_due', 'measurement_review'];       // already being answered on this very screen
 const ISO = /^\d{4}-\d{2}-\d{2}$/, DAY = 86400000;
@@ -102,10 +103,20 @@ export function checkRaises(review, raises) {
   return { value: out };
 }
 
-/** Writes the answer on the member's state: every live cycle is closed as reviewed, and the raises wait for the next session. */
-export function applyReview(S, { choice, raises = {}, today, by }) {
+/** The trainer's number of weeks: undefined when not sent (the automatic date), null when it is not valid. */
+export const cycleWeeks = x => (x === undefined || x === null ? undefined : Number.isInteger(x) && x >= WEEKS[0] && x <= WEEKS[1] ? x : null);
+export const cycleDue = (today, weeks) => addDays(today, weeks * 7);
+
+/** Writes the answer on the member's state: every live cycle is closed as reviewed (the next review in `weeks`, when given), and the raises wait for the next session. */
+export function applyReview(S, { choice, raises = {}, today, by, weeks }) {
   for (const c of routineReviews(S, today).filter(c => c.status !== 'idle')) {
-    if (c.kind === 'program') markProgramReviewed(S, c.programId, today, by); else markReviewed(S, c.routineId, today, by);
+    if (c.kind === 'program') {
+      markProgramReviewed(S, c.programId, today, by);
+      if (weeks) setProgramCycleDates(S, c.programId, { due: cycleDue(today, weeks) }, by);
+    } else {
+      markReviewed(S, c.routineId, today, by);
+      if (weeks) setCycleDates(S, c.routineId, { due: cycleDue(today, weeks) }, by);
+    }
   }
   S.coachReview = { d: today, by, choice };
   if (choice === 'raise') S.coachRaise = { ...(S.coachRaise || {}), ...Object.fromEntries(Object.entries(raises).map(([id, r]) => [id, { w: r.w, from: r.from, d: today }])) };
