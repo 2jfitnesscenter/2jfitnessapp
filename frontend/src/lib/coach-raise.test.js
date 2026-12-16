@@ -22,3 +22,19 @@ describe('the weight the trainer raised (one-minute review)', () => {
     expect(nextPrescription(S(), { ...cfg, id: '0043' }, { ex: [] }).auto).not.toBe('coach')
   })
 })
+
+describe('the weight the trainer set for a new routine', () => {
+  const exact = over => S({ coachRaise: { '0025': { w: 50, from: 60, d: '2026-12-12', exact: true } }, ...over })
+  const plan = { id: '0025', sets: 4, reps: 5 }
+  it('can also go down, with the repetitions of the new plan', () => {
+    const p = nextPrescription(exact(), plan, { ex: [plan] })
+    expect([p.weight, p.reps, p.kind, p.why[0]]).toEqual([50, 5, 'deload', 'Your trainer has set this exercise at {0} {1} in the new routine.'])
+    expect(buildRoutineEntries(exact(), { ex: [plan] })[0].sets.map(s => [s.w, s.r])).toEqual([[50, 5], [50, 5], [50, 5], [50, 5]])
+  })
+  it('is spent after the next session', () => {
+    expect(nextPrescription(exact({ workouts: [session('2026-12-10', 60), session('2026-12-14', 50)] }), plan, { ex: [plan] }).auto).not.toBe('coach')
+  })
+  it('works when the member has automatic progression off', () => {
+    expect(nextPrescription(exact(), { ...plan, prog: 'off' }, { ex: [] }).weight).toBe(50)
+  })
+})

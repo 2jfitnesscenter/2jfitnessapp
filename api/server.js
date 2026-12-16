@@ -69,6 +69,8 @@ import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
 import { cleanEquipment, setOfficialGymEquipment, gymEquipmentContext } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
+import { VERSION_CAP } from './lib/next-routine.js';
+import { nextRoutineRoutes } from './lib/next-routine-routes.js';
 import { sanitizeRoutineBlocks, sanitizePlanMeta, enforcePlanPolicy, blockTypesOf } from './lib/plan-meta.js';
 import { expectedOrigins } from './lib/webauthn-origins.js';
 import { sanitizeFollowUp, followUpSummary, addReview, nextReview, lastReview, templateKeys } from './lib/followup.js';
@@ -652,7 +654,6 @@ function requireTrainer(req, res) {
 // equipment-availability change (never part of a routine/program object to begin with), must
 // not spam a new version. Capped per id so a routine saved often over months doesn't grow the
 // member's state file without bound; the cap only trims the oldest entries, never the live one.
-const VERSION_CAP = 20;
 function snapshotVersionIfChanged(S, key, oldObj, newObj) {
   const strip = o => { const { id, ...rest } = o; return rest; };
   if (JSON.stringify(strip(oldObj)) === JSON.stringify(strip(newObj))) return;
@@ -1122,6 +1123,7 @@ const routes = {
   ...assistedLink.routes,
   ...centerRoutes({ db, json, requireTrainer, isAdmin, isTrainer, readState, stateFingerprint, livePresence }),
   ...coachFollowUpRoutes(coachDeps),
+  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState }),
   ...followUpV2Routes({ db, json, readBody, readSession, requireAdmin, requireTrainer, isAdmin, isTrainer, saveDb, readState, dataDir: DATA, followupPhotosDir,
     existingTimeline: (member, S) => {
       const encrypted = member.followUp?.privateNotesEncrypted;

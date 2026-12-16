@@ -1041,7 +1041,7 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - **Para una release futura:** retarget de las guardas de la plantilla de runner (contadores de features/rutas/seeds), añadir `build-opposition-profiles --check` y
   `sync-opposition-model --check` al PrepareOnly; NO relajar guardas.
 
-## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; PREPARADA como `76c96a8` sobre producción `2d50013`, rollback `2d50013`, PrepareOnly OK; SIN push ni deploy)
+## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; DESPLEGADO el 2026-12-16 en `76c96a8`, rollback `2d50013`; sin push)
 
 - Progresión: tras un fallo o descarga se precargan las reps del plan; los fallos cuentan desde la última bajada de carga; peso corporal (tope 30) y tiempo siguen subiendo;
   `stepUp` evita que una carga fuera de la rejilla (22,5) suba dos escalones.

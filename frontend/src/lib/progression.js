@@ -402,7 +402,10 @@ function coachRaised(S, cfg, p) {
   const raise = S.coachRaise?.[cfg.id]
   if (!(raise?.w > 0) || p.policy === 'pct1rm' || modeOf(cfg) !== 'reps') return p
   const last = sessionsFor(S, cfg.id, cfg).at(-1)
-  if (!last || last.d > raise.d || last.weight >= raise.w) return p
+  if (!last || last.d > raise.d || (!raise.exact && last.weight >= raise.w)) return p
+  // Set together with a new routine (lib/next-routine.js on the server): it may ease a stuck lift, and it goes with the new plan's repetitions, not with last time's.
+  if (raise.exact) return { ...p, kind: raise.w < last.weight ? 'deload' : raise.w > last.weight ? 'up' : 'hold', weight: raise.w, reps: p.policy === 'double' ? cfg.repsMin || cfg.reps : cfg.reps, auto: 'coach',
+    why: ['Your trainer has set this exercise at {0} {1} in the new routine.', fmtNum(raise.w), S.unit || 'kg'] }
   return { ...p, kind: 'up', weight: raise.w, reps: undefined, auto: 'coach', why: ['Your trainer has raised this weight to {0} {1}.', fmtNum(raise.w), S.unit || 'kg'] }
 }
 
