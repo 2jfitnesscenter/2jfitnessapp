@@ -52,6 +52,11 @@ describe('the draft', () => {
     const [r] = buildDraft(data([cfg(CURL)], { [CURL]: fact('stalled', 30, 8, { ready: true }) }))
     expect([r.action, r.reason, r.w]).toEqual(['raise', 'margin', 35])
   })
+  it('when the next weight is a big jump, repetitions go up first; with many already, the weight does', () => {
+    const one = reps => buildDraft(data([cfg(CURL, { reps, repsMin: 8 })], { [CURL]: fact('up', 10, reps, { ready: true }) }))[0]
+    expect([one(12).action, one(12).reason, one(12).w, one(12).cfg.reps, one(12).cfg.repsMin]).toEqual(['raise', 'reps_first', null, 14, undefined])
+    expect([one(16).reason, one(16).w, one(16).cfg.reps]).toEqual(['ready', 15, 16])
+  })
   it('too little to go on, timed work and the member’s own exercises are left as they are', () => {
     const rows = buildDraft(data([cfg(BENCH), cfg(SQUAT), { id: '0857', sets: 3, sec: 40, mode: 'time' }, cfg('c-own')],
       { [BENCH]: fact('few', 60, 8, { n: 2 }), [SQUAT]: { status: 'none', n: 0 }, '0857': { status: 'none', n: 0 }, 'c-own': fact('stalled', 10, 6) }, { customEx: [{ id: 'c-own', n: 'Propio' }] }))
@@ -76,6 +81,9 @@ describe('what may replace an exercise', () => {
     const d = data([], {})
     for (const id of ['0585', LEGPRESS, '0586', '0334', '0605']) for (const x of swapOptions(id, d)) expect(classify(x, k => EXIDX[k]).pattern).not.toMatch(/^(jump|carry|cond-|mob|olympic|cardio)/)
     expect(swapOptions('0585', d)).toContain(LEGPRESS)
+  })
+  it('a machine is not answered with a hard bodyweight exercise, which cannot be made lighter', () => {
+    expect(EXIDX[swapOptions('0599', data([], {}))[0]].eq).not.toBe('body weight'); expect(EXIDX[swapOptions('0586', data([], {}))[0]].eq).not.toBe('body weight')
   })
   it('the close variant of a basic keeps the same implement when there is one', () => {
     expect(EXIDX[swapOptions(BENCH, data([], {}), { basic: true })[0]].eq).toBe('barbell')

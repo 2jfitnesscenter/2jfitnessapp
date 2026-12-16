@@ -25,12 +25,12 @@ describe('preparing the next routine', () => {
   it('says for each exercise what was, what comes and why', () => {
     const out = html(buildDraft(data))
     expect(out).toContain('14 sessions'); expect(out).toContain('value="Torso"')
-    for (const s of ['1 go up', '1 are adjusted', '1 are replaced']) expect(out).toContain(s)
+    for (const s of ['Going up: 1', 'Adjusted: 1', 'Replaced: 1']) expect(out).toContain(s)
     expect(out).toContain('4 × 8 · 60 kg → <b>4 × 8 · 65 kg</b>'); expect(out).toMatch(/5 × 5 · \d+ kg<\/b>/)
     expect(out).toContain('instead of Barbell Curl'.slice(0, 10)); expect(out).toContain('New for this member')
   })
   it('a removed exercise stays visible, so it can be put back', () => {
     const rows = buildDraft(data), out = html(editRow(rows, rows[0].key, { remove: true }, data))
-    expect(out).toContain('It leaves the routine.'); expect(out).not.toContain('1 go up')
+    expect(out).toContain('It leaves the routine.'); expect(out).not.toContain('Going up')
   })
 })

@@ -1071,6 +1071,21 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - Un programa Premium u Oposiciones cuenta como plan en el seguimiento (antes salía «sin rutina ni programa»).
 - **Release:** el manifiesto debe incluir los archivos nuevos y las bajas de `locales/` e `instr/`; no relajar guardas. Claves de estado nuevas clasificadas en `api/test/state-key-classes.mjs`.
 
+## 12 ter. Preparar la siguiente rutina (2026-12-16, rama `feat/next-routine` sobre `f8fc6fb`; SIN push ni deploy)
+
+- `/trainer/:memberId/next` (`?r=<rutina>` para una sola): borrador del programa activo o de las rutinas en uso, corregible y aprobado en un solo guardado. Diseño y plan en `docs/superpowers/`.
+- Servidor: `api/lib/next-routine.js` (hechos, validación, aplicar, recuperar) y `next-routine-routes.js` (`GET|POST /api/trainer/next-routine`, `POST /api/trainer/routine-restore`). La etapa
+  empieza en la última renovación, máximo 12 semanas. Premium, Oposiciones y programas con semanas prescritas no se tocan.
+- Reglas del borrador: `frontend/src/lib/next-routine.js`. Completa repeticiones → sube (si el salto es > 25 %, antes 2 repeticiones); básico estancado → menos peso y otro esquema, y si ya se hizo, variante;
+  accesorio estancado → otro del mismo músculo. `cfg.role` (`basic`/`accessory`) es la corrección del entrenador.
+- Sin claves de estado nuevas: la rutina que acaba queda en `routineVersions[id]` con `cycle` (fechas, sesiones, resultados) y conserva su id; los pesos de salida van en `coachRaise` con `exact: true`
+  (pueden bajar). No toca entrenos.
+- Claude: `api/coach/next-routine-ai.js` (+ `prompts/next-routine.md`), con la credencial, el modelo y el tope de la IA del panel. Recibe ejercicios y resultados sin nombre, ids, fechas ni notas; solo puede
+  corregir filas con ejercicios ofrecidos por la app. `staff-ai-job.js` es el ejecutor común con `followup-ai.js`. Privacidad actualizada.
+- `state-action.js`: tras un 409, repetir la misma respuesta con el plan recién leído es una operación nueva (antes fallaba siempre).
+- Claude se ha probado con respuestas simuladas; falta una petición real con la cuenta del centro.
+- **Release:** base `76c96a8`; el manifiesto debe incluir los archivos nuevos y el prompt. `sync-client.js` y `api/lib/sync.js` sin cambios.
+
 ## 13. Workflow con Claude (ahorro de contexto)
 
 1. Leer este archivo. 2. Inspeccionar solo los archivos relevantes. 3. No reauditar toda la app.

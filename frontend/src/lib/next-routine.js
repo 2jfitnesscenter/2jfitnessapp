@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The draft of a member's next routine (trainer panel). Pure: it turns what happened (GET /api/trainer/next-routine) into one proposal per exercise, which the trainer
 // corrects before anything is saved. The rules, in one place:
-//   completes its repetitions → it goes up to the next weight the room has
+//   completes its repetitions → it goes up to the next weight the room has (or two repetitions more, when that weight is a big jump)
 //   stuck and basic           → it stays: less weight and another sets × reps; if that was already done in the last stage, a close variant
 //   stuck and accessory       → another exercise for the same muscle
 //   everything else           → it stays as it is, with its automatic progression
@@ -33,8 +33,8 @@ export function swapOptions(id, data, { used = new Set(), restrictions = [], bas
     if (!data.equipment.includes(g.equipment) || NOT_STRENGTH.test(g.pattern) !== NOT_STRENGTH.test(f.pattern)) return null
     if (basic ? !sameMove || !isBasic(ex.id) : ex.tg !== ref.tg && (!g.group || g.group !== f.group)) return null
     if (flags.length && classify(ex.id, lookup).flags.some(x => flags.includes(x))) return null
-    // Same job first, then what the member already knows. An accessory is refreshed with another implement, a basic keeps its own; a big lift is not the natural stand-in for an accessory.
-    return { id: ex.id, score: (g.pattern === f.pattern ? 4 : sameMove ? 2 : 0) + (data.loads[ex.id] ? 1.5 : 0) + ((g.equipment === f.equipment) === basic ? 1 : 0) + (ex.tg === ref.tg ? 1 : 0) + (g.uni === f.uni ? 0.5 : 0) - (!basic && isBasic(ex.id) ? 3 : 0) }
+    // Same job first, then what the member already knows. An accessory is refreshed with another implement, a basic keeps its own; a big lift, or bodyweight work that cannot be made lighter, is not the natural stand-in.
+    return { id: ex.id, score: (g.pattern === f.pattern ? 4 : sameMove ? 2 : 0) + (data.loads[ex.id] ? 1.5 : 0) + ((g.equipment === f.equipment) === basic ? 1 : 0) + (ex.tg === ref.tg ? 1 : 0) + (g.uni === f.uni ? 0.5 : 0) - (!basic && isBasic(ex.id) ? 3 : 0) - (g.equipment === 'bodyweight' && f.equipment !== 'bodyweight' ? 3 : 0) }
   }).filter(Boolean).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1)).slice(0, limit).map(x => x.id)
 }
 
@@ -71,6 +71,8 @@ function swapped(cfg, id) {
   return { ...rest, ...(sg ? { sg } : {}), ...(blk ? { blk } : {}), id, weight: 0 }
 }
 
+// With light loads the next weight of the room can be half as much again: first the repetitions.
+const BIG_STEP = 1.25
 function propose(base, data, used) {
   const { from: cfg, fact, restrictions } = base, id = cfg.id, basic = isBasic(id, cfg)
   const row = { ...base, basic, cfg, w: null, action: 'keep', edited: false, ai: null, removed: false }
@@ -79,6 +81,7 @@ function propose(base, data, used) {
   if (fact.status === 'none' || fact.status === 'few') return keep(fact.status)
   if (fact.ready) {
     const up = stepWeight(gearOf(data), eqOf(id), fact.load, 1)
+    if (up > fact.load * BIG_STEP && (cfg.reps || 0) < 15) return { ...row, action: 'raise', reason: 'reps_first', cfg: { ...plain(cfg), reps: (cfg.reps || 8) + 2 } }
     if (up > fact.load && up <= rangeOf(fact.load, data.unit)[1]) return { ...row, action: 'raise', reason: fact.status === 'stalled' ? 'margin' : 'ready', w: up }
   }
   if (fact.status !== 'stalled') return keep('steady')

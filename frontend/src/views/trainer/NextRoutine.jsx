@@ -22,12 +22,13 @@ import './next-routine.css'
 const ICON = { raise: 'arrowUp', reset: 'reset', swap: 'shuffle', change: 'sparkles', keep: 'check' }
 const REASON = {
   ready: 'Completes its repetitions with room to spare: it goes up.', margin: 'It had stopped, but it completes every repetition: it goes up.',
+  reps_first: 'Ready, but the next weight is a big jump: two repetitions more first.',
   reset: 'Stuck, and it is a basic: it stays, with less weight and other repetitions.', reset_reps: 'Stuck, and it is a basic: it stays, with other repetitions.',
   variant: 'Stuck two routines in a row: a close variant.', stalled: 'Stuck: another exercise for the same muscle.',
   steady: 'It is going well: it stays the same.', few: 'Too few sessions to decide: it stays the same.', none: 'Not trained in this stage: it stays the same.',
   mode: 'Work by time: it stays the same.', no_option: 'Stuck, with no clear replacement: have a look at it.', restored: 'As it was.', added: 'Added by you.', chosen: 'Chosen by you.',
 }
-const SUMMARY = [['raise', '{0} go up'], ['reset', '{0} are adjusted'], ['swap', '{0} are replaced'], ['keep', '{0} stay the same']]
+const SUMMARY = [['raise', 'Going up: {0}'], ['reset', 'Adjusted: {0}'], ['swap', 'Replaced: {0}'], ['keep', 'The same: {0}']]
 const IDEAS = ['Shorter sessions', 'More variety', 'More legs', 'Easier on the shoulders', 'More strength']
 
 const nameOf = (id, data) => (EXIDX[id] ? nameFor(EXIDX[id]) : data.customEx.find(x => x.id === id)?.n || t('Exercise'))
