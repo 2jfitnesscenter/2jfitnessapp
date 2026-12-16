@@ -22,7 +22,7 @@ describe('Settings → Personalisation', () => {
     await boot()
     const { default: View } = await import('./PersonalizationSettings.jsx')
     const html = renderToStaticMarkup(<MemoryRouter><View /></MemoryRouter>)
-    expect(html).toContain('aria-label="Back"'); expect(html).toContain('Personalisation')
+    expect(html).toContain('aria-label="Back"'); expect(html).toContain('Personalise my experience'); expect(html).toContain('Choose the functions you want to see'); expect(html).toContain('Library opens on')
     expect(html).toContain('aria-label="Home"'); expect(html).toContain('aria-label="Progress"')
     expect(html).toContain('Show the personalisation guide again')
   })

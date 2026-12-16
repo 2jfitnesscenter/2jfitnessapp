@@ -1,7 +1,9 @@
 # Changelog
 
-### Organizar el plan del socio, fotos de programas y retirada del Coach (2026-12-16, en PR, NO desplegado)
+### IA del entrenador, ajustes más cortos y organizar el plan del socio (2026-12-16)
 
+- IA del panel del entrenador: modelo rápido por defecto (`sonnet`, con `haiku` de respaldo; manda el que elija el propietario) y esfuerzo bajo, petición sin relleno, límites de tiempo más cortos (6 min el borrador, antes 12; menos de 2 min las preguntas cortas). Los números fuera de la zona del protocolo 2J los corrige la app en vez de rechazar el plan entero; la reparación ve su respuesta completa; una respuesta inservible se pide una vez más. La pantalla aguanta cortes de conexión, muestra el tiempo y se puede cancelar.
+- Ajustes: una sola entrada para personalizar, para privacidad e IA y para eliminar la cuenta; en «Durante el entreno» queda a la vista lo que se usa y el resto va en «Más opciones». No se borra ninguna preferencia guardada.
 - Panel del entrenador, plan del socio: «Organizar rutinas» une rutinas en un programa nuevo o existente, o elimina varias a la vez; el menú ⋯ de cada programa permite unirlo con otro, ver su historial de versiones y eliminarlo, solo o con sus rutinas. Entrenos, marcas y progresión no se tocan. Los programas oficiales 2J se pueden eliminar, no unir.
 - Fotos reales, con su atribución, en los programas guiados (sustituye a #73).
 - Al retirar el consentimiento del Coach se cancela también el trabajo en cola o en marcha y no se guarda su resultado; el registro de trabajos ya no guarda quién era (parte útil de #31).

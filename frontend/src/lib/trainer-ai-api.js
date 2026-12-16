@@ -8,6 +8,18 @@ import { api } from './api.js'
 
 const POLL_MS = 3000
 
+// A status read that fails says nothing about the job: the phone slept, the signal dropped or the server is restarting. Only a refusal (4xx) is an answer.
+const refused = e => e?.status >= 400 && e?.status < 500
+
+/** Reads `read()` every `every` ms until its job ends, for `limit` ms at most. Returns that last status, or null when it gave up (time, refusal or `alive()` false). */
+export async function waitForJob(read, { every, limit, alive = () => true, sleep = ms => new Promise(r => setTimeout(r, ms)), now = Date.now }) {
+  for (const until = now() + limit; alive() && now() < until;) {
+    await sleep(every)
+    try { const s = await read(); if (!s.job) return s } catch (e) { if (refused(e)) return null }
+  }
+  return null
+}
+
 export const requestMemberPlan = (memberId, brief) =>
   api('/api/trainer/ai/generate', { method: 'POST', body: JSON.stringify({ memberId, brief }) })
 export const discardMemberPlan = memberId =>
@@ -24,9 +36,9 @@ export function useTrainerAIStatus(memberId) {
       const s = await api('/api/trainer/ai/status?memberId=' + encodeURIComponent(memberId))
       setState({ ...s, loading: false })
       return s
-    } catch {
+    } catch (e) {
       setState(s => ({ ...s, loading: false }))
-      return null
+      return refused(e) ? null : { job: true }      // unknown: ask again
     }
   }, [memberId])
 

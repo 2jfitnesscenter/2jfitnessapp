@@ -13,6 +13,8 @@ export const CHANGELOG = [
   {
     version: null, date: null,
     items: [
+      'For trainers: the AI answers much sooner and fails far less',
+      'Shorter Settings: what you use first, the rest under More options',
       'For trainers: join routines in a program, join programs, and delete programs or several routines at once from the member’s plan',
       'For trainers: the next routine comes prepared from the previous one, with its loads reviewed, exercises to change and optional help from Claude',
       'For trainers: renew several members’ routines in a row, and a one-minute review',

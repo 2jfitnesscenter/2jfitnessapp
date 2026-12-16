@@ -11,13 +11,12 @@ import { exOr } from '../lib/exercises.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE, shareExport, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
 import { daysSinceBioimpedance } from '../lib/measurements.js'
-import { loadStarterPlan, confirmSheet, importFromApp, platesSheet } from '../sheets.jsx'
+import { loadStarterPlan, confirmSheet, importFromApp } from '../sheets.jsx'
 import { ZONES } from '../lib/training-zones.js'
 import { ZONE_ORDER, ZONE_META } from '../lib/rp-volume.js'
 import { coachAvailable, hasConsent } from '../lib/coach.js'
 import { uxOn, isSimpleMode, setAppMode } from '../lib/features.js'
 import { forgetCoach } from '../lib/coach-api.js'
-import { RankGuideSheet } from './Rank.jsx'
 import { ChangelogSheet } from './Changelog.jsx'
 import { LegalSheet } from './Legal.jsx'
 import { PrivacySheet } from './Privacy.jsx'
@@ -125,7 +124,7 @@ export default function Settings() {
     </div>
 
     {/* ---------- 1. account: who you are, your session, your account (guests create/sign in from Perfil; the demo/mobile builds have their own message) ---------- */}
-    {(MOBILE || DEMO || user) && <h3 className="set-grp">{t('Account')}<span>{t('Your profile and your session')}</span></h3>}
+    {(MOBILE || DEMO || user) && <h3 className="set-grp">{t('Account')}</h3>}
     {signedIn && (
       <button type="button" className="set-hero tap" onClick={() => nav('/profile')} aria-label={t('Your profile')}>
         <Avatar name={user.name} size={52} />
@@ -151,18 +150,12 @@ export default function Settings() {
           {user.trainer && !user.admin && <Row icon="dumbbell" iconTint="var(--indigo)" title={t('Trainer panel')} subtitle={t('Build and assign routines for your members — best used on a computer.')} accessory="chevron" onClick={() => nav('/trainer')} />}
           {user.trainer && <Row icon="lock" iconTint="var(--indigo)" title={t('Shared staff access')} subtitle={t('Set your PIN or manage shared computers')} accessory="chevron" onClick={() => nav('/settings/shared-staff')} />}
           <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => useUI.getState().openSheet(close => <SignOutSheet close={close} signOut={signOut} onDone={() => nav('/home')} />, { kind: 'center' })} />
-          {!user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={t('Permanently deletes your profile and everything linked to it')} danger onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} />)} />}
         </>}
       </Section>
     )}
 
-    {/* ---------- 1b. personalisation: one compact row that opens its own screen ---------- */}
-    <Section>
-      <Row icon="grid" iconTint="var(--acc)" title={t('Personalisation')} subtitle={t('Order and choose what to see in Home and Progress')} accessory="chevron" onClick={() => nav('/settings/personalisation')} />
-    </Section>
-
     {/* ---------- 2. appearance ---------- */}
-    <h3 className="set-grp">{t('Appearance')}<span>{t('How 2J looks and what you see')}</span></h3>
+    <h3 className="set-grp">{t('Appearance')}</h3>
     <Section footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
       <SelectRow
         icon="globe" iconTint="var(--blue)" title={t('Language')}
@@ -179,24 +172,10 @@ export default function Settings() {
           onChange={v => update(s => { s.theme = v })}
         />
       </Row>
-      {/* Scales every font-size in the app (App.jsx's applyPrefs sets --text-scale from this). Stacked (title above, control below): 4 labels do not fit next to a
-          title, and at the top step the title itself wraps. */}
-      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="lrow-i soft" style={{ '--tint': 'var(--blue)' }}><Icon name="textSize" /></span>
-          <span className="lrow-t">{t('Text size')}</span>
-        </div>
-        <Segmented
-          options={[
-            { value: 0.9, label: t('Small') },
-            { value: 1, label: t('Default') },
-            { value: 1.15, label: t('Large') },
-            { value: 1.3, label: t('Extra large') }
-          ]}
-          value={S.textScale || 1}
-          onChange={v => update(s => { s.textScale = v })}
-        />
-      </div>
+      {/* Scales every font-size in the app (App.jsx's applyPrefs sets --text-scale from this). */}
+      <SelectRow icon="textSize" iconTint="var(--blue)" title={t('Text size')}
+        value={S.textScale || 1} onChange={v => update(s => { s.textScale = v })}
+        options={[{ value: 0.9, label: t('Small') }, { value: 1, label: t('Default') }, { value: 1.15, label: t('Large') }, { value: 1.3, label: t('Extra large') }]} />
       {/* Liquid glass is part of the look for everyone now (App.jsx applies it; no switch, no dials). */}
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Accent color')} accessory="chevron" onClick={openAccent}>
         <span className="v3-accent-dot-cur" style={{ '--dot': ACCENTS[S.accent || 'lime'] || ACCENTS.lime }} role="img" aria-label={S.accent || 'lime'} />
@@ -210,10 +189,8 @@ export default function Settings() {
           onChange={v => update(s => { s.body = v })}
         />
       </Row>
-      <Row icon="shield" iconTint="var(--acc)" title={t('Ranks')} subtitle={t('How ranks work, what you need, how many there are')} accessory="chevron"
-        onClick={() => useUI.getState().openSheet(() => <RankGuideSheet />)} />
     </Section>
-    <Section footer={t('Simple shows only what you need to train. Complete shows everything 2J has. Change it whenever you like — nothing is deleted.')}>
+    <Section footer={t('Simple shows only what you need to train; Complete shows everything. Nothing is deleted.')}>
       <Row icon="dumbbell" iconTint="var(--acc)" title={t('App mode')}>
         <Segmented
           className="seg-inline"
@@ -222,15 +199,11 @@ export default function Settings() {
           onChange={v => update(s => { setAppMode(s, v) })}
         />
       </Row>
+      {/* one door for everything else you can choose to see: features, Home, Progress and the tab Library opens on */}
+      <Row icon="grid" iconTint="var(--acc)" title={t('Personalise my experience')} subtitle={t('Order and choose what to see in Home and Progress')} accessory="chevron" onClick={() => nav('/settings/personalisation')} />
     </Section>
-    <Section footer={t('Your gym may switch some features off for everyone; the rest is yours to show or hide. Nothing is deleted.')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Personalise my experience')}
-        subtitle={S.ux ? t('Your choices are saved — change them any time') : t('Choose what you want to see: simple or complete')}
-        accessory="chevron" onClick={() => nav('/settings/experience')} />
-    </Section>
-
     {/* ---------- 3. training ---------- */}
-    <h3 className="set-grp">{t('Training')}<span>{t('Your gym, your sessions, your numbers')}</span></h3>
+    <h3 className="set-grp">{t('Training')}</h3>
     <Section>
       <GymProfile editable />
       <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
@@ -238,34 +211,10 @@ export default function Settings() {
           options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
           value={S.unit} onChange={v => update(s => { s.unit = v })} />
       </Row>
-      {/* Which of Library's three tabs (Plan.jsx) opens first — stacked, since the three labels are too wide to share the row with a title. */}
-      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="lrow-i soft" style={{ '--tint': 'var(--indigo)' }}><Icon name="folder" /></span>
-          <span className="lrow-t">{t('Default tab')}</span>
-        </div>
-        <Segmented
-          options={[
-            { value: 'programs', label: t('Programs') },
-            { value: 'routines', label: t('Routines') },
-            { value: 'library', label: t('Exercises') },
-          ]}
-          value={S.defaultLibraryTab || 'programs'}
-          onChange={v => update(s => { s.defaultLibraryTab = v })}
-        />
-      </div>
-    </Section>
-    <Section title={t('During a workout')}>
-      {/* Everything about how a workout looks and behaves lives on one ordered screen (views/TrainingSettings.jsx); only the standalone plate tool stays here. */}
-      <Row icon="dumbbell" iconTint="var(--acc)" title={t('Training')}
-        subtitle={t('View, sets, rest, progression and the training guide')}
+      {/* Everything about how a workout looks and behaves, and the tools around it, lives on one ordered screen (views/TrainingSettings.jsx). */}
+      <Row icon="dumbbell" iconTint="var(--acc)" title={t('During a workout')}
+        subtitle={t('View, sets, rest and progression')}
         accessory="chevron" onClick={() => nav('/settings/training')} />
-      <Row icon="barbell" iconTint="var(--blue)" title={t('Plate calculator')}
-        subtitle={t('Work out what to load on any bar, outside of a set')}
-        accessory="chevron" onClick={() => platesSheet(S.unit === 'lb' ? 45 : 20, S.unit)} />
-      <Row icon="figureStrength" iconTint="var(--purple)" title={t('Statistics')}
-        subtitle={t('How secondary muscles count toward volume and the muscle map')}
-        accessory="chevron" onClick={() => nav('/settings/stats')} />
     </Section>
 
     {/* exercises excluded from your own picker (RoutineEdit's "…" menu) */}
@@ -294,7 +243,7 @@ export default function Settings() {
 
     {/* ---------- 4. health & activity ---------- */}
     {(healthOn || connectedApps || bioOn) && <>
-    <h3 className="set-grp">{t('Health & activity')}<span>{t('Your watch, your steps, your body')}</span></h3>
+    <h3 className="set-grp">{t('Health & activity')}</h3>
     <Section>
       {healthOn && <Row icon="heart" iconTint="var(--red)" title={t('Health & activity')} subtitle={t('Steps, sleep, heart rate and your body')}
         accessory="chevron" onClick={() => nav('/health')} />}
@@ -302,24 +251,22 @@ export default function Settings() {
       {(healthOn || connectedApps) && <Row icon="link" iconTint="var(--indigo)" title={t('Integrations')}
         subtitle={[healthOn ? t(platformLabel(getBridge())) : null, connectedApps ? 'WHOOP, Strava' : null].filter(Boolean).join(', ')}
         value={bridge?.enabled ? t('Connected') : undefined} accessory="chevron" onClick={() => nav('/health/integrations')} />}
-      {bioOn && <>
-      <Row icon="calendar" iconTint="var(--orange)" title={t('Bioimpedance reminder')}
-        subtitle={t('A reminder in Progress when it’s been a while since your last body-composition scan')}>
-        <Switch checked={S.enableBioimpedanceReminder !== false} onChange={v => {
-          update(s => { s.enableBioimpedanceReminder = v })
-          if (MOBILE) syncBioimpedanceReminder({ ...S, enableBioimpedanceReminder: v }, daysSinceBioimpedance(S), true)
-        }} />
-      </Row>
-      {S.enableBioimpedanceReminder !== false && <SelectRow icon="calendar" iconTint="var(--orange)" title={t('Reminder frequency')}
-        value={S.bioimpedanceReminderDays || 15} onChange={v => update(s => { s.bioimpedanceReminderDays = v })}
-        options={[15, 30].map(d => ({ value: d, label: t('Every {0} days', d) }))} />}
-      </>}
+      {bioOn &&
+      <SelectRow icon="calendar" iconTint="var(--orange)" title={t('Bioimpedance reminder')}
+        value={S.enableBioimpedanceReminder === false ? 0 : S.bioimpedanceReminderDays || 15}
+        onChange={v => {
+          const next = { enableBioimpedanceReminder: v > 0, bioimpedanceReminderDays: v || S.bioimpedanceReminderDays || 15 }
+          update(s => { Object.assign(s, next) })
+          if (MOBILE) syncBioimpedanceReminder({ ...S, ...next }, daysSinceBioimpedance(S), true)
+        }}
+        options={[{ value: 0, label: t('Off') }, ...[15, 30].map(d => ({ value: d, label: t('Every {0} days', d) }))]} />
+      }
     </Section>
     </>}
 
     {/* ---------- 5. social & privacy ---------- */}
     {user && uxOn(S, 'social') && <>
-    <h3 className="set-grp">{t('Social & privacy')}<span>{t('What you share, and with whom')}</span></h3>
+    <h3 className="set-grp">{t('Social & privacy')}</h3>
     <PrivacySummary />
     <Section>
       <Row icon="users" iconTint="var(--blue)" title={t('Social preferences')} subtitle={t('Who sees your activity and what you share')} accessory="chevron" onClick={() => nav('/social/preferences')} />
@@ -327,7 +274,7 @@ export default function Settings() {
     </>}
 
     {/* ---------- 6. notifications ---------- */}
-    {(user || MOBILE) && <h3 className="set-grp">{t('Notifications')}<span>{t('Alerts and reminders')}</span></h3>}
+    {(user || MOBILE) && <h3 className="set-grp">{t('Notifications')}</h3>}
     {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
     {(user || MOBILE) && <GymReminderCard />}
     {webhooksOn && <Section footer={t('Off by default on this server. Your server gets a signed notice; your data stays in 2J.')}>
@@ -336,23 +283,19 @@ export default function Settings() {
 
     {/* ---------- 7. data: your copy, in and out ---------- */}
     <span id="data" className="set-anchor" aria-hidden="true" />
-    <h3 className="set-grp">{t('Data')}<span>{t('Your information is yours')}</span></h3>
-    <Section footer={t('What 2J stores, which AI and outside providers are involved, and how long it keeps it.')}>
-      <Row icon="lock" iconTint="var(--acc)" title={t('Privacy policy')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="policy" />)} />
-      <Row icon="clipboard" iconTint="var(--acc)" title={t('Data we process')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="data" />)} />
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Artificial intelligence')} subtitle={t('When it is used and what it receives')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="ai" />)} />
-      <Row icon="globe" iconTint="var(--acc)" title={t('External providers')} subtitle={t('Who else receives data, and why')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="providers" />)} />
-      {signedIn && !user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={hubStepUp?.purpose === 'delete' ? t(STEPUP_DELETE_READY) : t('Permanently deletes your profile and everything linked to it')} danger accessory="chevron" onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} platformStepUp={hubStepUp?.purpose === 'delete'} />)} />}
-    </Section>
-    <Section footer={t('Take a copy any time, or bring one back.')}>
+    <h3 className="set-grp">{t('Data')}</h3>
+    <Section>
+      {/* one entry: the policy sheet holds every section (what is stored, AI, outside providers, retention, rights) */}
+      <Row icon="lock" iconTint="var(--acc)" title={t('Privacy and AI')} subtitle={t('What 2J stores, who receives it and your rights')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <PrivacySheet topic="policy" />)} />
       {signedIn && <Row icon="download" iconTint="var(--blue)" title={t('Export my data')} subtitle={hubStepUp?.purpose === 'export' ? t(STEPUP_EXPORT_READY) : t('Everything 2J holds about you, as one file')} accessory="chevron" onClick={exportMyData} />}
       <Row icon="download" iconTint="var(--blue)" title={t('Export backup (JSON)')} subtitle={t('Your plan, workouts and body weight')} accessory="chevron" onClick={doExport} />
       <Row icon="upload" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
+      {signedIn && !user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={hubStepUp?.purpose === 'delete' ? t(STEPUP_DELETE_READY) : t('Permanently deletes your profile and everything linked to it')} danger accessory="chevron" onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} platformStepUp={hubStepUp?.purpose === 'delete'} />)} />}
     </Section>
 
     {/* ---------- 8. security ---------- */}
     {signedIn && <>
-    <h3 className="set-grp">{t('Security')}<span>{t('Your sessions and your sign-in')}</span></h3>
+    <h3 className="set-grp">{t('Security')}</h3>
     <Section footer={t('Your passkeys keep working — sign in with them again anytime.')}>
       <Row icon="key" iconTint="var(--acc)" title={t('Your passkeys and activity')} subtitle={t('Add, rename or remove passkeys; see what happened to your account.')} accessory="chevron" onClick={() => nav('/settings/security')} />
       <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />

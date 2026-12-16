@@ -187,8 +187,6 @@ async function execute(job) {
   const env = trainerAI.jobEnv(jobDir);
   const policy = POLICIES.trainer_routine;
   const track = metrics.begin('trainer_routine');
-  const cfg = trainerAI.load();
-  const fb = cfg.fallbackModel && cfg.fallbackModel !== cfg.model ? [{ id: 'claude:' + cfg.fallbackModel, args: { model: cfg.fallbackModel } }] : [];
   try {
     const ids = (await import('./adapters/spawn.js')).unprivilegedIds();
     if (ids) fs.chownSync(jobDir, ids.uid, ids.gid);
@@ -196,8 +194,8 @@ async function execute(job) {
     aiLog('AI_REQUEST_START', { flow: 'trainer-create', job: job.id, provider: 'claude' });
     const attempt = await generateWithRepair({
       flow: 'trainer-create', job: job.id, provider: 'claude', adapter, kind: 'create', payload, buildPrompt,
-      args: { jobDir, env, model: cfg.model || null, timeoutMs: TIMEOUT_MS },
-      policy, budget: makeBudget(policy, controller.signal), track, fallbacks: fb,
+      args: { jobDir, env, model: trainerAI.modelOf(), effort: trainerAI.EFFORT, timeoutMs: TIMEOUT_MS },
+      policy, budget: makeBudget(policy, controller.signal), track, fallbacks: trainerAI.fallbacks(),
       onPhase: p => patch(job, { phase: p })
     });
     if (controller.signal.aborted) { track.finish(false); return; }       // discarded: nothing to report

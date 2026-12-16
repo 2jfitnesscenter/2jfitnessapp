@@ -90,5 +90,6 @@ export function ProtocolReport({ v, dense }) {
 export function AiProtocolNote({ protocol }) {
   if (!protocol) return null
   const v = { result: protocol.result, version: protocol.v, issues: (protocol.reasons || []).map(r => ({ ...r, severity: 'reason' })) }
-  return <div className="cx-ainote"><ProtocolReport v={v} dense /></div>
+  return <div className="cx-ainote"><ProtocolReport v={v} dense />
+    {protocol.adjusted > 0 && <p className="small dim">{t('The app adjusted the numbers of {0} exercises to fit the 2J protocol.', protocol.adjusted)}</p>}</div>
 }

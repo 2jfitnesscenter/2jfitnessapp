@@ -242,14 +242,15 @@ function promptPart(name) {
   if (!promptCache.has(name)) promptCache.set(name, fs.readFileSync(path.join(PROMPTS, name), 'utf8'));
   return promptCache.get(name);
 }
+const PREVIOUS_MAX = 40000;
 export function buildPrompt(kind, payload, repair) {
   const task = kind === 'review' ? 'review.md' : payload.refine ? 'refine.md' : 'create.md';
   let out = promptPart('common.md') + '\n\n---\n\n' + promptPart(task) +
-    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(payload, null, 1) + '\n```\n';
+    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(payload) + '\n```\n';
   if (repair) {
     out += '\n\n---\n\n' + promptPart('repair.md')
-      .replace('{{PREVIOUS}}', String(repair.previous || '').slice(0, 4000))
-      .replace('{{ERRORS}}', repair.errors.map(e => '- ' + e).join('\n'));
+      .replace('{{PREVIOUS}}', () => String(repair.previous || '').slice(0, PREVIOUS_MAX))      // whole: it must be sent back corrected, not rebuilt from a fragment
+      .replace('{{ERRORS}}', () => repair.errors.map(e => '- ' + e).join('\n'));
   }
   return out;
 }

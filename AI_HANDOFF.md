@@ -1,6 +1,14 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Organizar el plan del socio — 2026-12-16 (en PR sobre `1f4bede`, NO desplegado; producción `5630ef2`)
+## IA del entrenador y ajustes — 2026-12-16 (sobre producción `5630ef2`)
+
+- Modelo de la IA del personal: `trainerAI.modelOf()/fallbackOf()` (`sonnet`/`haiku` si el propietario no eligió) y `EFFORT='low'`; nunca `model: null`, que arranca el modelo mayor del runtime. El Coach del socio no cambia.
+- Tiempos en `ai-run.js` `POLICIES`: `trainer_routine` (150 s por llamada, 6 min en total, 1 timeout y pasa al respaldo) y `staff_question` (60 s / 110 s; la pantalla espera 120 s).
+- `protocol-gate.js`: `snapEffort` y `settle` llevan series, repeticiones, descanso y esfuerzo al límite permitido y se vuelve a validar; `bundle.protocol.adjusted` dice cuántos ejercicios. Restricciones, ejercicios y volumen semanal siguen volviendo al modelo.
+- El front espera con `waitForJob` (`trainer-ai-api.js`): un fallo de red o 5xx no termina la espera, un 4xx sí.
+- Ajustes → Durante el entreno: las pantallas hijas vuelven a `/settings/training#more`. `/settings#data` sigue conteniendo exportar y eliminar (lo usa 2J Hub).
+
+## Organizar el plan del socio — 2026-12-16 (sobre `1f4bede`; va en la misma entrega que la nota de abajo)
 
 - `api/lib/plan-organize.js` (puro) + `POST /api/trainer/member-program-merge`, `member-program-delete` y `routineIds` en `member-routine-delete`: `requireTrainer` + `memberFor` + recibos Sync V2, sin copias de rutinas y con el contenido retirado en `programVersions`/`routineVersions`. Interfaz en `frontend/src/views/trainer/PlanOrganizer.jsx` desde `TrainerClientPlan.jsx`.
 - La misma rama incluye las fotos de programas guiados y la cancelación real de trabajos del Coach al retirar el consentimiento (`api/coach/jobs.js`). Ese fallo sigue en producción hasta el próximo despliegue.

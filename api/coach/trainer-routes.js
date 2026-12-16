@@ -27,7 +27,7 @@ async function testRun() {
     const check = await adapter.check();
     if (!check.ok) return { ok: false, error: check.error || 'el runtime del proveedor no se pudo ejecutar' };
     const r = await adapter.invoke({
-      jobDir, env, model: null, timeoutMs: 90000,
+      jobDir, env, model: trainerAI.modelOf(), effort: trainerAI.EFFORT, timeoutMs: 45000,
       prompt: 'Reply with exactly this JSON object and nothing else: {"coach_contract":1,"ok":true}'
     });
     if (r.timedOut) return { ok: false, version: check.version, error: 'el proveedor no respondió a tiempo' };

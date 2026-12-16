@@ -21,7 +21,7 @@ async function boot(user, over = {}, config = null) {
   const { useStore } = await import('../store/useStore.js')
   Object.assign(useStore.getInitialState(), { config }); useStore.setState({ config })
 }
-const html = el => renderToStaticMarkup(<MemoryRouter>{el}</MemoryRouter>)
+const html = el => renderToStaticMarkup(<MemoryRouter initialEntries={['/settings/training#more']}>{el}</MemoryRouter>)      // with "More options" open
 afterEach(() => vi.unstubAllGlobals())
 
 describe('manual volume', () => {

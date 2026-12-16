@@ -108,8 +108,10 @@ describe('third parties match the code', () => {
 
 describe('entry points in Settings', () => {
   const settings = doc('frontend/src/views/Settings.jsx')
-  it('Settings shows the policy, data, AI and providers entries, plus export and delete', () => {
-    for (const topic of Object.keys(TOPICS)) expect(settings).toContain(`<PrivacySheet topic="${topic}" />`)
+  it('Settings has one privacy entry that opens every section, plus export and delete (once)', () => {
+    expect(settings).toContain('<PrivacySheet topic="policy" />')
+    for (const ids of Object.values(TOPICS)) for (const id of ids) expect(TOPICS.policy, id).toContain(id)
+    expect(settings.split("t('Delete my account')")).toHaveLength(2)
     expect(settings).not.toContain('StaffAiConsentSheet')      // the member-side switch for staff AI no longer exists
     expect(settings).toContain("t('Export my data')")
     expect(settings).toContain("t('Delete my account')")

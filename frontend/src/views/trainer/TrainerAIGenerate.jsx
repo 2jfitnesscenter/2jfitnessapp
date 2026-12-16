@@ -34,6 +34,14 @@ const emptyBrief = () => ({
   sessionMin: 45, equipment: [], limitations: '', likes: '', dislikes: '', notes: ''
 })
 
+function Elapsed({ since }) {
+  const [, tick] = useState(0)
+  useEffect(() => { const id = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(id) }, [])
+  if (!since) return null
+  const s = Math.max(0, Math.round((Date.now() - since) / 1000))
+  return <div style={{ fontSize: '1.6rem', fontWeight: 700, marginTop: 12, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</div>
+}
+
 export default function TrainerAIGenerate() {
   const nav = useNavigate()
   const location = useLocation()
@@ -94,6 +102,9 @@ export default function TrainerAIGenerate() {
         : job.phase === 'validating' ? t('Checking the draft against the 2J protocol…')
         : job.phase === 'repairing' ? t('Adjusting a few details…')
         : t('The AI is drafting routines for this member — this can take a minute or two.')}</div>
+      <Elapsed since={job.startedAt} />
+      <div className="dim small" style={{ margin: '6px 0 14px' }}>{t('You can leave this screen: the draft will be waiting for you here.')}</div>
+      <Button onClick={discard}>{t('Cancel')}</Button>
     </div>
   </div>
 

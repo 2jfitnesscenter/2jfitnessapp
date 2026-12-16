@@ -1,15 +1,15 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
 import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
 import { effortOf } from '../lib/history.js'
-import { uxOn, allowedByAdmin } from '../lib/features.js'
+import { uxOn } from '../lib/features.js'
 import { runningView, finish } from '../lib/premium.js'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet, platesSheet } from '../sheets.jsx'
 import { LEVELS, canCalibrateVolume, manualVolumeOn } from '../lib/rp-volume.js'
 import { workoutPrefs } from '../lib/workout-prefs.js'
 import { REST_TONE_NAMES, playRestTone } from '../lib/rest-tones.js'
@@ -17,7 +17,7 @@ import { REST_TONE_NAMES, playRestTone } from '../lib/rest-tones.js'
 // English source strings; shown through t() (Spanish in locales/es.js)
 const REST_TONE_LABEL = { classic: 'Classic', chime: 'Chime', bell: 'Bell', beepbeep: 'Beep-beep', whistle: 'Whistle', soft: 'Soft' }
 import { useUI } from '../store/useUI.js'
-import { DUMBBELL_WEIGHTS_2J, MACHINE_WEIGHTS_CONFIG, BARBELL_PLATES_2J, ownedDumbbellList } from '../lib/equipment.js'
+import { DUMBBELL_WEIGHTS_2J, ownedDumbbellList } from '../lib/equipment.js'
 import { openWorkoutGuide } from '../components/WorkoutGuide.jsx'
 import { effortHelpSheet, trainingZonesHelpSheet, overloadHelpSheet, rpVolumeHelpSheet } from './Settings.jsx'
 import Icon from '../components/Icon.jsx'
@@ -37,7 +37,9 @@ export default function TrainingSettings() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const prefs = workoutPrefs(S)
-  const [more, setMore] = useState(false)
+  const [more, setMore] = useState(useLocation().hash === '#more')
+  // Its own screens come back here with the options still open.
+  const fromMore = to => { nav('/settings/training#more', { replace: true }); nav(to) }
   const wakeOK = wakeLockSupported()
   const use2J = S.use2JRoomEquipment !== false
   // "My dumbbells": the switch follows whether a list exists; an emptied list reads as off (lib/equipment.js).
@@ -59,15 +61,13 @@ export default function TrainingSettings() {
   return <div className="narrow">
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Training')}</h1></div>
+      <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('During a workout')}</h1></div>
     </div>
 
     {/* Premium program: the running one can always be seen and finished here, whatever the gym's catalogue switch says. */}
-    {(running || allowedByAdmin('premium')) && <Section title={t('Premium program')} footer={running ? t('Finishing it keeps your workouts and records; the program moves to your history.') : null}>
-      {running ? <>
+    {running && <Section title={t('Premium program')} footer={t('Finishing it keeps your workouts and records; the program moves to your history.')}>
         <Row icon="trophy" iconTint="var(--yellow)" title={running.inst.name} subtitle={t('Cycle {0} · Week {1}/{2}', running.pos.cycle, running.pos.week, running.pos.weeks) + (running.inst.status === 'paused' ? ' · ' + t('Paused') : '')} accessory="chevron" onClick={() => nav('/premium/active')} />
         <Row icon="check" title={t('Finish program')} danger onClick={() => confirmSheet({ title: t('Finish this program?'), message: t('Your workouts, records and history stay. The program moves to your history.'), confirmText: t('Finish program'), danger: true, onConfirm: () => update(s => { s.premium = finish(s) }) })} />
-      </> : <Row icon="trophy" iconTint="var(--yellow)" title={t('Premium training')} subtitle={t('Proven methods, adapted to you.')} accessory="chevron" onClick={() => nav('/premium')} />}
     </Section>}
 
     <Section title={t('View')} footer={t('Two ways to see the same workout — switch any time, even mid-session.')}>
@@ -75,34 +75,12 @@ export default function TrainingSettings() {
         <Segmented value={prefs.view} onChange={v => set('workoutView', v)}
           options={[{ value: 'simple', label: t('Simple') }, { value: 'detailed', label: t('Detailed') }]} />
       </div>
-      <Row icon="target" iconTint="var(--purple)" title={t('Focus view')}
-        subtitle={t('In the detailed view, one exercise at a time with nothing else on screen. Move with the arrows.')}>
-        <Switch checked={prefs.focus} onChange={v => set('focusView', v)} />
-      </Row>
-    </Section>
-
-    <Section title={t('Visual')}>
-      <Row icon="figureStrength" iconTint="var(--blue)" title={t('Show exercise images')}>
-        <Switch checked={prefs.images} onChange={v => set('showExerciseImages', v)} />
-      </Row>
-      <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Show tips')}
-        subtitle={t('The exercise’s general how-to. Your trainer’s notes always show.')}>
-        <Switch checked={prefs.tips} onChange={v => set('showExerciseTips', v)} />
-      </Row>
     </Section>
 
     <Section title={t('Sets')}>
       <Row icon="checkCircle" iconTint="var(--acc)" title={t('Complete sets automatically')}
         subtitle={t('When the last value is entered, the set is ticked off for you. Never with data missing.')}>
         <Switch checked={prefs.autoComplete} onChange={v => set('autoCompleteSets', v)} />
-      </Row>
-      <Row icon="chevronUp" iconTint="var(--acc)" title={t('Collapse completed exercises')}
-        subtitle={t('In the detailed list, an exercise whose working sets are all done folds into one line. Tap it to open it again.')}>
-        <Switch checked={prefs.collapseDone} onChange={v => set('collapseDoneExercises', v)} />
-      </Row>
-      <Row icon="chartLine" iconTint="var(--acc)" title={t('Compare with last time')}
-        subtitle={t('On the finish screen, each exercise shows whether it went up, stayed the same or went down against your last session of it.')}>
-        <Switch checked={prefs.compareLastTime} onChange={v => set('compareLastTime', v)} />
       </Row>
       <Row icon="flame" iconTint="var(--orange)" title={t('Warmup sets')}
         subtitle={t('Suggest warmup sets before your working sets.')}>
@@ -116,29 +94,72 @@ export default function TrainingSettings() {
           value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
       </Row>
       </>}
-      <Row icon="barbell" iconTint="var(--blue)" title={t('Plates shortcut')}
-        subtitle={t('Shows “Plates” on barbell sets, with what goes on each side.')}>
-        <Switch checked={S.enablePlateCalculator !== false} onChange={v => set('enablePlateCalculator', v)} />
-      </Row>
     </Section>
 
-    <Section title={t('Rest')} footer={t('Rest alert behavior: Android schedules a private local notification when permission is allowed. If notifications are denied, the timer still works; allow 2J notifications in Android settings and turn this alert off and on again. In a browser, background alerts require an internet connection.')}>
+    <Section title={t('Rest')} footer={t('Without notification permission the timer still works; only the alert with the app closed is missing.')}>
       <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
         value={S.restSec} onChange={v => set('restSec', v)}
         options={[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))} />
       <Row icon="bell" iconTint="var(--pink)" title={t('Alert when rest ends')}>
         <Switch checked={prefs.restAlert} onChange={v => useUI.getState().setRestAlertPreference(v)} />
       </Row>
-      {!MOBILE && !isAndroidNative() && <WebRestAlertSetup />}
+      {prefs.restAlert && !MOBILE && !isAndroidNative() && <WebRestAlertSetup />}
       <Row icon="bell" iconTint="var(--pink)" title={t('Sound')} subtitle={t('Also the short beep when you complete a set.')}>
         <Switch checked={prefs.sound} onChange={v => set('sound', v)} />
       </Row>
-      <SelectRow icon="bell" iconTint="var(--pink)" title={t('Rest-end sound')}
-        value={prefs.restTone} onChange={v => { set('restTone', v); playRestTone(true, v) }}
-        options={REST_TONE_NAMES.map(n => ({ value: n, label: t(REST_TONE_LABEL[n]) }))} />
       <Row icon="bolt" iconTint="var(--pink)" title={t('Vibration')}>
         <Switch checked={prefs.vibrate} onChange={v => set('restVibrate', v)} />
       </Row>
+    </Section>
+
+    <Section title={t('Progression')}>
+{uxOn(S, 'suggestions') && <>
+      <Row icon="arrowUp" iconTint="var(--green)" title={t('Progression assistant')}
+        subtitle={t('Before each exercise, suggests keeping, adding reps or weight from your real sessions — and says why. You decide.')}>
+        <button className="helpbtn" aria-label={t('What is the overload coach?')} onClick={overloadHelpSheet}><Icon name="info" /></button>
+        <Switch checked={prefs.progression} onChange={v => set('enableProgressiveOverloadCoach', v)} />
+      </Row>
+      </>}
+    </Section>
+
+    <button className="more-toggle" aria-expanded={more} onClick={() => setMore(m => !m)}>
+      {t('More options')}<Icon name={more ? 'chevronUp' : 'chevronDown'} />
+    </button>
+    {more && <>
+      <Section title={t('On screen')}>
+      <Row icon="target" iconTint="var(--purple)" title={t('Focus view')}
+        subtitle={t('In the detailed view, one exercise at a time with nothing else on screen. Move with the arrows.')}>
+        <Switch checked={prefs.focus} onChange={v => set('focusView', v)} />
+      </Row>
+      <Row icon="figureStrength" iconTint="var(--blue)" title={t('Show exercise images')}>
+        <Switch checked={prefs.images} onChange={v => set('showExerciseImages', v)} />
+      </Row>
+      <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Show tips')}
+        subtitle={t('The exercise’s general how-to. Your trainer’s notes always show.')}>
+        <Switch checked={prefs.tips} onChange={v => set('showExerciseTips', v)} />
+      </Row>
+        <Row icon="history" iconTint="var(--blue)" title={t('Show previous results')}
+          subtitle={t('Shows your last mark or reference set in gray while training.')}>
+          <Switch checked={S.showPreviousResults !== false} onChange={v => set('showPreviousResults', v)} />
+        </Row>
+      <Row icon="chevronUp" iconTint="var(--acc)" title={t('Collapse completed exercises')}
+        subtitle={t('In the detailed list, an exercise whose working sets are all done folds into one line. Tap it to open it again.')}>
+        <Switch checked={prefs.collapseDone} onChange={v => set('collapseDoneExercises', v)} />
+      </Row>
+      <Row icon="chartLine" iconTint="var(--acc)" title={t('Compare with last time')}
+        subtitle={t('On the finish screen, each exercise shows whether it went up, stayed the same or went down against your last session of it.')}>
+        <Switch checked={prefs.compareLastTime} onChange={v => set('compareLastTime', v)} />
+      </Row>
+      <Row icon="barbell" iconTint="var(--blue)" title={t('Plates shortcut')}
+        subtitle={t('Shows “Plates” on barbell sets, with what goes on each side.')}>
+        <Switch checked={S.enablePlateCalculator !== false} onChange={v => set('enablePlateCalculator', v)} />
+      </Row>
+    </Section>
+
+      <Section title={t('Rest alert')}>
+      <SelectRow icon="bell" iconTint="var(--pink)" title={t('Rest-end sound')}
+        value={prefs.restTone} onChange={v => { set('restTone', v); playRestTone(true, v) }}
+        options={REST_TONE_NAMES.map(n => ({ value: n, label: t(REST_TONE_LABEL[n]) }))} />
       <Row icon="bell" iconTint="var(--pink)" title={t('Spoken cue at rest end')}
         subtitle={t('Reads “Rest over — next set!” aloud when the rest ends. Off until you turn it on.')}>
         <Switch checked={prefs.speak} disabled={!prefs.restAlert} onChange={v => set('restSpeak', v)} />
@@ -158,14 +179,7 @@ export default function TrainingSettings() {
       </Row>
     </Section>
 
-    <Section title={t('Progression')}>
-{uxOn(S, 'suggestions') && <>
-      <Row icon="arrowUp" iconTint="var(--green)" title={t('Progression assistant')}
-        subtitle={t('Before each exercise, suggests keeping, adding reps or weight from your real sessions — and says why. You decide.')}>
-        <button className="helpbtn" aria-label={t('What is the overload coach?')} onClick={overloadHelpSheet}><Icon name="info" /></button>
-        <Switch checked={prefs.progression} onChange={v => set('enableProgressiveOverloadCoach', v)} />
-      </Row>
-      </>}
+      {uxOn(S, 'volume') && <Section title={t('Volume and zones')}>
 {uxOn(S, 'volume') && <>
       <Row icon="target" iconTint="var(--purple)" title={t('Training zones')}
         subtitle={t('Calculate and show relative effort, RPE and %1RM while training.')}>
@@ -189,24 +203,19 @@ export default function TrainingSettings() {
       </Row>}
       {S.enableRpVolumeZones && uxOn(S, 'volume') && canCalibrateVolume(S, user) && <Row icon="wrench" iconTint="var(--orange)" title={t('Calibrate per muscle')}
         subtitle={t('Fine-tune MV, MEV, MAV and MRV thresholds for each of the 12 muscle groups')}
-        accessory="chevron" onClick={() => nav('/settings/rp-volume')} />}
-    </Section>
+        accessory="chevron" onClick={() => fromMore('/settings/rp-volume')} />}
+    </Section>}
 
-    <Section title={t('Guide')}>
+      <Section title={t('Tools')}>
+      <Row icon="figureStrength" iconTint="var(--purple)" title={t('Statistics')}
+        subtitle={t('How secondary muscles count toward volume and the muscle map')}
+        accessory="chevron" onClick={() => fromMore('/settings/stats')} />
+      <Row icon="barbell" iconTint="var(--blue)" title={t('Plate calculator')}
+        subtitle={t('Work out what to load on any bar, outside of a set')}
+        accessory="chevron" onClick={() => platesSheet(S.unit === 'lb' ? 45 : 20, S.unit)} />
       <Row icon="play" iconTint="var(--acc)" title={t('See the training guide again')}
         accessory="chevron" onClick={() => openWorkoutGuide({ replay: true })} />
     </Section>
-
-    <button className="more-toggle" aria-expanded={more} onClick={() => setMore(m => !m)}>
-      {t('More options')}<Icon name={more ? 'chevronUp' : 'chevronDown'} />
-    </button>
-    {more && <>
-      <Section title={t('Previous results')}>
-        <Row icon="history" iconTint="var(--blue)" title={t('Show previous results')}
-          subtitle={t('Shows your last mark or reference set in gray while training.')}>
-          <Switch checked={S.showPreviousResults !== false} onChange={v => set('showPreviousResults', v)} />
-        </Row>
-      </Section>
 
       <Section title={t('Room equipment')}>
         <Row icon="dumbbell" iconTint="var(--acc)" title={t('2J Fitness Center room mode')}
@@ -232,24 +241,16 @@ export default function TrainingSettings() {
         </div>}
       </Section>
 
-      <Section title={t('Weight step button')}
-        footer={use2J ? null : t('Applies to every exercise that uses that equipment.')}>
-        {use2J ? <>
-          <Row icon="dumbbell" iconTint="var(--blue)" title={t('Dumbbells')}
-            value={t('{0} to {1} kg', DUMBBELL_WEIGHTS_2J[0], DUMBBELL_WEIGHTS_2J[DUMBBELL_WEIGHTS_2J.length - 1])} />
-          <Row icon="scale" iconTint="var(--teal)" title={t('Machines')}
-            value={t('steps of {0} kg', MACHINE_WEIGHTS_CONFIG.step)} />
-          <Row icon="barbell" iconTint="var(--orange)" title={t('Barbell')}
-            value={t('plates {0} to {1} kg', BARBELL_PLATES_2J[0], BARBELL_PLATES_2J[BARBELL_PLATES_2J.length - 1])} />
-        </> : <div style={{ padding: '2px 2px 12px' }}>
+      {!use2J && <Section title={t('Weight step button')} footer={t('Applies to every exercise that uses that equipment.')}>
+        <div style={{ padding: '2px 2px 12px' }}>
           <IncrementSlider icon="barbell" tint="var(--orange)" label={t('Barbell')} unit={S.unit}
             value={inc.barbell} min={1} max={20} step={0.5} onChange={v => setInc('barbell', v)} />
           <IncrementSlider icon="dumbbell" tint="var(--blue)" label={t('Dumbbell')} unit={S.unit}
             value={inc.dumbbell} min={0.5} max={10} step={0.5} onChange={v => setInc('dumbbell', v)} />
           <IncrementSlider icon="scale" tint="var(--teal)" label={t('Machine / cable')} unit={S.unit}
             value={inc.machineOther} min={1} max={20} step={1} onChange={v => setInc('machineOther', v)} />
-        </div>}
-      </Section>
+        </div>
+      </Section>}
 
       {(wakeOK || !MOBILE) && <Section title={t('Other')}>
         <Row icon="sun" iconTint="var(--yellow)" title={t('Keep screen awake')}
