@@ -29,4 +29,9 @@ describe('screens in their own file', () => {
       for (const css of own) expect(text.includes(`/${css}'`) && /^import '[^']+\.css'/m.test(text) && new RegExp(`^import '[^']*/${css}'`, 'm').test(text), `${f} ${css}`).toBe(false)
     }
   })
+  it('the admin studio screens are declared by the app itself, not behind another screen', () => {
+    const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+    for (const s of ['StudioAdmin', 'ProgramEditor', 'LibraryQuality']) expect(app).toContain(`screen(() => import('./views/trainer/studio/${s}.jsx'))`)
+    expect(app).toContain('path="/trainer/guided" element={user?.admin ? <StudioAdmin /> : <GuidedAdmin />}')
+  })
 })

@@ -67,6 +67,7 @@ const Profile = screen(() => import('./views/Profile.jsx'))
 const Social = screen(() => import('./views/Social.jsx'))
 const ProgramEditor = screen(() => import('./views/trainer/studio/ProgramEditor.jsx'))
 const LibraryQuality = screen(() => import('./views/trainer/studio/LibraryQuality.jsx'))
+const StudioAdmin = screen(() => import('./views/trainer/studio/StudioAdmin.jsx'))
 const PremiumCatalog = screen(() => import('./views/Premium.jsx'), 'PremiumCatalog')
 const PremiumDetail = screen(() => import('./views/Premium.jsx'), 'PremiumDetail')
 const PremiumActive = screen(() => import('./views/Premium.jsx'), 'PremiumActive')
@@ -268,7 +269,7 @@ function Shell() {
                 <Route path="/trainer/seguimiento/:id" element={<ToMember />} />
                 <Route path="/trainer/blocks" element={<BlockLibrary />} />
                 <Route path="/trainer/blocks/edit/:blockId" element={<BlockEditor />} />
-                <Route path="/trainer/guided" element={<GuidedAdmin />} />
+                <Route path="/trainer/guided" element={user?.admin ? <StudioAdmin /> : <GuidedAdmin />} />
                 <Route path="/trainer/guided/edit/:id" element={<GuidedEditor />} />
                 <Route path="/trainer/guided/program/:id" element={user?.admin ? <ProgramEditor /> : <Navigate to="/trainer/guided" replace />} />
                 <Route path="/trainer/library-quality" element={user?.admin ? <LibraryQuality /> : <Navigate to="/trainer" replace />} />
