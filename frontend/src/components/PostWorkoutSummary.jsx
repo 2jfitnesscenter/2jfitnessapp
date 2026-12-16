@@ -5,8 +5,9 @@ import { t, nameFor } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
 import { lastTimeComparison } from '../lib/last-time-compare.js'
 import { workoutPrefs } from '../lib/workout-prefs.js'
-import { fmtDur, fmtVol, fmtDate, fmtNum, weekKey, exCount } from '../lib/format.js'
-import { setsDone, activeWeek, streakWeeks } from '../lib/history.js'
+import { fmtDur, fmtVol, fmtDate, fmtNum, exCount } from '../lib/format.js'
+import { setsDone, streakWeeks, weekProgress } from '../lib/history.js'
+import { weekProgressText } from '../lib/home-alive.js'
 import { loadOfWorkouts, muscleOptsOf } from '../lib/muscles.js'
 import { workoutEnergyView } from '../lib/health-v2.js'
 import { fitnessOf, SOURCE_NAME } from '../lib/fitness.js'
@@ -51,10 +52,7 @@ export default function PostWorkoutSummary({ w, S, events = [], onOpenEvent, onS
   const energy = useMemo(() => safe(() => workoutEnergyView(w, S)), [w, S])
   const hr = useMemo(() => safe(() => fitnessOf(w)), [w])
   const load = useMemo(() => safe(() => loadOfWorkouts([w], null, muscleOptsOf(S)), {}), [w, S.body])
-  const week = useMemo(() => safe(() => ({
-    done: (S.workouts || []).filter(x => weekKey(x.d) === weekKey(w.d)).length,
-    planned: Object.values(activeWeek(S)).filter(Boolean).length,
-  }), { done: 0, planned: 0 }), [S.workouts, S.programs, S.week, S.activeProgramId, w.d])
+  const week = useMemo(() => safe(() => weekProgress(S, w.d), { done: 0, sessions: 0, planned: 0 }), [S.workouts, S.programs, S.routines, S.week, S.dayPlan, S.activeProgramId, w.d])
   const prCard = topPr && safe(() => {
     const d = describeEvent(topPr, S.unit)
     return { title: d.title, value: d.result, subtitle: d.detail, delta: '+' + fmtNum(Math.round((topPr.data.now.w - topPr.data.prev.w) * 10) / 10) + ' ' + S.unit }
@@ -108,7 +106,7 @@ export default function PostWorkoutSummary({ w, S, events = [], onOpenEvent, onS
 
     {(week.planned > 0 || week.done > 0) && <div className="card v2-fin-week">
       <div className="row between"><span className="v2-eyebrow">{t('Your week')}</span>
-        <span className="small muted">{week.planned ? t('{0} of {1} workouts', week.done, week.planned) : t(week.done === 1 ? '{0} workout' : '{0} workouts', week.done)}</span></div>
+        <span className="small muted">{weekProgressText(week)}</span></div>
       {week.planned > 0 && <ProgressBar value={week.done / week.planned} label={t('Your week')} />}
     </div>}
 

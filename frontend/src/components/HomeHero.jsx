@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { t, dateLocale, setsLabel } from '../lib/i18n.js'
 import { exCount, fmtVol } from '../lib/format.js'
 import { setsDone, setsDoneActive } from '../lib/history.js'
-import { nextPlannedSession, justFinished, recentRecord } from '../lib/home-alive.js'
+import { nextPlannedSession, justFinished, recentRecord, weekProgressText } from '../lib/home-alive.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { homeIndicators } from '../lib/indicators.js'
 import Icon from './Icon.jsx'
@@ -79,7 +79,7 @@ export default function HomeHero({ S, user, routine, doneToday, rescheduled, wee
     {(week.planned > 0 || week.done > 0) && <button type="button" className="v2-hero-week v2-tap" onClick={onWeek} aria-label={t('Your week')}>
       <div className="row between">
         <span className="v2-eyebrow">{t('Your week')}</span>
-        <span className="v2-hero-weekv">{week.planned ? t('{0} of {1} workouts', week.done, week.planned) : t(week.done === 1 ? '{0} workout' : '{0} workouts', week.done)}</span>
+        <span className="v2-hero-weekv">{weekProgressText(week)}</span>
       </div>
       {week.planned > 0 && <ProgressBar value={frac} label={t('Your week')} />}
       {/* constancy, never a scolding: a streak that ended simply starts again */}

@@ -272,3 +272,14 @@ describe('Reduced motion', () => {
     expect(mod.motion.reducedMotion()).toBe(true)
   })
 })
+
+describe('Home week: keyboard and figures', () => {
+  it('every day is a button that says its date and state', async () => {
+    await seed({ ...HISTORY() })
+    const html = await render(views.Home)
+    expect(html.match(/<button[^>]*class="wday/g)).toHaveLength(7)
+    expect(html).not.toMatch(/<div[^>]*class="wday/)
+    expect(html.match(/<button[^>]*class="wday[^>]*aria-current="date"/g)).toHaveLength(1)
+    expect(html.match(/<button[^>]*class="wday[^>]*aria-label="[^"]*\d[^"]*, (Rest day|Planned[^"]*|Trained)"/g)).toHaveLength(7)
+  })
+})

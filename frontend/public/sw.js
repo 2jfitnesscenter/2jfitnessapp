@@ -10,9 +10,11 @@ const REST_ALERTS = '2jfitness-rest-alert-dedupe-v1'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(['./', './index.html'])))
 })
+// Caches of this app's earlier versions. Any other name belongs to another app served from the same address and is never touched.
+const OWN = /^(2jfitness-(shell|assets|media)-|opengym-rt-v1$)/
 self.addEventListener('activate', event => {
   const current = new Set([SHELL, ASSETS, MEDIA, REST_ALERTS])
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => !current.has(key)).map(key => caches.delete(key))))
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => OWN.test(key) && !current.has(key)).map(key => caches.delete(key))))
     .then(() => self.clients.claim()))
 })
 const restAlertInFlight = new Map()
@@ -90,8 +92,10 @@ const cacheFirst = (request, cacheName) => caches.open(cacheName).then(async cac
   if (response.ok) { await cache.put(request, response.clone()); trim(cache, cacheName).catch(() => {}) }
   return response
 })
+// Only the app's own page is kept as the offline start: storing whichever page was opened last (the privacy policy) replaced the app without a connection.
+const START = new Set([new URL('./', self.registration.scope).pathname, new URL('./index.html', self.registration.scope).pathname])
 const navigation = request => fetch(request).then(async response => {
-  if (response.ok) await (await caches.open(SHELL)).put('./index.html', response.clone())
+  if (response.ok && START.has(new URL(request.url).pathname)) await (await caches.open(SHELL)).put('./index.html', response.clone())
   return response
 }).catch(async () => (await caches.open(SHELL)).match('./index.html'))
 

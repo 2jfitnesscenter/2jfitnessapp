@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine, effectiveRoutineId, activeWeek, streakWeeks } from '../lib/history.js'
-import { todayISO, isoOf, weekKey, DAYS, fmtDate } from '../lib/format.js'
+import { effectiveRoutine, effectiveRoutineId, streakWeeks, weekProgress } from '../lib/history.js'
+import { todayISO, isoOf, DAYS, fmtDate } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan, workoutDetailSheet, weekReorderSheet } from '../sheets.jsx'
 import './experience.css'
@@ -109,14 +109,14 @@ export default function Home() {
     const iso = isoOf(d)
     const eff = effectiveRoutineId(S, iso), ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
     const dot = done ? ' done' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
-    strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} onClick={() => dayOverrideSheet(iso)}>
-      <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
+    const state = done ? t('Trained') : eff ? t('Planned') + ': ' + (S.routines.find(r => r.id === eff)?.name || '') : t('Rest day')
+    strip.push(<button key={i} type="button" className={'wday' + (iso === todayISO() ? ' today' : '')} aria-current={iso === todayISO() ? 'date' : undefined}
+      aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + state} onClick={() => dayOverrideSheet(iso)}>
+      <span className="lbl">{t(DAYS[d.getDay()])}</span><span className="num">{d.getDate()}</span><span className={'dot' + dot} /></button>)
   }
   const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6)
   const wkLabel = weekOffset === 0 ? t('This week') : `${monday.getDate()} ${monday.toLocaleDateString(dateLocale(), { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleDateString(dateLocale(), { month: 'short' })}`
 
-  const wThisWeek = S.workouts.filter(w => weekKey(w.d) === weekKey(todayISO())).length
-  const plannedPerWeek = Object.values(activeWeek(S)).filter(Boolean).length
   const streak = streakWeeks(S)
 
   // today's session shown right under the week strip
@@ -182,7 +182,7 @@ export default function Home() {
     <GymProfile compact />
     <div className="pz-row"><button type="button" className={'pz-btn' + (editing ? ' on' : '')} onClick={() => (editing ? setEditing(false) : startEditing())} aria-pressed={editing}><Icon name="pencil" />{t('Personalise')}</button></div>
     <HomeHero S={S} user={user} routine={routine} doneToday={doneToday} rescheduled={todayOvr}
-      week={{ done: wThisWeek, planned: plannedPerWeek, streak }} onToday={onToday} onWeek={() => calendarSheet()} now={today} />
+      week={{ ...weekProgress(S, todayISO()), streak }} onToday={onToday} onWeek={() => calendarSheet()} now={today} />
 
     {!editing && start && <FirstDays f={start} actions={startActions} onShare={() => openMonthSummary()} onHide={() => update(s => { s.firstDays = { hidden: true } })} />}
     {editing
