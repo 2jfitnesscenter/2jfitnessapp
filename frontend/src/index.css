@@ -1317,6 +1317,11 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
+.update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.update-banner>div:first-child{flex:1 1 200px;min-width:0}
+.update-banner h2{margin:0 0 3px;color:var(--label);font-size:calc(14px * var(--text-scale,1));font-weight:600}
+.update-banner p{margin:0;color:var(--label-2);font-size:calc(12px * var(--text-scale,1));line-height:1.45}
+.update-actions{display:flex;gap:8px;margin-left:auto}
 #pwa-install-prompt{
   display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:10px 12px;
   border:var(--hair) solid color-mix(in srgb,var(--acc) 56%,var(--sep));

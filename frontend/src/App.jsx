@@ -12,6 +12,7 @@ import { useWakeLock } from './lib/wakelock.js'
 import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import UpdateBanner from './components/UpdateBanner.jsx'
 import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
 import SyncIndicator from './components/SyncIndicator.jsx'
@@ -403,5 +404,5 @@ function Feat({ k, children }) {
 export default function App() {
   const boot = useStore(s => s.boot)
   useEffect(() => { boot() }, [boot])
-  return <HashRouter><PwaInstallPromptHost /><Shell /></HashRouter>
+  return <HashRouter><UpdateBanner /><PwaInstallPromptHost /><Shell /></HashRouter>
 }

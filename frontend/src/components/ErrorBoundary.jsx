@@ -1,6 +1,8 @@
 import { Component } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
+import { isChunkError } from '../lib/app-update.js'
+import { recoverFromMissingScreen } from '../lib/app-update-runtime.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
@@ -15,7 +17,11 @@ import { Button } from './ui.jsx'
 export default class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { failed: false } }
   static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch(err) { console.error('2J Fitness Center render error:', err) }
+  componentDidCatch(err) {
+    console.error('2J Fitness Center render error:', err)
+    // A screen whose file is gone belongs to a release that was replaced: fetch the new one.
+    if (isChunkError(err)) recoverFromMissingScreen()
+  }
 
   render() {
     if (!this.state.failed) return this.props.children
