@@ -114,9 +114,10 @@ export function createAssistedLink({ config, db, saveDb, json, readBody, require
       return json(res, 429, { error: 'daily_limit' });
     }
     if (!stepUp.consume(req, issuer)) return json(res, 403, { error: 'confirma con tu passkey para continuar', code: 'step_up_required' });
+    const issuedAt = now();   // read once: a millisecond between two readings makes the receipt longer than 24 h, which the store refuses
     const receipt = {
       receiptVersion: 2, kind: 'admin_assisted', receiptId: crypto.randomUUID(), personId: data.personId, trainingUserId: data.trainingUserId,
-      issuedBy: issuer.id, reasonCode: data.reasonCode, issuedAt: new Date(now()).toISOString(), expiresAt: new Date(now() + RECEIPT_TTL_MS).toISOString(), consumedAt: null,
+      issuedBy: issuer.id, reasonCode: data.reasonCode, issuedAt: new Date(issuedAt).toISOString(), expiresAt: new Date(issuedAt + RECEIPT_TTL_MS).toISOString(), consumedAt: null,
       ...(request ? { requestId: request.requestId } : {}),
     };
     try { record({ type: 'assist_approved', actorId: issuer.id, personId: receipt.personId, trainingUserId: receipt.trainingUserId, receiptId: receipt.receiptId, requestId: request?.requestId, reasonCode: receipt.reasonCode }); }

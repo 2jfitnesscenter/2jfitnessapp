@@ -176,6 +176,17 @@ export function compactStorage(storage, { from = FROM } = {}) {
 }
 
 // The same client, handing the journal over as it is instead of as one text with every copy written out.
+// It also tells "the centre suspended this account" (2J Hub) apart from having no connection. Both live here because sync-client.js itself must stay as it is
+// in production: releases refuse any change to the Sync V2 client.
 export class CompactSyncClient extends SyncClient {
+  constructor({ api, onChange, ...rest }) {
+    let suspended = false
+    super({ ...rest,
+      api: async (...call) => {
+        try { const answer = await api(...call); suspended = false; return answer }
+        catch (e) { suspended = e.status === 403 && e.data?.reasonCode === 'ADMIN_SUSPENDED'; throw e }
+      },
+      onChange: (state, status, conflict) => onChange(state, status === 'offline' && suspended ? 'suspended' : status, conflict) })
+  }
   persist() { this.storage.saveJournal(this.key, this.record) }
 }
