@@ -6160,7 +6160,7 @@ export default {
   'You have completed this cycle. Tell your trainer so they can look at your routine.': 'Has completado este ciclo. Avisa a tu entrenador para que revise tu rutina.',
   'You have completed this cycle.': 'Has completado este ciclo.',
   'You can ask for it when you complete this cycle, from {0}.': 'Podrás pedirla cuando completes este ciclo, a partir del {0}.',
-  'You are ready for more weight.': 'Estás listo para más peso.',
+  'You are ready for more weight.': 'Ya puedes con más peso.',
   'New in your routine.': 'Nuevo en tu rutina.',
   'Different sets or repetitions, to keep progressing.': 'Otras series o repeticiones, para seguir progresando.',
   'It stays the same: it is working.': 'Se queda igual: está funcionando.',

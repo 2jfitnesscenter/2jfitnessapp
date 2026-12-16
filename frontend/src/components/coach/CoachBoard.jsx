@@ -37,6 +37,7 @@ export function MemberCard({ r, open, review }) {
       </div>
       <Pill tone={lv.tone === 'acc' ? 'acc' : undefined} className={'cf-lv ' + r.level}><i className="dot" aria-hidden="true" />{t(lv.word)}</Pill>
     </div>
+    {r.requested && <Pill icon="bell" tone="acc" className="nocap cf-asks">{t('Asks for a review')}</Pill>}
     {top ? <p className="cf-why">{signalText(top)}{r.signalCount > 1 && <small> · {t('+{0} more', r.signalCount - 1)}</small>}</p>
       : <p className="cf-why calm">{t(r.lastWorkout ? 'Nothing to review right now.' : 'No workouts yet.')}</p>}
     <div className="cf-metrics">
@@ -45,7 +46,6 @@ export function MemberCard({ r, open, review }) {
       <Metric label={t('Next review')} value={r.nextReview ? fmtDate(r.nextReview) : '—'} sub={r.reviewIn == null ? null : r.reviewIn < 0 ? t('Overdue') : r.reviewIn <= 7 ? inText(r.reviewIn) : null} />
     </div>
     <div className="cf-acts">
-      {r.requested && <Pill icon="bell" tone="acc" className="nocap">{t('Asks for a review')}</Pill>}
       {r.flagged && <Pill icon="flag" className="nocap">{t('Marked')}</Pill>}
       {review && <Button size="sm" variant="tinted" icon="checkCircle" onClick={() => review(r.id)}>{t('Review')}</Button>}
       <Button size="sm" variant="primary" icon="chartLine" onClick={() => open(r.id)}>{t('View follow-up')}</Button>

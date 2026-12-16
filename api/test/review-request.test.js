@@ -55,8 +55,11 @@ test('weeks: whole numbers from 2 to 16; nothing sent keeps the automatic date',
 });
 
 test('staff see who asked first of all, and who can be renewed', () => {
-  const S = state(at(TODAY, -60)), row = (id, extra) => overviewRow({ S, u: { id, name: id, created: '2026-01-01', ...extra }, today: TODAY });
+  const S = state(at(TODAY, -60)), away = structuredClone(S), row = (id, extra, s = S) => overviewRow({ S: s, u: { id, name: id, created: '2026-01-01', ...extra }, today: TODAY });
+  S.workouts.push(work(at(TODAY, -2)));
   const asked = row('zoe', { reviewRequest: { d: TODAY } }), other = row('ana');
+  assert.equal(row('eva', {}, away).renew, false, 'has not trained for weeks: there is nothing to renew from');
+  assert.equal(row('eva', { reviewRequest: { d: TODAY } }, away).renew, true, 'unless they ask for it');
   assert.equal(asked.requested, TODAY); assert.equal(other.requested, null); assert.equal(other.renew, true);
   assert.equal(bucketRows([other, asked]).attention[0].id, 'zoe');
 });

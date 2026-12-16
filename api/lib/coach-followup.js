@@ -342,8 +342,9 @@ export function overviewRow({ S, u, today }) {
     signalCount: signals.filter(s => s.severity !== 'info').length,
     adherence: { pct28: adh.d28.pct, done28: adh.d28.full + adh.d28.partial, planned28: adh.d28.planned, pct7: adh.d7.pct, done7: adh.d7.full + adh.d7.partial, planned7: adh.d7.planned, trend: adh.trend },
     lastWorkout: adh.lastWorkout, daysSince: adh.daysSince, nextReview: next, reviewIn,
-    // The member asked for it / a stage that has ended and whose routines can be renewed from the panel (a prescribed program sets its own).
-    requested: request.state === 'sent' ? request.at : null, renew: !premiumOf(S) && !oppositionOf(S) && cycles.some(c => c.status === 'due' || c.status === 'overdue'),
+    // The member asked for it / a stage that has ended and can be renewed from the panel: a prescribed program sets its own, and whoever stopped coming needs a call first.
+    requested: request.state === 'sent' ? request.at : null, renew: !premiumOf(S) && !oppositionOf(S) && cycles.some(c => c.status === 'due' || c.status === 'overdue')
+      && (request.state === 'sent' || (adh.daysSince != null && adh.daysSince < T.ABSENCE_PRIORITY)),
     flagged: !!u?.followUp?.flag, followUpActive: !!u?.followUp,
     premium: (() => { const p = premiumOf(S); return p ? { name: p.name, version: p.version, cycle: p.cycle, week: p.week, weeks: p.weeks, status: p.status, label: p.label } : null; })(),
     opposition: (() => { const o = oppositionOf(S); return o ? { name: o.name, version: o.oppositionVersion, phase: o.phase, weeksLeft: o.weeksLeft, monthsPlan: o.monthsPlan, level: o.levelGlobal, adherence: o.adherence, weak: o.weakPoints.length, review: o.alerts.includes('review') } : null; })(),

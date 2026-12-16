@@ -1086,6 +1086,17 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - Claude se ha probado con respuestas simuladas; falta una petición real con la cuenta del centro.
 - **Release:** base `76c96a8`; el manifiesto debe incluir los archivos nuevos y el prompt. `sync-client.js` y `api/lib/sync.js` sin cambios.
 
+### Ciclo de revisión, pantalla única del personal y menú (2026-12-16, misma rama)
+
+- **Pedir revisión** (`api/lib/review-request.js`, `GET|POST /api/review-request`): el socio puede avisar cuando un ciclo está `due`/`overdue`; al revisarlo el entrenador se cierra solo (se deduce de los
+  ciclos). Solo guarda `reviewRequest: { d }` en la ficha del usuario, no en el estado sincronizado. Sin revisión previa, el primer ciclo cuenta desde el primer entreno. Avisa a los entrenadores
+  asignados o, si no hay, a todos.
+- **Semanas del ciclo**: `weeks` (2 a 16, opcional) en la revisión rápida y en la siguiente rutina; se guarda como la fecha manual que ya existía (`dueOverride` / `nextReviewOverride`). Sin `weeks`, 4 semanas.
+- **Tu nueva rutina** (`/new-routine`, `lib/new-routine.js`): lee `routineVersions[].cycle`, que ahora guarda `starts` y `swaps`. Clave de estado nueva: `newRoutineSeen`.
+- **Renovar una tras otra** (`lib/renew-queue.js`): la cola va en la dirección (`?n=&q=`). Entran ciclos terminados con entrenos en los últimos 28 días o pedidos por el socio; nunca programas prescritos.
+- **Gestión del centro** (`/center`) es la única pantalla de socios: Hoy, Seguimiento, Socios y Entrenadores. `/admin/members`, `/admin/attention` y `/trainer/seguimiento` redirigen.
+- **Menú**: Inicio, Biblioteca, Entrenar, Progreso y Perfil, también en modo simple. Ajustes y Social se abren desde Perfil.
+
 ## 13. Workflow con Claude (ahorro de contexto)
 
 1. Leer este archivo. 2. Inspeccionar solo los archivos relevantes. 3. No reauditar toda la app.

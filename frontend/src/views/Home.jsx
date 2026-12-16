@@ -176,6 +176,7 @@ export default function Home() {
   }
   const shown = visibleHomeBlocks(S)
   const notices = [{ id: 'new-routine', node: <NewRoutineNotice /> }, ...shown.filter(id => HOME_NOTICES.includes(id)).map(id => ({ id, node: blocks[id]() })), { id: 'personalise', node: <PersonalizeInvite nav={nav} /> }]
+  if (request?.state === 'ready' || request?.at === todayISO()) notices.sort((a, b) => (b.id === 'review') - (a.id === 'review'))      // the cycle is complete: their button is the notice on show
   const stackAt = shown.find(id => HOME_NOTICES.includes(id))
   return <div className="narrow">
     <GymProfile compact />

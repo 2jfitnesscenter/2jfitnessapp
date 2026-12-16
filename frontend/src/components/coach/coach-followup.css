@@ -116,3 +116,4 @@
 }
 .cyw { margin: 0 0 12px; } .cyw-l { margin-bottom: 6px; font-size: 13px; color: var(--label-2); }
 .cf-renew { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; margin: 0 0 14px; } .cf-renew > span { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--label-2); } .cf-renew b { font-size: 15px; color: var(--label); } .cf-renew .btn { width: auto; }
+.cf-asks { align-self: flex-start; margin-top: 8px; }

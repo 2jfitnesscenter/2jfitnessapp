@@ -178,9 +178,9 @@ export default function NextRoutine() {
             <NextBody member={d.member} data={data} rows={rows} names={names} onName={(id, v) => setNames(n => ({ ...n, [id]: v }))} onOpen={open}
               onAdd={id => exercisePicker(ex => (ex.custom && !data.customEx.some(x => x.id === ex.id) ? toast(t('That exercise only exists in your account. Choose one from the library.')) : setRows(n => addRow(n, id, ex.id, data))))}
               ai={trainerAiAvailable(config) && <AiBox memberId={memberId} routineId={routineId} rows={rows} data={data} onApply={changes => setRows(r => applyAi(r, changes, data))} />} />
+            <CycleWeeks value={weeks} onChange={setWeeks} />
             <div className="nr-save">
               {policy && <Surface className="nr-warn"><p>{policy}</p><TextField maxLength={300} aria-label={t('Reason')} placeholder={t('Reason for saving it anyway')} value={reason} onChange={e => setReason(e.target.value)} /></Surface>}
-              <CycleWeeks value={weeks} onChange={setWeeks} />
               <p>{t('It replaces the current routine. The old one is kept with its dates and results, and you can recover it.')}</p>
               <Button variant="primary" className="block" disabled={busy} onClick={save}>{t(queue?.rest.length ? 'Save and go to the next' : 'Save the new routine')}</Button>
             </div>
