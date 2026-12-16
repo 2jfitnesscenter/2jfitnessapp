@@ -1,0 +1,411 @@
+{
+  "metadata": {
+    "title": "Offline start, own caches, weekly figure by days, keyboard week (on 043cb41)"
+  },
+  "targetCommit": "3ff54c8ed3f804d076de49514547b8345ba45e20",
+  "expectedCurrentCommit": "043cb41a1ac0d08ebb232b7a125fb1da78e89df0",
+  "rollbackCommit": "043cb41a1ac0d08ebb232b7a125fb1da78e89df0",
+  "expectedCommitCount": 2,
+  "maxCommits": 2,
+  "expectedFrontendTests": 2286,
+  "expectedApiTests": 1140,
+  "expectedApiPassed": 1140,
+  "expectedApiSkipped": 0,
+  "nonDeployablePaths": [
+    "ops/deploy-kit/releases/043cb41.json"
+  ],
+  "deployablePaths": [
+    "AI_HANDOFF.md",
+    "CHANGELOG.md",
+    "frontend/public/sw.js",
+    "frontend/src/components/HomeHero.jsx",
+    "frontend/src/components/PostWorkoutSummary.jsx",
+    "frontend/src/index.css",
+    "frontend/src/lib/changelog.js",
+    "frontend/src/lib/history.js",
+    "frontend/src/lib/home-alive.js",
+    "frontend/src/lib/indicators.js",
+    "frontend/src/lib/mi2j.js",
+    "frontend/src/lib/sw-offline-start.test.js",
+    "frontend/src/lib/week-progress.test.js",
+    "frontend/src/locales/es.js",
+    "frontend/src/views/Home.jsx",
+    "frontend/src/views/v2.test.jsx"
+  ],
+  "deltaPaths": [
+    "AI_HANDOFF.md",
+    "CHANGELOG.md",
+    "frontend/public/sw.js",
+    "frontend/src/components/HomeHero.jsx",
+    "frontend/src/components/PostWorkoutSummary.jsx",
+    "frontend/src/index.css",
+    "frontend/src/lib/changelog.js",
+    "frontend/src/lib/history.js",
+    "frontend/src/lib/home-alive.js",
+    "frontend/src/lib/indicators.js",
+    "frontend/src/lib/mi2j.js",
+    "frontend/src/lib/sw-offline-start.test.js",
+    "frontend/src/lib/week-progress.test.js",
+    "frontend/src/locales/es.js",
+    "frontend/src/views/Home.jsx",
+    "frontend/src/views/v2.test.jsx",
+    "ops/deploy-kit/releases/043cb41.json"
+  ],
+  "sync": {
+    "rollbackBase": "51a221d8ef524776334d8d67109fb9102407eff2",
+    "syncJsSha256Lf": "8b402562d3a5eccfe7054db5246ca4e9f796b70b24306f9c2f8e0c53470fd586",
+    "syncJsSha256CrLf": "6cd72a0fbf910612efba88fa1a56700664e4b3e322103632ae025c1174085859"
+  },
+  "probes": {
+    "sourceFiles": [
+      "api/server.js",
+      "api/webhooks/routes.js",
+      "api/webhooks/service.js",
+      "api/lib/webhook-security.js",
+      "api/platform-sso/index.js",
+      "frontend/src/lib/exercise-merge.js",
+      "frontend/src/lib/last-time-compare.js",
+      "frontend/src/lib/gym-reminder.js",
+      "api/lib/quick-review.js",
+      "frontend/src/lib/app-update.js",
+      "frontend/src/lib/sync-storage.js",
+      "frontend/src/lib/month-summary.js",
+      "frontend/src/lib/first-days.js",
+      "api/lib/next-routine.js",
+      "api/lib/next-routine-routes.js",
+      "api/lib/review-request.js",
+      "api/coach/next-routine-ai.js",
+      "api/coach/prompts/next-routine.md",
+      "frontend/src/lib/next-routine.js",
+      "frontend/src/lib/new-routine.js",
+      "frontend/src/lib/renew-queue.js",
+      "api/lib/plan-organize.js",
+      "frontend/src/lib/plan-organizer.js",
+      "api/platform-hub/index.js",
+      "frontend/public/sw.js"
+    ],
+    "sourceMarkers": [
+      {
+        "file": "api/server.js",
+        "marker": "setStateWriteHook((uid, prev, next) => webhooks.onStateWritten(uid, prev, next));"
+      },
+      {
+        "file": "api/server.js",
+        "marker": "const webhooks = createWebhookService({ store: webhookStore, enabled: process.env.WEBHOOKS_ENABLED === '1' });"
+      },
+      {
+        "file": "api/webhooks/routes.js",
+        "marker": "export function webhookRoutes({"
+      },
+      {
+        "file": "api/webhooks/service.js",
+        "marker": "export function createWebhookService({"
+      },
+      {
+        "file": "api/lib/webhook-security.js",
+        "marker": "export function verifyWebhookSignature({"
+      },
+      {
+        "file": "api/platform-sso/index.js",
+        "marker": "export function createPlatformIntegration({"
+      },
+      {
+        "file": "frontend/src/lib/exercise-merge.js",
+        "marker": "export function mergeMapOf(S) {"
+      },
+      {
+        "file": "frontend/src/lib/last-time-compare.js",
+        "marker": "export function lastTimeComparison(S, w) {"
+      },
+      {
+        "file": "frontend/src/lib/gym-reminder.js",
+        "marker": "export function readGymReminder(storage) {"
+      },
+      {
+        "file": "api/lib/coach-followup-routes.js",
+        "marker": "'POST /api/trainer/followup/quick-review'"
+      },
+      {
+        "file": "api/lib/next-routine-routes.js",
+        "marker": "'POST /api/trainer/next-routine'"
+      },
+      {
+        "file": "api/lib/review-request.js",
+        "marker": "'POST /api/review-request'"
+      },
+      {
+        "file": "api/coach/trainer-ai.js",
+        "marker": "export const EFFORT = 'low';"
+      },
+      {
+        "file": "api/server.js",
+        "marker": "'POST /api/trainer/member-program-merge'"
+      },
+      {
+        "file": "frontend/public/sw.js",
+        "marker": "START.has(new URL(request.url).pathname)"
+      },
+      {
+        "file": "frontend/src/lib/history.js",
+        "marker": "export function weekProgress(S, iso)"
+      }
+    ],
+    "unauthenticatedRoutes": [
+      {
+        "method": "GET",
+        "path": "/api/shared-device/status",
+        "status": 200,
+        "expectUnauthenticated": true,
+        "requiredBodyMarker": "\"authorized\":false"
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-device/pin",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-device/step-up",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/shared-devices",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/shared-device/revoke",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-staff/pin",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/shared-staff/pin",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "status": 200,
+        "path": "/api/push/public-key"
+      },
+      {
+        "method": "POST",
+        "expectUnauthenticated": true,
+        "status": 403,
+        "path": "/api/push/subscribe"
+      },
+      {
+        "method": "GET",
+        "path": "/api/trainer/followup/quick-review",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/followup/quick-review",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/review-request",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/review-request",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/trainer/next-routine",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/next-routine",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/routine-restore",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/member-program-merge",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/member-program-delete",
+        "status": 401,
+        "expectUnauthenticated": true
+      }
+    ]
+  },
+  "expectedCurrentPreserved": [
+    {
+      "path": ".env.example",
+      "from": "3fb31de9ed2b808a0a1ddcd9eef6ba157ada0270"
+    },
+    {
+      "path": ".env.production.example",
+      "from": "3fb31de9ed2b808a0a1ddcd9eef6ba157ada0270"
+    },
+    {
+      "path": ".gitattributes",
+      "from": "56cecdcf9e73a99fa40286437e102a77eaa44eb3"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "from": "494f37567c1d563a42e27b32167079ad91a5a764"
+    },
+    {
+      "path": ".gitignore",
+      "from": "80f29b7608660ba072017fee62c18add1e2acb0e"
+    },
+    {
+      "path": "Caddyfile",
+      "from": "962ced16b2e36b1bde31fe7487937096640d82ec"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/2J-089-training-summary-v1.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "contracts/platform-training-capabilities-v2.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/platform-training-capabilities-v2.schema.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/platform-training-integration-v1.schema.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/platform-training-staff-v1.examples.json",
+      "from": "5630ef2e1ac37262b27754d965c757ffc9cdcd69"
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "from": "962ced16b2e36b1bde31fe7487937096640d82ec"
+    },
+    {
+      "path": "ops/deploy-kit/releases/2a602e7.json",
+      "from": "2a602e707d6bc8ed777293d23b027e3b6f915efc"
+    },
+    {
+      "path": "ops/deploy-kit/releases/2d50013.json",
+      "from": "2d5001323655e2089cc360dbf88c532159130cea"
+    },
+    {
+      "path": "ops/deploy-kit/releases/5630ef2.json",
+      "from": "5630ef2e1ac37262b27754d965c757ffc9cdcd69"
+    },
+    {
+      "path": "ops/deploy-kit/releases/6dc8131.json",
+      "from": "6dc813160b7bd7f64c185078baca38eeaed853a2"
+    },
+    {
+      "path": "ops/deploy-kit/releases/76c96a8.json",
+      "from": "76c96a8d28ccc85f003eee49e20a2e97be5be866"
+    },
+    {
+      "path": "ops/deploy-kit/releases/bunker-v2.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/releases/eb70c30.json",
+      "from": "eb70c305cb7c3e6f37ddca25a0d3fcf0b612b9b7"
+    },
+    {
+      "path": "ops/deploy-kit/releases/megasprint-2026-10-07.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/feature-gate-probe.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/generate-release-runner.mjs",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/deploy-kit/windows/generate-release-runner.test.mjs",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/deploy-kit/windows/git-root.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/physical-baseline.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/physical-tree.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-archive-eol.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-archive.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-deps.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-protocol-guards.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-tree.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-tree.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/templates/release-runner.ps1.in",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/staging/bunker.env.example",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "scripts/fetch-opengym-media.sh",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    }
+  ],
+  "expectedCurrentPhysicalTree": "e0795b48aa97a1a583851edefcb8ac13de062398"
+}

@@ -369,7 +369,7 @@ if (-not (Test-Path -LiteralPath $VitestBin -PathType Leaf)) { throw "VITEST_LOC
 Write-Host 'LOCAL_VITEST=project node_modules'
 Invoke-Checked 'DEPLOY_TOOLING_TESTS' $Root 'node --test ops/deploy-kit/windows/generate-release-runner.test.mjs ops/deploy-kit/windows/frontend-test-policy.test.mjs ops/deploy-kit/windows/git-root.test.mjs ops/deploy-kit/windows/feature-gate-probe.test.mjs ops/deploy-kit/windows/release-tree.test.mjs ops/deploy-kit/windows/release-deps.test.mjs ops/deploy-kit/windows/release-protocol-guards.test.mjs ops/deploy-kit/windows/release-archive-eol.test.mjs ops/deploy-kit/windows/physical-baseline.test.mjs' @()
 Invoke-FrontendTests
-Invoke-Checked 'EXPERIENCE_V2_TESTS' $Frontend "node `"$VitestBin`" run src/views/v2.test.jsx src/views/health-v2.test.jsx src/views/social-v2.test.jsx" @('Tests\s+61 passed \(61\)')
+Invoke-Checked 'EXPERIENCE_V2_TESTS' $Frontend "node `"$VitestBin`" run src/views/v2.test.jsx src/views/health-v2.test.jsx src/views/social-v2.test.jsx" @('Tests\s+62 passed \(62\)')
 Invoke-Checked 'API_TESTS' $Api 'npm test' @("\btests $ExpectedApiTests\b", "\bpass $ExpectedApiPassed\b", '\bfail 0\b', '\bcancelled 0\b', "\bskipped $ExpectedApiSkipped\b")
 Invoke-Checked 'SHARED_STAFF_AUTH_TESTS' $Api 'node --test test/shared-staff.test.js test/auth-rate-limit.test.js test/roles.test.js test/webauthn-origins.test.js test/bunker-revocation.test.js test/sync.test.js' @('tests 39', 'pass 39', 'fail 0', 'skipped 0')
 Invoke-Checked 'BUILD' $Frontend 'npm run build' @('built in')
