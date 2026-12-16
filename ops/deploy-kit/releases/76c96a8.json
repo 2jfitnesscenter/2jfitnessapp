@@ -1,0 +1,589 @@
+{
+  "metadata": {
+    "title": "Full review fixes, tidier screens, busy machine, month summary, first 30 days, quick review (on 2d50013)"
+  },
+  "targetCommit": "76c96a8d28ccc85f003eee49e20a2e97be5be866",
+  "expectedCurrentCommit": "2d5001323655e2089cc360dbf88c532159130cea",
+  "rollbackCommit": "2d5001323655e2089cc360dbf88c532159130cea",
+  "expectedCommitCount": 5,
+  "maxCommits": 5,
+  "expectedFrontendTests": 2172,
+  "expectedApiTests": 1003,
+  "expectedApiPassed": 1003,
+  "expectedApiSkipped": 0,
+  "nonDeployablePaths": [
+    "ops/deploy-kit/releases/2d50013.json"
+  ],
+  "deployablePaths": [
+    "AI_HANDOFF.md",
+    "api/bunker/routes.js",
+    "api/lib/aux-ai-config.js",
+    "api/lib/coach-followup-private.js",
+    "api/lib/coach-followup-routes.js",
+    "api/lib/coach-followup.js",
+    "api/lib/quick-review.js",
+    "api/server.js",
+    "api/test/public-config.test.js",
+    "api/test/quick-review-http.test.js",
+    "api/test/quick-review.test.js",
+    "api/test/state-key-classes.mjs",
+    "api/test/trainer-cover.test.js",
+    "docs/INFORME_REVISION_2026-12-16.md",
+    "frontend/scripts/check-locales.mjs",
+    "frontend/src/App.jsx",
+    "frontend/src/components/CompositionGoals.jsx",
+    "frontend/src/components/ErrorBoundary.jsx",
+    "frontend/src/components/ExerciseMerge.jsx",
+    "frontend/src/components/ExerciseMeta.jsx",
+    "frontend/src/components/FirstDays.jsx",
+    "frontend/src/components/GuidedRunner.jsx",
+    "frontend/src/components/Mi2JEvents.jsx",
+    "frontend/src/components/Modals.jsx",
+    "frontend/src/components/MonthSummary.jsx",
+    "frontend/src/components/NextUp.jsx",
+    "frontend/src/components/NoticeStack.jsx",
+    "frontend/src/components/PendingExerciseChoices.jsx",
+    "frontend/src/components/ProgressCover.jsx",
+    "frontend/src/components/ProgressModules.jsx",
+    "frontend/src/components/ReceivedPlan.jsx",
+    "frontend/src/components/RestTimer.jsx",
+    "frontend/src/components/ScanUpload.jsx",
+    "frontend/src/components/SignOutSheet.jsx",
+    "frontend/src/components/StoryCard.jsx",
+    "frontend/src/components/StorySheet.jsx",
+    "frontend/src/components/UpdateBanner.jsx",
+    "frontend/src/components/WorkoutGuide.jsx",
+    "frontend/src/components/coach/CoachBoard.jsx",
+    "frontend/src/components/coach/CoachMember.jsx",
+    "frontend/src/components/coach/QuickReview.jsx",
+    "frontend/src/components/coach/quick-review.css",
+    "frontend/src/components/constructor/DayCanvas.jsx",
+    "frontend/src/components/constructor/Library.jsx",
+    "frontend/src/components/first-days.css",
+    "frontend/src/components/month-summary.css",
+    "frontend/src/components/notice-stack.css",
+    "frontend/src/components/switch-name.test.jsx",
+    "frontend/src/components/train2j/parts.jsx",
+    "frontend/src/components/ui.jsx",
+    "frontend/src/index.css",
+    "frontend/src/instr/fr.js",
+    "frontend/src/instr/hi.js",
+    "frontend/src/instr/it.js",
+    "frontend/src/instr/ko.js",
+    "frontend/src/instr/pl.js",
+    "frontend/src/instr/ru.js",
+    "frontend/src/instr/tr.js",
+    "frontend/src/instr/zh.js",
+    "frontend/src/lib/ai-available.js",
+    "frontend/src/lib/ai-available.test.js",
+    "frontend/src/lib/alternatives.js",
+    "frontend/src/lib/app-update-runtime.js",
+    "frontend/src/lib/app-update.js",
+    "frontend/src/lib/app-update.test.js",
+    "frontend/src/lib/busy-machine.test.js",
+    "frontend/src/lib/coach-followup.js",
+    "frontend/src/lib/coach-raise.test.js",
+    "frontend/src/lib/device-data.js",
+    "frontend/src/lib/first-days.js",
+    "frontend/src/lib/first-days.test.js",
+    "frontend/src/lib/history.js",
+    "frontend/src/lib/home-blocks.js",
+    "frontend/src/lib/home-blocks.test.js",
+    "frontend/src/lib/i18n-names.test.js",
+    "frontend/src/lib/i18n-plurals.test.js",
+    "frontend/src/lib/i18n.js",
+    "frontend/src/lib/library/library.test.js",
+    "frontend/src/lib/measurements.js",
+    "frontend/src/lib/month-summary.js",
+    "frontend/src/lib/month-summary.test.js",
+    "frontend/src/lib/plan-share.js",
+    "frontend/src/lib/progression.js",
+    "frontend/src/lib/progression.test.js",
+    "frontend/src/lib/rp-volume.js",
+    "frontend/src/lib/session-adaptation.js",
+    "frontend/src/lib/session-adaptation.test.js",
+    "frontend/src/lib/sheet-history.js",
+    "frontend/src/lib/sheet-history.test.js",
+    "frontend/src/lib/story.js",
+    "frontend/src/lib/sync-recovery.js",
+    "frontend/src/lib/sync-recovery.test.js",
+    "frontend/src/lib/sync-storage.js",
+    "frontend/src/lib/sync-storage.test.js",
+    "frontend/src/locales/de.js",
+    "frontend/src/locales/es.js",
+    "frontend/src/locales/fr.js",
+    "frontend/src/locales/hi.js",
+    "frontend/src/locales/it.js",
+    "frontend/src/locales/ko.js",
+    "frontend/src/locales/pl.js",
+    "frontend/src/locales/pt.js",
+    "frontend/src/locales/ru.js",
+    "frontend/src/locales/tr.js",
+    "frontend/src/locales/zh.js",
+    "frontend/src/main.jsx",
+    "frontend/src/sheets.jsx",
+    "frontend/src/store/offline-training.test.js",
+    "frontend/src/store/useStore.js",
+    "frontend/src/v2-screens.css",
+    "frontend/src/v2.css",
+    "frontend/src/v3-training.css",
+    "frontend/src/views/Admin.jsx",
+    "frontend/src/views/AdminAuxAI.jsx",
+    "frontend/src/views/AdminCoach.jsx",
+    "frontend/src/views/AdminFeatures.jsx",
+    "frontend/src/views/AdminFollowUp.jsx",
+    "frontend/src/views/AdminMembers.jsx",
+    "frontend/src/views/AdminNews.jsx",
+    "frontend/src/views/AdminTrainerAI.jsx",
+    "frontend/src/views/Bunker.jsx",
+    "frontend/src/views/BunkerAdminPage.jsx",
+    "frontend/src/views/BunkerTools.jsx",
+    "frontend/src/views/CoachIntake.jsx",
+    "frontend/src/views/CoachProposal.jsx",
+    "frontend/src/views/ExperienceSetup.jsx",
+    "frontend/src/views/Home.jsx",
+    "frontend/src/views/Library.jsx",
+    "frontend/src/views/Mi2J.jsx",
+    "frontend/src/views/PhysicalProfileWizard.jsx",
+    "frontend/src/views/Plan.jsx",
+    "frontend/src/views/ProgramEdit.jsx",
+    "frontend/src/views/Rank.jsx",
+    "frontend/src/views/Records.jsx",
+    "frontend/src/views/RoutineEdit.jsx",
+    "frontend/src/views/RpVolumeCalibration.jsx",
+    "frontend/src/views/RpVolumeStats.jsx",
+    "frontend/src/views/Settings.jsx",
+    "frontend/src/views/Social.jsx",
+    "frontend/src/views/Stats.jsx",
+    "frontend/src/views/TestSession.jsx",
+    "frontend/src/views/TrainingSettings.jsx",
+    "frontend/src/views/Workout.jsx",
+    "frontend/src/views/quick-review.test.jsx",
+    "frontend/src/views/tidy-home.test.jsx",
+    "frontend/src/views/trainer/Constructor.jsx",
+    "frontend/src/views/trainer/PlanReviewCard.jsx",
+    "frontend/src/views/trainer/TrainerAIGenerate.jsx",
+    "frontend/src/views/trainer/TrainerClientPlan.jsx",
+    "frontend/src/views/trainer/TrainerRoutineBuilder.jsx",
+    "frontend/src/views/trainer/studio/parts.jsx",
+    "frontend/vite.config.js"
+  ],
+  "deltaPaths": [
+    "AI_HANDOFF.md",
+    "api/bunker/routes.js",
+    "api/lib/aux-ai-config.js",
+    "api/lib/coach-followup-private.js",
+    "api/lib/coach-followup-routes.js",
+    "api/lib/coach-followup.js",
+    "api/lib/quick-review.js",
+    "api/server.js",
+    "api/test/public-config.test.js",
+    "api/test/quick-review-http.test.js",
+    "api/test/quick-review.test.js",
+    "api/test/state-key-classes.mjs",
+    "api/test/trainer-cover.test.js",
+    "docs/INFORME_REVISION_2026-12-16.md",
+    "frontend/scripts/check-locales.mjs",
+    "frontend/src/App.jsx",
+    "frontend/src/components/CompositionGoals.jsx",
+    "frontend/src/components/ErrorBoundary.jsx",
+    "frontend/src/components/ExerciseMerge.jsx",
+    "frontend/src/components/ExerciseMeta.jsx",
+    "frontend/src/components/FirstDays.jsx",
+    "frontend/src/components/GuidedRunner.jsx",
+    "frontend/src/components/Mi2JEvents.jsx",
+    "frontend/src/components/Modals.jsx",
+    "frontend/src/components/MonthSummary.jsx",
+    "frontend/src/components/NextUp.jsx",
+    "frontend/src/components/NoticeStack.jsx",
+    "frontend/src/components/PendingExerciseChoices.jsx",
+    "frontend/src/components/ProgressCover.jsx",
+    "frontend/src/components/ProgressModules.jsx",
+    "frontend/src/components/ReceivedPlan.jsx",
+    "frontend/src/components/RestTimer.jsx",
+    "frontend/src/components/ScanUpload.jsx",
+    "frontend/src/components/SignOutSheet.jsx",
+    "frontend/src/components/StoryCard.jsx",
+    "frontend/src/components/StorySheet.jsx",
+    "frontend/src/components/UpdateBanner.jsx",
+    "frontend/src/components/WorkoutGuide.jsx",
+    "frontend/src/components/coach/CoachBoard.jsx",
+    "frontend/src/components/coach/CoachMember.jsx",
+    "frontend/src/components/coach/QuickReview.jsx",
+    "frontend/src/components/coach/quick-review.css",
+    "frontend/src/components/constructor/DayCanvas.jsx",
+    "frontend/src/components/constructor/Library.jsx",
+    "frontend/src/components/first-days.css",
+    "frontend/src/components/month-summary.css",
+    "frontend/src/components/notice-stack.css",
+    "frontend/src/components/switch-name.test.jsx",
+    "frontend/src/components/train2j/parts.jsx",
+    "frontend/src/components/ui.jsx",
+    "frontend/src/index.css",
+    "frontend/src/instr/fr.js",
+    "frontend/src/instr/hi.js",
+    "frontend/src/instr/it.js",
+    "frontend/src/instr/ko.js",
+    "frontend/src/instr/pl.js",
+    "frontend/src/instr/ru.js",
+    "frontend/src/instr/tr.js",
+    "frontend/src/instr/zh.js",
+    "frontend/src/lib/ai-available.js",
+    "frontend/src/lib/ai-available.test.js",
+    "frontend/src/lib/alternatives.js",
+    "frontend/src/lib/app-update-runtime.js",
+    "frontend/src/lib/app-update.js",
+    "frontend/src/lib/app-update.test.js",
+    "frontend/src/lib/busy-machine.test.js",
+    "frontend/src/lib/coach-followup.js",
+    "frontend/src/lib/coach-raise.test.js",
+    "frontend/src/lib/device-data.js",
+    "frontend/src/lib/first-days.js",
+    "frontend/src/lib/first-days.test.js",
+    "frontend/src/lib/history.js",
+    "frontend/src/lib/home-blocks.js",
+    "frontend/src/lib/home-blocks.test.js",
+    "frontend/src/lib/i18n-names.test.js",
+    "frontend/src/lib/i18n-plurals.test.js",
+    "frontend/src/lib/i18n.js",
+    "frontend/src/lib/library/library.test.js",
+    "frontend/src/lib/measurements.js",
+    "frontend/src/lib/month-summary.js",
+    "frontend/src/lib/month-summary.test.js",
+    "frontend/src/lib/plan-share.js",
+    "frontend/src/lib/progression.js",
+    "frontend/src/lib/progression.test.js",
+    "frontend/src/lib/rp-volume.js",
+    "frontend/src/lib/session-adaptation.js",
+    "frontend/src/lib/session-adaptation.test.js",
+    "frontend/src/lib/sheet-history.js",
+    "frontend/src/lib/sheet-history.test.js",
+    "frontend/src/lib/story.js",
+    "frontend/src/lib/sync-recovery.js",
+    "frontend/src/lib/sync-recovery.test.js",
+    "frontend/src/lib/sync-storage.js",
+    "frontend/src/lib/sync-storage.test.js",
+    "frontend/src/locales/de.js",
+    "frontend/src/locales/es.js",
+    "frontend/src/locales/fr.js",
+    "frontend/src/locales/hi.js",
+    "frontend/src/locales/it.js",
+    "frontend/src/locales/ko.js",
+    "frontend/src/locales/pl.js",
+    "frontend/src/locales/pt.js",
+    "frontend/src/locales/ru.js",
+    "frontend/src/locales/tr.js",
+    "frontend/src/locales/zh.js",
+    "frontend/src/main.jsx",
+    "frontend/src/sheets.jsx",
+    "frontend/src/store/offline-training.test.js",
+    "frontend/src/store/useStore.js",
+    "frontend/src/v2-screens.css",
+    "frontend/src/v2.css",
+    "frontend/src/v3-training.css",
+    "frontend/src/views/Admin.jsx",
+    "frontend/src/views/AdminAuxAI.jsx",
+    "frontend/src/views/AdminCoach.jsx",
+    "frontend/src/views/AdminFeatures.jsx",
+    "frontend/src/views/AdminFollowUp.jsx",
+    "frontend/src/views/AdminMembers.jsx",
+    "frontend/src/views/AdminNews.jsx",
+    "frontend/src/views/AdminTrainerAI.jsx",
+    "frontend/src/views/Bunker.jsx",
+    "frontend/src/views/BunkerAdminPage.jsx",
+    "frontend/src/views/BunkerTools.jsx",
+    "frontend/src/views/CoachIntake.jsx",
+    "frontend/src/views/CoachProposal.jsx",
+    "frontend/src/views/ExperienceSetup.jsx",
+    "frontend/src/views/Home.jsx",
+    "frontend/src/views/Library.jsx",
+    "frontend/src/views/Mi2J.jsx",
+    "frontend/src/views/PhysicalProfileWizard.jsx",
+    "frontend/src/views/Plan.jsx",
+    "frontend/src/views/ProgramEdit.jsx",
+    "frontend/src/views/Rank.jsx",
+    "frontend/src/views/Records.jsx",
+    "frontend/src/views/RoutineEdit.jsx",
+    "frontend/src/views/RpVolumeCalibration.jsx",
+    "frontend/src/views/RpVolumeStats.jsx",
+    "frontend/src/views/Settings.jsx",
+    "frontend/src/views/Social.jsx",
+    "frontend/src/views/Stats.jsx",
+    "frontend/src/views/TestSession.jsx",
+    "frontend/src/views/TrainingSettings.jsx",
+    "frontend/src/views/Workout.jsx",
+    "frontend/src/views/quick-review.test.jsx",
+    "frontend/src/views/tidy-home.test.jsx",
+    "frontend/src/views/trainer/Constructor.jsx",
+    "frontend/src/views/trainer/PlanReviewCard.jsx",
+    "frontend/src/views/trainer/TrainerAIGenerate.jsx",
+    "frontend/src/views/trainer/TrainerClientPlan.jsx",
+    "frontend/src/views/trainer/TrainerRoutineBuilder.jsx",
+    "frontend/src/views/trainer/studio/parts.jsx",
+    "frontend/vite.config.js",
+    "ops/deploy-kit/releases/2d50013.json"
+  ],
+  "sync": {
+    "rollbackBase": "51a221d8ef524776334d8d67109fb9102407eff2",
+    "syncJsSha256Lf": "8b402562d3a5eccfe7054db5246ca4e9f796b70b24306f9c2f8e0c53470fd586",
+    "syncJsSha256CrLf": "6cd72a0fbf910612efba88fa1a56700664e4b3e322103632ae025c1174085859"
+  },
+  "probes": {
+    "sourceFiles": [
+      "api/server.js",
+      "api/webhooks/routes.js",
+      "api/webhooks/service.js",
+      "api/lib/webhook-security.js",
+      "api/platform-sso/index.js",
+      "frontend/src/lib/exercise-merge.js",
+      "frontend/src/lib/last-time-compare.js",
+      "frontend/src/lib/gym-reminder.js",
+      "api/lib/quick-review.js",
+      "frontend/src/lib/app-update.js",
+      "frontend/src/lib/sync-storage.js",
+      "frontend/src/lib/month-summary.js",
+      "frontend/src/lib/first-days.js"
+    ],
+    "sourceMarkers": [
+      {
+        "file": "api/server.js",
+        "marker": "setStateWriteHook((uid, prev, next) => webhooks.onStateWritten(uid, prev, next));"
+      },
+      {
+        "file": "api/server.js",
+        "marker": "const webhooks = createWebhookService({ store: webhookStore, enabled: process.env.WEBHOOKS_ENABLED === '1' });"
+      },
+      {
+        "file": "api/webhooks/routes.js",
+        "marker": "export function webhookRoutes({"
+      },
+      {
+        "file": "api/webhooks/service.js",
+        "marker": "export function createWebhookService({"
+      },
+      {
+        "file": "api/lib/webhook-security.js",
+        "marker": "export function verifyWebhookSignature({"
+      },
+      {
+        "file": "api/platform-sso/index.js",
+        "marker": "export function createPlatformIntegration({"
+      },
+      {
+        "file": "frontend/src/lib/exercise-merge.js",
+        "marker": "export function mergeMapOf(S) {"
+      },
+      {
+        "file": "frontend/src/lib/last-time-compare.js",
+        "marker": "export function lastTimeComparison(S, w) {"
+      },
+      {
+        "file": "frontend/src/lib/gym-reminder.js",
+        "marker": "export function readGymReminder(storage) {"
+      },
+      {
+        "file": "api/lib/coach-followup-routes.js",
+        "marker": "'POST /api/trainer/followup/quick-review'"
+      }
+    ],
+    "unauthenticatedRoutes": [
+      {
+        "method": "GET",
+        "path": "/api/shared-device/status",
+        "status": 200,
+        "expectUnauthenticated": true,
+        "requiredBodyMarker": "\"authorized\":false"
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-device/pin",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-device/step-up",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/shared-devices",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/shared-device/revoke",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/shared-staff/pin",
+        "status": 403,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/shared-staff/pin",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "GET",
+        "status": 200,
+        "path": "/api/push/public-key"
+      },
+      {
+        "method": "POST",
+        "expectUnauthenticated": true,
+        "status": 403,
+        "path": "/api/push/subscribe"
+      },
+      {
+        "method": "GET",
+        "path": "/api/trainer/followup/quick-review",
+        "status": 401,
+        "expectUnauthenticated": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/trainer/followup/quick-review",
+        "status": 401,
+        "expectUnauthenticated": true
+      }
+    ]
+  },
+  "expectedCurrentPreserved": [
+    {
+      "path": ".env.example",
+      "from": "3fb31de9ed2b808a0a1ddcd9eef6ba157ada0270"
+    },
+    {
+      "path": ".env.production.example",
+      "from": "3fb31de9ed2b808a0a1ddcd9eef6ba157ada0270"
+    },
+    {
+      "path": ".gitattributes",
+      "from": "56cecdcf9e73a99fa40286437e102a77eaa44eb3"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "from": "494f37567c1d563a42e27b32167079ad91a5a764"
+    },
+    {
+      "path": ".gitignore",
+      "from": "80f29b7608660ba072017fee62c18add1e2acb0e"
+    },
+    {
+      "path": "Caddyfile",
+      "from": "962ced16b2e36b1bde31fe7487937096640d82ec"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/2J-089-training-summary-v1.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "contracts/platform-training-capabilities-v2.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/platform-training-capabilities-v2.schema.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "contracts/platform-training-integration-v1.schema.json",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "from": "962ced16b2e36b1bde31fe7487937096640d82ec"
+    },
+    {
+      "path": "ops/deploy-kit/releases/2a602e7.json",
+      "from": "2a602e707d6bc8ed777293d23b027e3b6f915efc"
+    },
+    {
+      "path": "ops/deploy-kit/releases/6dc8131.json",
+      "from": "6dc813160b7bd7f64c185078baca38eeaed853a2"
+    },
+    {
+      "path": "ops/deploy-kit/releases/bunker-v2.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/releases/eb70c30.json",
+      "from": "eb70c305cb7c3e6f37ddca25a0d3fcf0b612b9b7"
+    },
+    {
+      "path": "ops/deploy-kit/releases/megasprint-2026-10-07.json",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/feature-gate-probe.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/generate-release-runner.mjs",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/deploy-kit/windows/generate-release-runner.test.mjs",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/deploy-kit/windows/git-root.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/physical-baseline.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/physical-tree.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-archive-eol.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-archive.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-deps.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-protocol-guards.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-tree.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/release-tree.test.mjs",
+      "from": "29f5f64f8eac8b66af9b5d9ce912f287af7191cf"
+    },
+    {
+      "path": "ops/deploy-kit/windows/templates/release-runner.ps1.in",
+      "from": "57ad94998d26a568273d38d8a0db699204ed20f3"
+    },
+    {
+      "path": "ops/staging/bunker.env.example",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    },
+    {
+      "path": "scripts/fetch-opengym-media.sh",
+      "from": "65ef9cf608593f0d5da8f635c87fa831de8299fc"
+    }
+  ],
+  "expectedCurrentPhysicalTree": "22d6bd6a9a671c3c56a838f168030d282caf76d1"
+}
