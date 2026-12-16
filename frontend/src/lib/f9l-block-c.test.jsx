@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import es from '../locales/es.js'
 import { settingsDeepLink, showDataSection } from './deep-link.js'
 import { syncBadge, SYNC_LABEL } from './sync-indicator.js'
-import { SyncClient } from './sync-client.js'
+import { CompactSyncClient, compactStorage } from './sync-storage.js'
 import { signedInText, STAFF_LOGIN_RETIRED_TEXT } from './platform-notices.js'
 import { ssoErrorFromHash } from './sso-landing.js'
 import { SsoFailure } from '../views/SsoLanding.jsx'
@@ -48,7 +48,7 @@ describe('F9l block C', () => {
     const seen = [], map = new Map()
     const storage = { get length() { return map.size }, key: i => [...map.keys()][i] ?? null, getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) }
     let fail = Object.assign(new Error('no'), { status: 403, data: { code: 'platform_access_blocked', reasonCode: 'ADMIN_SUSPENDED' } })
-    const client = new SyncClient({ uid: 'u1', storage, api: async () => { throw fail }, onChange: (_s, status) => seen.push(status) })
+    const client = new CompactSyncClient({ uid: 'u1', storage: compactStorage(storage), api: async () => { throw fail }, onChange: (_s, status) => seen.push(status) })
     await client.sync()
     expect(seen.at(-1)).toBe('suspended')
     fail = new TypeError('Failed to fetch')
