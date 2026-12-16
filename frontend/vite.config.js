@@ -17,5 +17,8 @@ export default defineConfig({
       '/gif': { target: media, changeOrigin: true }
     }
   },
-  build: { chunkSizeWarningLimit: 1500 }
+  build: { chunkSizeWarningLimit: 1500 },
+  // The first test of a screen file loads most of the app inside its own time budget; Vitest's 5 s default
+  // failed that on a busy PC although every assertion passed.
+  test: { testTimeout: 20000 }
 })
