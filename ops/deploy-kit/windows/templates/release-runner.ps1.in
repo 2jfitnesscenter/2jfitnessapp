@@ -1391,7 +1391,10 @@ grep -Fq "'POST /api/admin/user/routine-reviewed': async (req, res) => {" "$RELE
 grep -Fq "directReceipt(S, body, 'admin-routine-reviewed')" "$RELEASE_CHECK_DIR/api/server.js"
 grep -Fq "if (!requireAdmin(req, res)) return;" "$RELEASE_CHECK_DIR/api/server.js"
 grep -Fq "'GET /api/admin/user/followup': async (req, res) => {" "$RELEASE_CHECK_DIR/api/server.js"
-grep -Fq "if (!user?.admin) return null" "$RELEASE_CHECK_DIR/frontend/src/views/AdminAttention.jsx"
+# The staff follow-up is now a tab of the centre (/center); the old admin screen is gone. Same invariant (nobody outside the staff reaches it), checked on its two routes.
+grep -Fq '<Route path="/center" element={user?.admin || user?.trainer ? <Center /> : <Navigate to="/home" replace />} />' "$RELEASE_CHECK_DIR/frontend/src/App.jsx"
+grep -Fq '<Route path="/center/member/:id" element={user?.admin || user?.trainer ? <CoachMember back="/center?tab=follow" /> : <Navigate to="/home" replace />} />' "$RELEASE_CHECK_DIR/frontend/src/App.jsx"
+grep -Fq 'const allowed = admin || !!user?.trainer' "$RELEASE_CHECK_DIR/frontend/src/views/Center.jsx"
 # Coach & Seguimiento PRO V3 moved the staff "Routine reviewed" button from the old attention list into the member sheet, which mounts the same editor: the invariant is
 # unchanged (staff-only button, posts to the admin endpoint with the member's sync), only its location is.
 grep -Fq "path: 'routine-reviewed'" "$RELEASE_CHECK_DIR/frontend/src/views/AdminFollowUp.jsx"
@@ -1432,7 +1435,7 @@ grep -Fq 'function regulate(S, cfg, routine, p)' "$RELEASE_CHECK_DIR/frontend/sr
 grep -Fq 'export function withDeload(' "$RELEASE_CHECK_DIR/frontend/src/lib/progression.js"
 grep -Fq "!entry.target?.deload" "$RELEASE_CHECK_DIR/frontend/src/lib/progression.js"
 grep -Fq "S.autoreg === false" "$RELEASE_CHECK_DIR/frontend/src/lib/progression.js"
-! grep -Eq "applyDeload|cancelDeload|S.deload" "$RELEASE_CHECK_DIR/frontend/src/views/AdminAttention.jsx" "$RELEASE_CHECK_DIR/frontend/src/views/AdminFollowUp.jsx"
+! grep -Eq "applyDeload|cancelDeload|S.deload" "$RELEASE_CHECK_DIR/frontend/src/views/Center.jsx" "$RELEASE_CHECK_DIR/frontend/src/components/coach/CoachBoard.jsx" "$RELEASE_CHECK_DIR/frontend/src/components/coach/CoachMember.jsx" "$RELEASE_CHECK_DIR/frontend/src/views/AdminFollowUp.jsx"
 grep -Fq "applyDeload" "$RELEASE_CHECK_DIR/frontend/src/components/ReadinessSection.jsx"
 grep -Fq "uxOn(S, 'recovery')" "$RELEASE_CHECK_DIR/frontend/src/components/ReadinessSection.jsx"
 # api/server.js has exact role/routine-review deltas in the pinned file list; route guards + API tests below validate them.
