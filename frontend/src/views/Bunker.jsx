@@ -373,7 +373,7 @@ function BunkerTrainingPanel({ token, name, settings, hidden = false, compact = 
   // an exercise added minutes into the session still sees this member's real workouts/exWeights.
   const sessionS = () => ({
     week: plan.week, dayPlan: plan.dayPlan, programs: plan.programs, activeProgramId: plan.activeProgramId,
-    routines: plan.routines, unit: plan.unit, workouts: plan.recentWorkouts, exWeights: plan.exWeights,
+    routines: plan.routines, unit: plan.unit, workouts: plan.recentWorkouts, exWeights: plan.exWeights, coachRaise: plan.coachRaise,
     tests: plan.tests, showPreviousResults: plan.showPreviousResults, warmupEnabled: plan.warmupEnabled,
   })
   const sync = (next, currentIndex = exIdx) => {

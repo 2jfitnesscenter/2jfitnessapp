@@ -122,7 +122,7 @@ export default function TrainerRoutineBuilder() {
   return <div id="trainer-app">
     <div className="trainer-topbar">
       <a className="trainer-back" href={'#/trainer/' + memberId}><Icon name="chevronLeft" />{t('Back')}</a>
-      <div style={{ flex: 1, margin: '0 12px', maxWidth: 360 }}>
+      <div className="trainer-name">
         <input className="input" value={r.name} style={{ fontWeight: 600, fontSize: 20 }}
           onChange={e => setR(cur => ({ ...cur, name: e.target.value }))} />
       </div>
@@ -157,7 +157,7 @@ export default function TrainerRoutineBuilder() {
         }}>
           <Thumb ex={ex} />
           <div className="grow">
-            <div className="tt capitalize">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
+            <div className="tt">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
             <div className="ss">{exLine(e, S.unit)}{e.dropset && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Dropset')}</span>}</div>
             {e.note && <div className="ss">{e.note}</div>}
             <SharedExerciseNote exerciseId={e.id} memberId={memberId} />

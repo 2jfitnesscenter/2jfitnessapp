@@ -55,7 +55,7 @@ export default function RestTimer() {
         </div>
         <div className="grow">
           <div className="lbl">{timer.paused ? t('Paused') : t('Rest')}</div>
-          <div className="v3-rest-next">{next ? <>{next.sameExercise ? t('Next: set {0} of {1}', next.setIdx + 1, next.total) + ' · ' : t('Next up') + ': '}<b className="capitalize">{next.name}</b></> : <b className="capitalize">{timer.exercise}</b>}</div>
+          <div className="v3-rest-next">{next ? <>{next.sameExercise ? t('Next: set {0} of {1}', next.setIdx + 1, next.total) + ' · ' : t('Next up') + ': '}<b>{next.name}</b></> : <b>{timer.exercise}</b>}</div>
         </div>
       </div>
       <div className="acts">

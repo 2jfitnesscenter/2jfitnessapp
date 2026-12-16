@@ -187,16 +187,15 @@ describe('Settings → My experience offers exactly the two new preferences', ()
 })
 
 describe('Bottom navigation V2', () => {
-  it('marks the current destination, keeps the same tabs and respects the Social gate', async () => {
+  it('marks the current destination, has five places, and Social lives in Profile behind its gate', async () => {
     await seed({ ...HISTORY() })
     let html = await render(views.TabBar)
     expect(html).toContain('aria-current="page"')
     expect(html).toContain('tb-ic')
-    expect(html).toContain('Social')
-    await seed({ ...HISTORY(), ux: uses({ social: false }) })
-    expect(await render(views.TabBar)).not.toContain('Social')
-    await seed({ ...HISTORY() }, { social: false })
-    expect(await render(views.TabBar)).not.toContain('Social')
+    expect(html.match(/<button/g)).toHaveLength(5)
+    expect([...html.matchAll(/tb-l">([^<]+)|<span>([^<]+)<\/span><\/button>/g)].map(m => m[1] || m[2])).toEqual(['Home', 'Library', 'Train', 'Stats', 'Profile'])
+    await seed({ ...HISTORY(), ux: { ...uses({}), mode: 'simple' } })
+    expect((await render(views.TabBar)).match(/<button/g)).toHaveLength(5)
   })
 })
 

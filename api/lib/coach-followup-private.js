@@ -5,7 +5,7 @@
 // an old reader still finds `notes` (string) and `events` (with at/action/by). Nothing in this file ever reaches member state, Sync, the personal AI,
 // Social, exports or the professional AI payload (api/lib/coach-followup.js builds that from facts only).
 
-export const EVENT_KINDS = ['goal_changed', 'review_rescheduled', 'recommendation_accepted', 'recommendation_rejected', 'program_changed', 'rescheduled', 'flag_set', 'flag_cleared', 'note_added'];
+export const EVENT_KINDS = ['goal_changed', 'review_rescheduled', 'recommendation_accepted', 'recommendation_rejected', 'program_changed', 'rescheduled', 'flag_set', 'flag_cleared', 'note_added', 'review_keep', 'review_raise', 'review_change'];
 export const DECISION_KINDS = ['recommendation_accepted', 'recommendation_rejected', 'program_changed', 'rescheduled'];
 const EVENT_CAP = 150, NOTE_CAP = 80;
 export const NOTE_MAX = 1000;

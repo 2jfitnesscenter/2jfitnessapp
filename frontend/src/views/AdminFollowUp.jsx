@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
+import { useStore } from '../store/useStore.js'
+import { trainerAiAvailable } from '../lib/ai-available.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, fmtNum } from '../lib/format.js'
 import { MEASUREMENTS } from '../lib/measurements.js'
@@ -56,6 +58,7 @@ function CycleDate({ label, value, manual, onSet, onAuto }) {
 // `reload` re-reads the parent's data after "Routine reviewed" (the admin Seguimiento and the trainer panel read it from different endpoints).
 export function RoutineCycles({ id, cycles, sync, setData, reload, plan = null }) {
   const nav = useNavigate()
+  const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
   const [busy, setBusy] = useState(false)
   const write = (c, payload, done) => {
@@ -79,17 +82,17 @@ export function RoutineCycles({ id, cycles, sync, setData, reload, plan = null }
       const findings = analysis?.findings?.filter(f => f.severity !== 'info').slice(0, 2) || []
       return <div key={'program:' + c.programId} className="v3-cy-row v3-cy-program">
         <div className="row between" style={{ gap: 8 }}><b className="v3-cy-n">{c.name}</b><Pill tone={c.status === 'due' || c.status === 'overdue' || c.status === 'early' ? 'gold' : 'acc'}>{t(c.status === 'overdue' ? 'Overdue' : c.status === 'early' ? 'Review due' : c.status === 'due' ? 'Review due' : 'Upcoming review')}</Pill></div>
-        <div className="v3-cy-program-facts"><span><small>{t('Program start')}</small><b>{fmtDate(c.start)}</b></span><span><small>{t('Next review')}</small><b>{fmtDate(c.nextReviewAt || c.dueDate)}</b></span>
+        {(c.adherence || c.plateau?.clear || c.progression?.status !== 'insufficient') && <div className="v3-cy-program-facts">
           {c.adherence && <span><small>{t('Program adherence')}</small><b>{c.adherence.percent}% · {c.adherence.completed}/{c.adherence.total}</b></span>}
           {c.progression?.status !== 'insufficient' && <span><small>{t('Progression')}</small><b>{t(c.progression?.status === 'improving' ? 'Progression trend improving' : 'Progression trend stable')}</b></span>}
           {c.plateau?.clear && <span><small>{t('Review signals')}</small><b>{t('Plateau signals to review')}</b></span>}
-        </div>
+        </div>}
         {findings.length > 0 ? <ul className="v3-cy-findings">{findings.map(f => <li key={f.id}>{findingLine(f)}</li>)}</ul> : <div className="small dim">{t(routines.length ? 'No priority structure flags.' : 'Structural analysis unavailable for this program.')}</div>}
         <CycleDate label={t('Program start')} value={c.start} manual={c.startManual}
           onSet={v => write(c, { start: v }, { path: 'routine-cycle', msg: t('Cycle updated') })} onAuto={() => write(c, { start: null }, { path: 'routine-cycle', msg: t('Cycle updated') })} />
         <CycleDate label={t('Next review')} value={c.nextReviewAt || c.dueDate} manual={c.dueManual}
           onSet={v => write(c, { due: v }, { path: 'routine-cycle', msg: t('Cycle updated') })} onAuto={() => write(c, { due: null }, { path: 'routine-cycle', msg: t('Cycle updated') })} />
-        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><Button size="sm" variant="tinted" icon="check" onClick={() => write(c, {}, { path: 'routine-reviewed', msg: t('Review closed'), reviewed: true, reload })}>{t('Program reviewed')}</Button><Button size="sm" variant="plain" icon="sparkles" onClick={() => nav('/trainer/' + id + '/ai', { state: { routineReview: { programId: c.programId, routineIds: c.routineIds, name: c.name, adherence: c.adherence, progression: c.progression, plateau: c.plateau, findings } } })}>{t('Draft with trainer AI')}</Button></div>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><Button size="sm" variant="tinted" icon="check" onClick={() => write(c, {}, { path: 'routine-reviewed', msg: t('Review closed'), reviewed: true, reload })}>{t('Program reviewed')}</Button>{trainerAiAvailable(config) && <Button size="sm" variant="plain" icon="sparkles" onClick={() => nav('/trainer/' + id + '/ai', { state: { routineReview: { programId: c.programId, routineIds: c.routineIds, name: c.name, adherence: c.adherence, progression: c.progression, plateau: c.plateau, findings } } })}>{t('Draft with trainer AI')}</Button>}</div>
       </div>
     })() : <div key={c.routineId} className="v3-cy-row">
       <div className="row between" style={{ gap: 8 }}><b className="v3-cy-n">{c.name}</b>
@@ -167,7 +170,7 @@ export default function AdminFollowUp({ id }) {
   const status = !f ? '' : overdue ? 'overdue' : s.nextReview && s.nextReview <= today ? 'due' : ''
   return <section className="fu">
     <h4 className="sec">{t('Follow-up')}</h4>
-    <a className="btn tinted sm" href={'#/admin/attention/' + encodeURIComponent(id)} style={{ marginBottom: 10, display: 'inline-flex' }}><Icon name="chartLine" /><span>{t('Open professional follow-up')}</span></a>
+    <a className="btn tinted sm" href={'#/center/member/' + encodeURIComponent(id)} style={{ marginBottom: 10, display: 'inline-flex' }}><Icon name="chartLine" /><span>{t('Open professional follow-up')}</span></a>
     {(d.routineCycles || []).length > 0 && <RoutineCycles id={id} cycles={d.routineCycles} sync={d.sync} setData={setD} reload={load} plan={plan} />}
     {!f ? <div className="card fu-empty">
       <div className="muted small">{t('No follow-up yet. Choose an assessment template and how often to review.')}</div>

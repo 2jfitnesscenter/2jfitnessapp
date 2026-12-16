@@ -125,7 +125,7 @@ export default function Rank() {
           <i style={{ width: Math.round(global.rankedCount / global.needed * 100) + '%', background: 'var(--acc)' }} />
         </div>
         <div className="small">{t(missing === 1 ? 'Log a mark in 1 more exercise to unlock your overall rank.' : 'Log a mark in {0} more exercises to unlock your overall rank.', missing)}</div>
-        {unranked.length > 0 && <div className="rk-chips">{unranked.map(n => <span key={n} className="tag capitalize">{n}</span>)}</div>}
+        {unranked.length > 0 && <div className="rk-chips">{unranked.map(n => <span key={n} className="tag">{n}</span>)}</div>}
       </> : <>
         <img src={rankEmblemUrl(global.tier, global.division)} alt="" className="rk-emblem" />
         <div className="rk-label" style={{ color: TIER_COLOR[global.tier] }}>{rankLabel(global)}</div>
@@ -150,7 +150,7 @@ export default function Rank() {
           <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} style={{ fontSize: 14 }} />
         </button>
         <RankProgress rank={gr} next={next} progress={progress} />
-        {gr && contributing.length > 0 && <div className="rk-lifts">{contributing.map(l => <span key={l.id} className="capitalize">{EXIDX[l.id] ? nameFor(EXIDX[l.id]) : l.id}</span>)}</div>}
+        {gr && contributing.length > 0 && <div className="rk-lifts">{contributing.map(l => <span key={l.id}>{EXIDX[l.id] ? nameFor(EXIDX[l.id]) : l.id}</span>)}</div>}
         {!gr && trainable.length > 0 && <div className="small dim" style={{ marginTop: 6 }}>
           {t('Log any of: {0}', trainable.map(id => EXIDX[id] ? nameFor(EXIDX[id]) : id).join(', '))}
         </div>}
@@ -172,7 +172,7 @@ export default function Rank() {
                   const ex = EXIDX[l.id]
                   const lr = rankOfLift(l.id, liftRatio(S, l.id), S.body)
                   return <div key={l.id} className="row between" style={{ padding: '5px 0 5px 10px' }}>
-                    <span className="small capitalize">{nameFor(ex)}</span>
+                    <span className="small">{nameFor(ex)}</span>
                     <RankBadge rank={lr} small />
                   </div>
                 })}

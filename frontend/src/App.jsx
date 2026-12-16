@@ -1,17 +1,18 @@
 import { api } from './lib/api.js'
 import { lazy, Suspense, useEffect } from 'react'
-import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { ACCENTS, LIQUID_GLASS, todayISO } from './lib/format.js'
 import { checkGymReminder } from './lib/gym-reminder.js'
-import { setLang, useLang, t } from './lib/i18n.js'
+import { setLang, getLang, useLang, t } from './lib/i18n.js'
 import { setNav } from './lib/nav.js'
 import { useWakeLock } from './lib/wakelock.js'
 import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import UpdateBanner from './components/UpdateBanner.jsx'
 import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
 import SyncIndicator from './components/SyncIndicator.jsx'
@@ -51,13 +52,14 @@ import BunkerAdminPage from './views/BunkerAdminPage.jsx'
 import Badges from './views/Badges.jsx'
 import Mi2J from './views/Mi2J.jsx'
 import Seguimiento from './views/Seguimiento.jsx'
-import AdminAttention, { AdminAttentionMember } from './views/AdminAttention.jsx'
 import HealthIntegrations from './views/HealthIntegrations.jsx'
 import Records from './views/Records.jsx'
 import { showPendingCelebration, autoFinishInactiveWorkout } from './sheets.jsx'
 import Profile from './views/Profile.jsx'
 const Social = lazy(() => import('./views/Social.jsx'))
 // Entrena con 2J Studio (admins): loaded only when an admin opens it.
+// Old addresses of a member's follow-up (saved links, notifications already sent): there is one screen now.
+function ToMember() { return <Navigate to={'/center/member/' + encodeURIComponent(useParams().id)} replace /> }
 const ProgramEditor = lazy(() => import('./views/trainer/studio/ProgramEditor.jsx'))
 const LibraryQuality = lazy(() => import('./views/trainer/studio/LibraryQuality.jsx'))
 const PremiumCatalog = lazy(() => import('./views/Premium.jsx').then(m => ({ default: m.PremiumCatalog })))
@@ -90,7 +92,6 @@ import Health from './views/Health.jsx'
 import Recovery from './views/Recovery.jsx'
 import Rank from './views/Rank.jsx'
 import Admin from './views/Admin.jsx'
-import AdminMembers from './views/AdminMembers.jsx'
 import PhysicalProfileWizard from './views/PhysicalProfileWizard.jsx'
 import ExperienceSetup from './views/ExperienceSetup.jsx'
 import TrainingPriorities from './views/TrainingPriorities.jsx'
@@ -99,13 +100,15 @@ import Coach from './views/Coach.jsx'
 import CoachIntake from './views/CoachIntake.jsx'
 import CoachProposal from './views/CoachProposal.jsx'
 import TrainerClients from './views/trainer/TrainerClients.jsx'
-import { TrainerFollowBoard, TrainerFollowMember } from './views/trainer/TrainerFollowUp.jsx'
+import NewRoutine from './views/NewRoutine.jsx'
 import Center from './views/Center.jsx'
 import CoachMember from './components/coach/CoachMember.jsx'
+import QuickReview from './components/coach/QuickReview.jsx'
 import TrainerClientPlan from './views/trainer/TrainerClientPlan.jsx'
 import TrainerRoutineBuilder from './views/trainer/TrainerRoutineBuilder.jsx'
 import TrainerProgramBuilder from './views/trainer/TrainerProgramBuilder.jsx'
 import TrainerAIGenerate from './views/trainer/TrainerAIGenerate.jsx'
+import NextRoutine from './views/trainer/NextRoutine.jsx'
 import TrainerScanRoutine from './views/trainer/TrainerScanRoutine.jsx'
 import Constructor from './views/trainer/Constructor.jsx'
 import BlockLibrary, { BlockEditor } from './views/trainer/BlockLibrary.jsx'
@@ -203,7 +206,7 @@ function Shell() {
     const id = setTimeout(() => { import('./lib/energy-reconcile.js').then(m => m.runEnergyReconcile({ getState: useStore.getState, update: useStore.getState().update })).catch(() => {}) }, 5000)
     return () => clearTimeout(id)
   }, [user?.id, ready])
-  useEffect(() => { document.documentElement.lang = S.lang || 'es' }, [langV, S.lang])
+  useEffect(() => { document.documentElement.lang = getLang() }, [langV, S.lang])
   // every tab/route change starts at the top of the page
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
@@ -246,8 +249,8 @@ function Shell() {
             {!authed ? <Login /> : !user?.trainer ? <Navigate to="/home" replace /> : (
               <Suspense fallback={<div className="narrow" role="status" style={{ paddingTop: 24 }}>{t('Loading…')}</div>}><Routes>
                 <Route path="/trainer" element={<TrainerClients />} />
-                <Route path="/trainer/seguimiento" element={<TrainerFollowBoard />} />
-                <Route path="/trainer/seguimiento/:id" element={<TrainerFollowMember />} />
+                <Route path="/trainer/seguimiento" element={<Navigate to="/center?tab=follow" replace />} />
+                <Route path="/trainer/seguimiento/:id" element={<ToMember />} />
                 <Route path="/trainer/blocks" element={<BlockLibrary />} />
                 <Route path="/trainer/blocks/edit/:blockId" element={<BlockEditor />} />
                 <Route path="/trainer/guided" element={<GuidedAdmin />} />
@@ -256,6 +259,8 @@ function Shell() {
                 <Route path="/trainer/library-quality" element={user?.admin ? <LibraryQuality /> : <Navigate to="/trainer" replace />} />
                 <Route path="/trainer/:memberId/build/:kind/:id" element={<Constructor />} />
                 <Route path="/trainer/:memberId" element={<TrainerClientPlan />} />
+                <Route path="/trainer/:memberId/review" element={<QuickReview />} />
+                <Route path="/trainer/:memberId/next" element={<NextRoutine />} />
                 <Route path="/trainer/:memberId/ai" element={<TrainerAIGenerate />} />
                 <Route path="/trainer/:memberId/scan" element={<TrainerScanRoutine />} />
                 <Route path="/trainer/:memberId/r/:routineId" element={<TrainerRoutineBuilder />} />
@@ -302,6 +307,7 @@ function Shell() {
             <Suspense fallback={<div className="narrow" role="status" style={{ paddingTop: 24 }}>{t('Loading…')}</div>}><Routes>
               <Route path="/home" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
+              <Route path="/new-routine" element={<NewRoutine />} />
               <Route path="/plan/p/:id" element={<ProgramEdit />} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />
               <Route path="/workout" element={<Workout />} />
@@ -366,11 +372,11 @@ function Shell() {
               <Route path="/coach/intake" element={<CoachIntake />} />
               <Route path="/coach/proposal" element={<CoachProposal />} />
               <Route path="/center" element={user?.admin || user?.trainer ? <Center /> : <Navigate to="/home" replace />} />
-              <Route path="/center/member/:id" element={user?.admin || user?.trainer ? <CoachMember back="/center?tab=members" /> : <Navigate to="/home" replace />} />
+              <Route path="/center/member/:id" element={user?.admin || user?.trainer ? <CoachMember back="/center?tab=follow" /> : <Navigate to="/home" replace />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to={user?.trainer ? '/trainer' : '/home'} replace />} />
-              <Route path="/admin/members" element={user?.admin ? <AdminMembers /> : <Navigate to="/home" replace />} />
-              <Route path="/admin/attention" element={user?.admin ? <AdminAttention /> : <Navigate to="/home" replace />} />
-              <Route path="/admin/attention/:id" element={user?.admin ? <AdminAttentionMember /> : <Navigate to="/home" replace />} />
+              <Route path="/admin/members" element={<Navigate to="/center?tab=members" replace />} />
+              <Route path="/admin/attention" element={<Navigate to="/center?tab=follow" replace />} />
+              <Route path="/admin/attention/:id" element={<ToMember />} />
               <Route path="/admin/ai" element={user?.admin ? <AdminAI /> : <Navigate to="/home" replace />} />
               <Route path="/admin/followup/templates" element={user?.admin ? <AdminFollowUpTemplates /> : <Navigate to="/home" replace />} />
               <Route path="/admin/features" element={user?.admin ? <AdminFeatures /> : <Navigate to="/home" replace />} />
@@ -387,7 +393,7 @@ function Shell() {
           onboarded so the wizard doesn't reappear). */}
       <HealthOnboardingGate ready={ready} authed={!!user} blocked={needsOnboarding || needsUxSetup || !!S.active} />
       {!needsOnboarding && !needsUxSetup && <TabBar />}
-      {syncStatus === 'conflict' && <SyncConflictDialog />}
+      {authed && syncStatus === 'conflict' && <SyncConflictDialog />}
       <RestTimer />
       <ChatWatcher />
       <FriendsWatcher />
@@ -408,5 +414,5 @@ function Feat({ k, children }) {
 export default function App() {
   const boot = useStore(s => s.boot)
   useEffect(() => { boot() }, [boot])
-  return <HashRouter><PwaInstallPromptHost /><Shell /></HashRouter>
+  return <HashRouter><UpdateBanner /><PwaInstallPromptHost /><Shell /></HashRouter>
 }

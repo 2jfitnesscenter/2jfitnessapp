@@ -1,0 +1,11 @@
+/* Your new routine (member): what was achieved, then the changes of each routine. */
+.nwr h2 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; text-transform: none; overflow-wrap: anywhere; }
+.nwr ul { list-style: none; margin: 0; padding: 0; } .nwr .num { font-variant-numeric: tabular-nums; }
+.nwr-gains { padding: 16px; margin-bottom: 22px; } .nwr-gains p { margin: 0 0 8px; font-size: 14px; color: var(--label-2); }
+.nwr-gains li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--sep-op); font-size: 14px; } .nwr-gains li .num { color: var(--label-2); } .nwr-gains li b { color: var(--label); }
+.nwr-r { margin-bottom: 22px; }
+.nwr-list { padding: 2px 16px; } .nwr-list > p { margin: 0; padding: 12px 0; font-size: 13.5px; line-height: 1.45; color: var(--label-2); } .nwr-list > ul + p, .nwr-list > p + p { border-top: 1px solid var(--sep-op); }
+.nwr-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 12px 0; } .nwr-list li + li { border-top: 1px solid var(--sep-op); }
+.nwr-list li > svg { width: 20px; height: 20px; margin-top: 1px; color: var(--acc); } .nwr-list li.ease > svg, .nwr-list li.swap > svg { color: var(--orange); }
+.nwr-list li > div > b { font-size: 15px; line-height: 1.3; } .nwr-list .old { font-size: 13px; color: var(--label-2); }
+.nwr-list .num, .nwr-list .why { display: block; margin-top: 3px; font-size: 14px; color: var(--label-2); } .nwr-list .num b { color: var(--label); } .nwr-list .why { font-size: 13px; line-height: 1.4; }

@@ -56,6 +56,8 @@ const EXACT = new Map([
 
   // Member side of professional follow-up.
   ['GET /api/followup', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],
+  ['GET /api/review-request', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],
+  ['POST /api/review-request', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],
   ['GET /api/followup/records', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],
   ['GET /api/followup/questionnaires', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],
   ['GET /api/followup/photo', E('gated', { ssoAllowed: true, capabilities: ['professionalFollowUp'] })],

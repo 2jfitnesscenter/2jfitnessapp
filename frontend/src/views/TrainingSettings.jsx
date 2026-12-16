@@ -10,7 +10,7 @@ import { effortOf } from '../lib/history.js'
 import { uxOn, allowedByAdmin } from '../lib/features.js'
 import { runningView, finish } from '../lib/premium.js'
 import { confirmSheet } from '../sheets.jsx'
-import { LEVELS } from '../lib/rp-volume.js'
+import { LEVELS, canCalibrateVolume, manualVolumeOn } from '../lib/rp-volume.js'
 import { workoutPrefs } from '../lib/workout-prefs.js'
 import { REST_TONE_NAMES, playRestTone } from '../lib/rest-tones.js'
 
@@ -46,6 +46,14 @@ export default function TrainingSettings() {
   const inc = S.customIncrements || DEFAULT_INC
   const running = runningView(S)
   const set = (k, v) => update(s => { s[k] = v })
+  const user = useStore(s => s.user)
+  const staff = !!(user?.admin || user?.trainer)
+  // Switching it off goes back to the level's values: hand-tuned ones would otherwise keep acting with no screen to see them on.
+  const setManualVolume = on => {
+    if (on || !Object.keys(S.rpVolumeOverrides || {}).length) return set('rpVolumeManual', on)
+    confirmSheet({ title: t('Turn off the manual adjustment?'), message: t('Your own volume values are removed and every muscle goes back to the values of your level.'), confirmText: t('Turn off'), danger: true,
+      onConfirm: () => update(s => { s.rpVolumeManual = false; s.rpVolumeOverrides = {} }) })
+  }
   const setInc = (k, v) => update(s => { s.customIncrements = { ...(s.customIncrements || DEFAULT_INC), [k]: v } })
 
   return <div className="narrow">
@@ -175,7 +183,11 @@ export default function TrainingSettings() {
       {S.enableRpVolumeZones && uxOn(S, 'volume') && <SelectRow icon="figureStrength" iconTint="var(--orange)" title={t('Training level')}
         value={S.trainingLevel || 'intermediate'} onChange={v => set('trainingLevel', v)}
         options={LEVELS.map(l => ({ value: l, label: t(l[0].toUpperCase() + l.slice(1)) }))} />}
-      {S.enableRpVolumeZones && uxOn(S, 'volume') && <Row icon="wrench" iconTint="var(--orange)" title={t('Calibrate per muscle')}
+      {S.enableRpVolumeZones && uxOn(S, 'volume') && !staff && <Row icon="gear" iconTint="var(--orange)" title={t('Manual adjustment (advanced)')}
+        subtitle={t('Only if you already know your own volume limits. Without it, the app uses the values of your level.')}>
+        <Switch label={t('Manual adjustment (advanced)')} checked={manualVolumeOn(S)} onChange={setManualVolume} />
+      </Row>}
+      {S.enableRpVolumeZones && uxOn(S, 'volume') && canCalibrateVolume(S, user) && <Row icon="wrench" iconTint="var(--orange)" title={t('Calibrate per muscle')}
         subtitle={t('Fine-tune MV, MEV, MAV and MRV thresholds for each of the 12 muscle groups')}
         accessory="chevron" onClick={() => nav('/settings/rp-volume')} />}
     </Section>

@@ -68,7 +68,7 @@ export default function AdminAuxAI() {
   return <div className="card" style={{ borderColor: live ? 'var(--acc)' : undefined }}>
     <div className="row between" style={{ marginBottom: 8 }}>
       <h2 style={{ margin: 0 }}>{t('Auxiliary AI')}</h2>
-      <Switch checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
+      <Switch label={t('Auxiliary AI')} checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
     </div>
     <div className="dim small" style={{ marginBottom: 10, lineHeight: 1.5 }}>
       {t('Helps match exercise names from a CSV import (Hevy, Gravl…) against the real library when nothing else resolves them. Always Google Gemini, and completely independent of the AI Coach and the trainer panel AI above — a member never sees this, and it never generates or changes a routine or a workout.')}

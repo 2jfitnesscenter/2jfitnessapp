@@ -202,7 +202,7 @@ export function librarySlice(S, equipment) {
   // is — and Recommended 2J (`rec`) comes first, the order the prompt asks the model to prefer.
   // `ext` = imported from openGym (scripts/import-upstream-catalogue.mjs): kept out of the model's
   // catalogue, so the Coach's prompts and proposals stay exactly as they were. Ids still validate.
-  const visible = libraryAdmin.entries().filter(e => !e.pref && !e.ext && !hidden.has(e.id) && !away.has(e.id)).map(({ al: _aliases, ...e }) => e);
+  const visible = libraryAdmin.entries().filter(e => !e.pref && !hidden.has(e.id) && !away.has(e.id)).map(({ al: _aliases, ...e }) => e);
   // No equipment stated (or "everything") ⇒ the whole (visible) catalogue. Filtering to nothing
   // would leave the Coach unable to propose anything at all, which is worse than a bigger payload.
   const base = wanted.length ? visible.filter(e => wanted.includes((e.eq || '').toLowerCase())) : visible;

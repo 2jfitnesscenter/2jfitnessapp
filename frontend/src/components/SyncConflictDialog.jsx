@@ -21,19 +21,30 @@ export function syncDifferences(local = {}, server = {}) {
   return keys.map(key => ({ key, label: t(LABELS[key] || key), local: valueCount(local[key]), server: valueCount(server[key]) }))
 }
 
+// Every failure used to read "check your connection", including an expired session, which no
+// amount of retrying fixes and which the dialog itself hid the way out of.
+export function resolveErrorMessage(e) {
+  if (e?.code === 'SESSION_EXPIRED') return t('Your session has expired. Sign in again to finish: your changes stay saved on this device.')
+  if (e?.code === 'STORAGE_FULL') return t('This device has no storage space left. Free up space on the phone and try again.')
+  if (e?.code === 'SERVER_ERROR' || e?.code === 'FORBIDDEN' || e?.code === 'SYNC_ACCOUNT_CHANGED') return t('The server could not resolve the conflict right now. Try again in a few minutes.')
+  return t('Could not resolve the conflict. Check your connection and try again.')
+}
+
 export default function SyncConflictDialog() {
   const conflict = useStore(s => s.syncConflict)
   const resolving = useStore(s => s.syncResolving)
   const resolve = useStore(s => s.resolveSyncConflict)
+  const signOut = useStore(s => s.signOut)
+  const [expired, setExpired] = useState(false)
   const [showDiff, setShowDiff] = useState(false)
   const [error, setError] = useState('')
   const differences = useMemo(() => syncDifferences(conflict?.local, conflict?.server), [conflict])
   if (!conflict) return null
 
   const choose = async choice => {
-    setError('')
+    setError(''); setExpired(false)
     try { await resolve(choice) }
-    catch { setError(t('Could not resolve the conflict. Check your connection and try again.')) }
+    catch (e) { setError(resolveErrorMessage(e)); setExpired(e?.code === 'SESSION_EXPIRED') }
   }
   return <div id="sync-conflict" role="dialog" aria-modal="true" aria-labelledby="sync-conflict-title">
     <div className="sync-conflict-backdrop" />
@@ -57,6 +68,9 @@ export default function SyncConflictDialog() {
       </div>
       <small>{t('A recovery copy stays on this device. Deleted workouts cannot be restored by an older device.')}</small>
       {error && <p role="alert" className="danger-text">{error}</p>}
+      {/* Signing out keeps this account's sync journal on the device, so the conflict comes back
+          after signing in and can then be resolved with a valid session. */}
+      {expired && <button className="btn primary" onClick={() => signOut()}>{t('Sign in again')}</button>}
     </div>
   </div>
 }

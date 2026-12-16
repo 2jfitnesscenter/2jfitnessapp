@@ -187,7 +187,7 @@
   color: #2fd18b; background: radial-gradient(circle at 35% 30%, rgba(47,209,139,.3), rgba(47,209,139,.06)); box-shadow: 0 0 0 2px rgba(47,209,139,.45), 0 12px 32px -10px rgba(47,209,139,.55); }
 .v2-ach.gold .v2-ach-medal { color: #e8bb4c; background: radial-gradient(circle at 35% 30%, rgba(232,187,76,.34), rgba(232,187,76,.06)); box-shadow: 0 0 0 2px rgba(232,187,76,.55), 0 12px 32px -10px rgba(232,187,76,.6); }
 .v2-ach-medal img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
-.v2-ach-title { font-size: 19px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; text-transform: capitalize; }
+.v2-ach-title { font-size: 19px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
 .v2-ach-sub { margin-top: 3px; font-size: 12.5px; color: rgba(255,255,255,.6); line-height: 1.35; }
 .v2-ach-value { margin-top: 12px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.05; color: #fff; }
 .v2-ach.gold .v2-ach-value { color: #f3cf74; }
@@ -210,10 +210,9 @@
 .v2-bmp-rank button { width: 100%; min-height: 40px; display: grid; grid-template-columns: minmax(84px, 1.1fr) 2fr auto; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 12px; text-align: left; color: var(--label);
   transition: background var(--v2-fast); }
 .v2-bmp-rank li.on button, .v2-bmp-rank button:active { background: color-mix(in srgb, var(--label) 8%, transparent); }
-.v2-bmp-rank .nm { font-size: calc(13.5px * var(--text-scale,1)); font-weight: 600; text-transform: capitalize; }
+.v2-bmp-rank .nm { font-size: calc(13.5px * var(--text-scale,1)); font-weight: 600; }
 .v2-bmp-rank .bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--label) 10%, transparent); overflow: hidden; }
 .v2-bmp-rank .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--acc-2), var(--acc)); transition: width var(--v2-slow) var(--v2-ease); }
 .v2-bmp-rank .v { font-size: calc(12.5px * var(--text-scale,1)); color: var(--label-2); font-variant-numeric: tabular-nums; }
 .v2-bmp-sel { display: flex; justify-content: space-between; margin-top: 6px; padding: 8px 10px; border-top: var(--hair) solid var(--sep); font-size: calc(13.5px * var(--text-scale,1)); }
-.v2-bmp-sel b { text-transform: capitalize; }
 @media (prefers-reduced-motion: reduce) { .bodymap.bm-premium .bm-m, .v2-bmp-rank .bar i { transition: none !important; } }

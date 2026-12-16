@@ -30,7 +30,7 @@ export default function PhysicalProfileWizard() {
   const update = useStore(s => s.update)
   const [step, setStep] = useState(0)
   const [p, setP] = useState(() => ({
-    sex: S.body === 'female' ? 'female' : 'male',
+    sex: S.body || null,
     birthDate: S.birthDate || '',
     height: S.height || 170,
     unit: S.unit === 'lb' ? 'lb' : 'kg',

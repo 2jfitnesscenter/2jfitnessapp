@@ -22,7 +22,7 @@ export function VisibilityControl({ x, onToggle, busy, name }) {
   return <span className="st-vis">
     {!on && <StatusPill x={x} />}
     <span className="st-vis-sw" role="group" aria-label={t('Visible to members') + ': ' + name}>
-      <Switch checked={on} disabled={busy} onChange={onToggle} />
+      <Switch label={t('Visible to members') + ': ' + name} checked={on} disabled={busy} onChange={onToggle} />
     </span>
   </span>
 }

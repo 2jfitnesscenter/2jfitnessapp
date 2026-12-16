@@ -15,6 +15,7 @@ export const HOME_BLOCKS = [
   { id: 'reorder', label: 'Week suggestions', icon: 'calendar' },
   { id: 'review', label: 'Routine review', icon: 'history' },
   { id: 'followup', label: 'Follow-up', icon: 'chartLine' },
+  { id: 'month', label: 'Monthly summary', icon: 'calendar', optional: true },
   { id: 'news', label: 'News & notices', icon: 'bell' },
   { id: 'readiness', label: 'Readiness', icon: 'heart', optional: true },
   { id: 'coach', label: 'Coach', icon: 'sparkles', optional: true, feature: 'coach' },
@@ -23,6 +24,8 @@ export const HOME_BLOCKS = [
 ]
 export const HOME_IDS = HOME_BLOCKS.map(b => b.id)
 export const HOME_DEFAULT_HIDDEN = HOME_BLOCKS.filter(b => b.defaultHidden).map(b => b.id)
+// Blocks that tell the member something: Home draws them in one stack, one open and the rest folded, at the place of the first one.
+export const HOME_NOTICES = ['reorder', 'review', 'followup', 'month', 'news', 'readiness', 'coach']
 const KNOWN = new Set(HOME_IDS)
 const OPTIONAL = new Set(HOME_BLOCKS.filter(b => b.optional).map(b => b.id))
 export const isHomeOptional = id => OPTIONAL.has(id)

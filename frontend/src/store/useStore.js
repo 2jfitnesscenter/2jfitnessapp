@@ -1,9 +1,12 @@
 import { stampWorkoutActivity } from '../lib/workout-activity.js'
-import { SyncClient } from '../lib/sync-client.js'
+import { CompactSyncClient, compactStorage } from '../lib/sync-storage.js'
+import { enqueueSafely, freeStorage, isStorageFull, resolveConflictSafely } from '../lib/sync-recovery.js'
 import { retryStateActions } from '../lib/state-action.js'
 import { create } from 'zustand'
+import { forgetAccount } from '../lib/device-data.js'
 import { api, passkeyDeleteAccount, platformDeleteAccount } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
+import { t } from '../lib/i18n.js'
 import { registerCustom, setHiddenExercises, setUnavailableEquipment } from '../lib/exercises.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
@@ -57,7 +60,7 @@ export const DEF = {
   defaultLibraryTab: 'programs',
   // 'system' follows the device's own light/dark setting until the user picks one explicitly
   // in Settings — see App.jsx's applyPrefs().
-  theme: 'system', accent: 'lime', body: 'male', targetW: null,
+  theme: 'system', accent: 'lime', body: null, targetW: null,
   // Liquid-glass chrome (App.jsx's applyPrefs toggles the .glass-on class + these two CSS
   // vars) — off by default since it's a heavier visual style, not everyone's taste, and
   // backdrop-filter isn't free on an older phone. glassOpacity/glassBlur are 0-100 dials;
@@ -173,7 +176,7 @@ export const useStore = create((set, get) => {
     if (!user || MOBILE || DEMO) return null
     if (!syncClient || syncClient.uid !== user.id) {
       const owner = user.id
-      syncClient = new SyncClient({ uid: owner, api, storage: localStorage, initial: get().S,
+      syncClient = new CompactSyncClient({ uid: owner, api, storage: compactStorage(localStorage), initial: get().S,
         legacyDirty: localStorage.getItem('gym_dirty') === '1' || !!localStorage.getItem(PENDING_WORKOUT_DELETE_KEY),
         onChange: (state, syncStatus, syncConflict) => {
           if (get().user?.id !== owner) return
@@ -201,10 +204,20 @@ export const useStore = create((set, get) => {
     }, 800)
   }
 
-  const persist = (S, push = true) => {
+  // `journaled`: the change is already stored in the sync journal, so not being able to refresh this second copy must not undo it on screen.
+  const writeState = (S, journaled) => {
+    const raw = JSON.stringify(S)
+    try { localStorage.setItem(KEY, raw); return } catch (e) { if (!isStorageFull(e)) throw e }
+    freeStorage(localStorage, get().user?.id)
+    try { localStorage.setItem(KEY, raw) } catch (e) { if (!journaled || !isStorageFull(e)) throw e }
+  }
+  const warnStorageFull = () => import('./useUI.js').then(m => m.useUI.getState().toast(
+    t('No space left on this device to save that change. Connect to the internet so your pending changes upload, then try again.'))).catch(() => {})
+
+  const persist = (S, push = true, journaled = false) => {
     S._ts = Date.now()
     registerCustom(S.customEx)
-    localStorage.setItem(KEY, JSON.stringify(S))
+    writeState(S, journaled)
     set({ S })
     if (MOBILE) nativePersist()
     if (push && get().user) {
@@ -246,12 +259,15 @@ export const useStore = create((set, get) => {
   }
 
   // Everything a sign-out leaves behind on this device, whichever way it was triggered.
-  const clearLocalSession = () => {
+  // `forget` also removes the account's own copy (lib/device-data.js): its journal normally stays, so pending changes survive and the next sign-in is instant.
+  const clearLocalSession = ({ forget = false } = {}) => {
+    const uid = get().user?.id
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     localStorage.removeItem('gym_dirty')
     localStorage.removeItem(KEY)
     persist(clone(DEF), false)
+    if (forget) { syncClient = null; forgetAccount(localStorage, uid) }
   }
 
   return {
@@ -278,15 +294,17 @@ export const useStore = create((set, get) => {
       // durably: journaling a change confined to the live session would only queue one
       // full-state snapshot per logged set, which offline can fill localStorage mid-workout.
       if (push && sessionOnlyChange(get().S, S)) push = false
-      if (push && get().user && !MOBILE && !DEMO) {
+      const journaled = push && !!get().user && !MOBILE && !DEMO
+      if (journaled) {
         const deletes = {}
         for (const kind of ['workouts', 'routines', 'programs']) {
           const ids = new Set((S[kind] || []).map(x => x.id))
           deletes[kind] = (get().S[kind] || []).filter(x => !ids.has(x.id)).map(x => x.id)
         }
-        syncForUser().enqueue('save', S, { deletes })
+        try { enqueueSafely(syncForUser(), localStorage, 'save', S, { deletes }) }
+        catch (e) { if (e?.code === 'STORAGE_FULL') warnStorageFull(); throw e }
       }
-      persist(S, push)
+      persist(S, push, journaled)
       if (get().user && S.active?.lastActivityAt !== beforeActive?.lastActivityAt && S.active?.lastActivityAt) {
         // Metadata only, scoped to this user's already handed-off session. Replays carry
         // the ORIGINAL action time and cannot turn polling/reconnect into fresh activity.
@@ -358,7 +376,7 @@ export const useStore = create((set, get) => {
       const client = syncForUser()
       if (!client) return
       set({ syncResolving: true })
-      try { await client.resolveConflict(choice) }
+      try { await resolveConflictSafely(client, localStorage, choice) }
       finally { set({ syncResolving: false }) }
     },
     syncResolving: false,
@@ -408,10 +426,16 @@ export const useStore = create((set, get) => {
       await client?.sync()
     },
 
-    async signOut() {
-      if (get().user?.authLevel === 'pin') { await get().lockSharedSession(); return }
-      try { await get().pushState(); await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { /* */ }
-      clearLocalSession()
+    // `forget`: leave nothing of this account on the device. Changes that never reached the server exist only here, so then it answers 'pending' and stays signed
+    // in, unless the member has said to lose them (`force`).
+    async signOut({ forget = false, force = false } = {}) {
+      if (get().user?.authLevel === 'pin') { await get().lockSharedSession(); return 'locked' }
+      try { await get().pushState() } catch (e) { /* offline: the journal keeps it */ }
+      const record = syncForUser()?.record
+      if (forget && !force && (record?.operations?.length || record?.conflict)) return 'pending'
+      try { await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { /* */ }
+      clearLocalSession({ forget })
+      return 'done'
     },
 
     // "Sign out everywhere": the server bumps this profile's session version, which kills every
@@ -429,7 +453,7 @@ export const useStore = create((set, get) => {
     // if the server did not erase, nothing local is touched.
     async deleteAccount(confirm, { platformStepUp = false } = {}) {
       await (platformStepUp ? platformDeleteAccount(confirm) : passkeyDeleteAccount(confirm))   // F9d-2: grant confirmed in 2J Home
-      clearLocalSession()
+      clearLocalSession({ forget: true })
     },
 
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").

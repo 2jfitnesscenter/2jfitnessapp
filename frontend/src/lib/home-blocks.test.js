@@ -10,7 +10,7 @@ const draft = (S = {}) => JSON.parse(JSON.stringify(S))
 describe('the default Home (clean)', () => {
   it('calendar first, Premium second (right after the greeting), then the rest in a logical order', () => {
     expect(HOME_IDS.slice(0, 2)).toEqual(['week', 'premium'])
-    expect(HOME_IDS).toEqual(['week', 'premium', 'reorder', 'review', 'followup', 'news', 'readiness', 'coach', 'train2j', 'intelligence'])
+    expect(HOME_IDS).toEqual(['week', 'premium', 'reorder', 'review', 'followup', 'month', 'news', 'readiness', 'coach', 'train2j', 'intelligence'])
   })
   it('only the essentials are shown: the promo and the daily suggestions are one tap away', () => {
     expect(HOME_DEFAULT_HIDDEN).toEqual(['train2j', 'intelligence'])

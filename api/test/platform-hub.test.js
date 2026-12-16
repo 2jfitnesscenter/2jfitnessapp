@@ -350,6 +350,8 @@ test('staff keep their role guards and never use their own right; acting FOR a m
   const start = id => raw(bunker, 'POST', '/api/trainer/followup/start', { headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
   const basic = await start('u-fubasic');
   assert.equal(basic.status, 403); assert.equal(basic.json.code, 'member_capability_required');
+  const quick = await raw(bunker, 'POST', '/api/trainer/followup/quick-review', { headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'u-fubasic' }) });
+  assert.equal(quick.status, 403); assert.equal(quick.json.code, 'member_capability_required', 'the one-minute review is a follow-up write too');
   const full = await start('u-fufull');
   assert.equal(full.status, 200, JSON.stringify(full.json));
   const legacyMember = await start('u-free');

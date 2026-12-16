@@ -74,7 +74,7 @@ export function GuidedLaunch({ block }) {
     <h3 className="gx-launch-t">{block.name || t(guidedLabel(block))}</h3>
     <div className="gx-launch-tm num">{timingLine(block.timing)}</div>
     <ol className="gx-launch-list">
-      {idx.map(i => { const ex = exOr(A.entries[i].id); return <li key={i}><Thumb ex={ex} /><span className="capitalize">{nameFor(ex)}</span></li> })}
+      {idx.map(i => { const ex = exOr(A.entries[i].id); return <li key={i}><Thumb ex={ex} /><span>{nameFor(ex)}</span></li> })}
     </ol>
     {doneN === works.length && works.length > 0
       ? <div className="gx-launch-done"><Icon name="checkCircle" />{ranBefore ? t('Guided block completed') : t('Every bout of this block is already done')}</div>
@@ -200,10 +200,10 @@ export default function GuidedRunner({ block }) {
         <div className="gx-media">{(step.k === 'work' && prefs.images && ex.gif ? gifSrc(ex) : imgSrc(ex)) ? <img decoding="async" alt="" src={step.k === 'work' && prefs.images && ex.gif ? gifSrc(ex) : imgSrc(ex)} /> : <Thumb ex={ex} />}</div>
         <div className="gx-ex-t">
           <span className="gx-ex-l">{step.k === 'work' ? t('Now') : t('Up next')}</span>
-          <b className="capitalize">{nameFor(ex)}</b>
+          <b>{nameFor(ex)}</b>
         </div>
       </div>}
-      {step.k === 'work' && nextWork && <div className="gx-next"><Icon name="chevronRight" />{t('Then')}: <span className="capitalize">{nameFor(exOr(A.entries[nextWork.e].id))}</span></div>}
+      {step.k === 'work' && nextWork && <div className="gx-next"><Icon name="chevronRight" />{t('Then')}: <span>{nameFor(exOr(A.entries[nextWork.e].id))}</span></div>}
     </div>
 
     <div className="gx-ctrl">

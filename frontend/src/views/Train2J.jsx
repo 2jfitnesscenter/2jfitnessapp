@@ -19,10 +19,10 @@ import { startOfficialRoutine } from '../sheets.jsx'
 import { programProgress } from '../lib/guided-programs.js'
 import { issueText } from '../lib/blocks-api.js'
 import WorkoutCover from '../components/WorkoutCover.jsx'
-import GymProfile from '../components/GymProfile.jsx'
+import GymProfile, { GymFilterChip, useGymFilter } from '../components/GymProfile.jsx'
 import Icon from '../components/Icon.jsx'
 import './train2j-program-home.css'
-import { gymRoutineCompatibility } from '../lib/gym-profiles.js'
+import { gymRoutineCompatibility, gymRoutineFits } from '../lib/gym-profiles.js'
 import { RoutineCard, FIT_LABEL, Rail, CollectionTile, PartsTimeline, FiltersSheet, AssignSheet, CurateSheet, Heart, gearText, lookup } from '../components/train2j/parts.jsx'
 
 const QUICK = [
@@ -79,12 +79,18 @@ export default function Train2J() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const openSheet = useUI(s => s.openSheet)
-  const { status, error, offline, routines, collections } = useCatalog()
+  const { status, error, offline, routines: catalog, collections } = useCatalog()
   const programs = useGuided(s => s.programs)
   const [f, setF] = useState(EMPTY)
   const [hero, setHero] = useState(0)
   const narrow = useNarrow()
-  const byId = useMemo(() => Object.fromEntries(routines.map(r => [r.id, r])), [routines])
+  // The landing starts on the workouts the active place's equipment allows (lib/gym-profiles.js); one tap shows the rest. A workout in progress, the recents and
+  // direct links resolve against the whole catalogue, so nothing the member already did disappears.
+  const gym = useGymFilter(S)
+  const gymRev = useStore(s => s.gymProfileRevision)
+  const routines = useMemo(() => gym.on ? catalog.filter(r => gymRoutineFits(S, r)) : catalog, [catalog, gym.on, S.gymProfiles, gymRev])
+  const leftOut = catalog.length - routines.length
+  const byId = useMemo(() => Object.fromEntries(catalog.map(r => [r.id, r])), [catalog])
   const stats = useMemo(() => historyStats(S.workouts), [S.workouts])
   const favs = useMemo(() => favRoutinesOf(S), [S.favRoutines])
   const ordered = useMemo(() => [...routines].sort((a, b) => (a.order ?? 999) - (b.order ?? 999)), [routines])
@@ -115,7 +121,9 @@ export default function Train2J() {
         {QUICK.map(q => <button key={q.key} className={'t2-chip' + (sameQuick(f, q) ? ' on' : '')} aria-pressed={sameQuick(f, q)}
           onClick={() => setF(x => q.f ? { ...EMPTY, q: x.q, ...q.f } : { ...EMPTY, q: x.q })}>{t(q.label)}</button>)}
         <button className="t2-chip more" onClick={() => openSheet(close => <FiltersSheet value={f} onApply={setF} close={close} />)}><Icon name="list" />{t('Filters')}</button>
+        <GymFilterChip gym={gym} className="t2-chip" />
       </div>
+      {gym.on && leftOut > 0 && <button type="button" className="t2-more" onClick={gym.show}>{t('{0} workouts need equipment this place does not have — show them', leftOut)}</button>}
     </div>
 
     {results ? <section className="t2-results">

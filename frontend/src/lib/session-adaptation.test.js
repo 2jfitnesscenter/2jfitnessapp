@@ -167,15 +167,24 @@ describe('week reorder derived from dayPlan and history', () => {
     expect(applyWeekReorder(state.dayPlan, express)).toBeNull()
   })
 
-  it('uses the active program week and can place the session in the following week', () => {
+  it('uses the active program week and never proposes a date a week or more after the missed day', () => {
     const state = makeWeekState()
     state.dayPlan = {}
     state.programs = [{ id: 'p', status: 'active', week: { 1: 'chest' } }]
     state.activeProgramId = 'p'
     for (const date of ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13']) state.dayPlan[date] = 'rest'
     const proposal = weekReorderSuggestion(state, '2026-10-07')
-    expect(proposal.date).toBe('2026-10-05')
-    expect(proposal.target).toBe('2026-10-14')
+    expect(proposal).toMatchObject({ date: '2026-10-05', expressAvailable: true })   // the 14th is free, but Monday's turn comes round on the 12th
+    delete state.dayPlan['2026-10-10']
+    expect(weekReorderSuggestion(state, '2026-10-07')).toMatchObject({ date: '2026-10-05', target: '2026-10-10' })
+  })
+
+  it('a session that cannot move within its week leaves room for a later one that can', () => {
+    const state = { ...makeWeekState(), dayPlan: {}, week: { 1: 'chest', 3: 'back', 5: 'chest' } }
+    state.workouts.push({ id: 'fri', d: '2026-10-02', routineId: 'chest' })
+    expect(weekReorderSuggestion(state, '2026-10-08')).toMatchObject({ date: '2026-10-07', target: '2026-10-08' })
+    state.workouts.push({ id: 'wed', d: '2026-10-07', routineId: 'back' }, { id: 'mon', d: '2026-10-05', routineId: 'chest' })
+    expect(weekReorderSuggestion(state, '2026-10-08')).toBeNull()
   })
 
   it('still finds a missed session when the member returns at the start of the next week', () => {
@@ -238,5 +247,22 @@ describe('missed-day note suppresses the missed-session nudge', () => {
     expect(before).toEqual({ '2026-10-01': 'Injured' })
     expect(setDayNote(added, '2026-10-06', '')).toEqual({ '2026-10-01': 'Injured' })
     expect(setDayNote(undefined, '2026-10-06', null)).toEqual({})
+  })
+})
+
+// A plan created today used to greet a brand-new member with "you missed last Wednesday".
+describe('sessions before the plan existed are never missed', () => {
+  const day = iso => new Date(iso + 'T10:00:00').getTime()
+  const plan = extra => ({ ...makeWeekState(), dayPlan: {}, activeProgramId: 'p', programs: [{ id: 'p', week: { 1: 'chest', 3: 'back', 5: 'chest' }, ...extra }] })
+
+  it('suggests nothing the day the plan starts', () => {
+    expect(weekReorderSuggestion(plan({ activatedAt: day('2026-10-05') }), '2026-10-05')).toBeNull()
+  })
+  it('only looks back to the start of the plan', () => {
+    expect(weekReorderSuggestion(plan({ activatedAt: day('2026-10-05') }), '2026-10-06')).toMatchObject({ date: '2026-10-05' })
+    expect(weekReorderSuggestion(plan({ startedAt: day('2026-10-07') }), '2026-10-08')).toMatchObject({ date: '2026-10-07' })
+  })
+  it('keeps working for plans that carry no start date', () => {
+    expect(weekReorderSuggestion(plan({}), '2026-10-06')).toMatchObject({ date: expect.stringMatching(/^2026-(09-30|10-02|10-05)$/) })
   })
 })

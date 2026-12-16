@@ -14,7 +14,7 @@ import Icon from '../components/Icon.jsx'
 import { NewsCard } from '../components/NewsBlock.jsx'
 
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) })
-const STATUS = { live: ['Live', 'var(--green)'], scheduled: ['Scheduled', 'var(--blue)'], expired: ['Expired', 'var(--orange)'], inactive: ['Off', 'var(--label-2)'] }
+const STATUS = { live: ['Published', 'var(--green)'], scheduled: ['Scheduled', 'var(--blue)'], expired: ['Expired', 'var(--orange)'], inactive: ['Off', 'var(--label-2)'] }
 
 // Create / edit one notice. The live preview is the real card members see on Home.
 function NewsEditor({ item, onSaved, close }) {
@@ -72,7 +72,7 @@ function NewsEditor({ item, onSaved, close }) {
       <div style={{ flex: 1, minWidth: 0 }}><label className="small muted">{t('Expires')}</label>
         <input type="datetime-local" className="input" value={f.expiresAt} onChange={e => set('expiresAt', e.target.value)} /></div>
     </div>
-    <div className="row between" style={{ margin: '12px 0' }}><span>{t('Visible to members')}</span><Switch checked={f.active} onChange={v => set('active', v)} /></div>
+    <div className="row between" style={{ margin: '12px 0' }}><span>{t('Visible to members')}</span><Switch label={t('Visible to members')} checked={f.active} onChange={v => set('active', v)} /></div>
     <div className="small muted" style={{ margin: '6px 0' }}>{t('Preview')}</div>
     <NewsCard preview item={{ id: 'preview', title: f.title || t('Title'), body: f.body, accentColor: f.accentColor, imageUrl: shownImage }} />
     <div style={{ height: 12 }} />
@@ -111,7 +111,7 @@ export default function AdminNews() {
           <div className="ttl">{n.title}</div>
           <div className="small" style={{ color: tint }}>{t(label)}</div>
         </div>
-        <Switch checked={n.active} onChange={v => act('/api/admin/news/active', { id: n.id, active: v })} />
+        <Switch label={n.title} checked={n.active} onChange={v => act('/api/admin/news/active', { id: n.id, active: v })} />
         <div className="news-admin-actions">
           <button className="iconbtn" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('Move up')}><Icon name="arrowUp" /></button>
           <button className="iconbtn" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={t('Move down')}><Icon name="arrowDown" /></button>

@@ -31,12 +31,12 @@ const today = {
 }
 
 describe('Hoy', () => {
-  it('shows the six blocks from the data it was given, with the engine\'s reason and honest wording about activity', async () => {
+  it('shows the activity blocks and the way to Follow-up, with honest wording about activity', async () => {
     await boot()
     const h = render(<mod.TodayView d={today} days={7} onDays={() => {}} openMember={() => {}} goMembers={() => {}} />)
-    for (const text of ['Training now', 'Need attention', 'Upcoming reviews', 'New members', 'Not training', 'Push day', 'Marta', 'No workouts in the last 40 days.', '40 days ago', 'In 2 days', 'Maria', 'No workouts yet']) expect(h).toContain(text)
+    for (const text of ['Training now', '9 members need attention', 'Reviews in the next 7 days: 1', 'New members', 'Not training', 'Push day', 'Maria', 'No workouts yet']) expect(h).toContain(text)
     expect(h).toContain('12 members in the centre'); expect(h).toContain('Activity is the last workout, not the last sync.')
-    expect(h).toContain('See all in Members')          // 9 need attention, 1 shown
+    expect(h).toContain('See all in Members')          // 11 not training, 1 shown
     expect(h).not.toMatch(/NaN|undefined|Invalid Date/)
     expect(h).not.toMatch(/active/i)           // "active" is never used for activity
   })

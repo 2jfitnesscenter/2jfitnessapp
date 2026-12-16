@@ -11,6 +11,7 @@ import Icon from '../Icon.jsx'
 import { Surface, Pill, ListSkeleton, EmptyState } from '../v2.jsx'
 import { Button, Avatar } from '../ui.jsx'
 import { runLabel } from '../../lib/premium-text.js'
+import { renewRows, queueUrl } from '../../lib/renew-queue.js'
 import './coach-followup.css'
 
 /* Seguimiento (staff): who needs attention, why, and what changed — in one request. The server computes this for all active centre members. */
@@ -20,7 +21,7 @@ function Metric({ label, value, sub }) {
   return <div className="cf-m"><span className="k">{label}</span><span className="v">{value}</span>{sub && <span className="s">{sub}</span>}</div>
 }
 
-export function MemberCard({ r, open }) {
+export function MemberCard({ r, open, review }) {
   const lv = LEVEL[r.level] || LEVEL.normal
   const goal = goalName(r.goal)
   const a = r.adherence
@@ -36,6 +37,7 @@ export function MemberCard({ r, open }) {
       </div>
       <Pill tone={lv.tone === 'acc' ? 'acc' : undefined} className={'cf-lv ' + r.level}><i className="dot" aria-hidden="true" />{t(lv.word)}</Pill>
     </div>
+    {r.requested && <Pill icon="bell" tone="acc" className="nocap cf-asks">{t('Asks for a review')}</Pill>}
     {top ? <p className="cf-why">{signalText(top)}{r.signalCount > 1 && <small> · {t('+{0} more', r.signalCount - 1)}</small>}</p>
       : <p className="cf-why calm">{t(r.lastWorkout ? 'Nothing to review right now.' : 'No workouts yet.')}</p>}
     <div className="cf-metrics">
@@ -45,6 +47,7 @@ export function MemberCard({ r, open }) {
     </div>
     <div className="cf-acts">
       {r.flagged && <Pill icon="flag" className="nocap">{t('Marked')}</Pill>}
+      {review && <Button size="sm" variant="tinted" icon="checkCircle" onClick={() => review(r.id)}>{t('Review')}</Button>}
       <Button size="sm" variant="primary" icon="chartLine" onClick={() => open(r.id)}>{t('View follow-up')}</Button>
     </div>
   </Surface>
@@ -54,7 +57,7 @@ export function MemberCard({ r, open }) {
 export const defaultTab = d => (d.counts.attention ? 'attention' : d.counts.upcoming ? 'upcoming' : 'stable')
 
 /** The tiles and the cards (pure: the data comes from the loader below, so it renders the same in tests). */
-export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => {}, open = () => {} }) {
+export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => {}, open = () => {}, review = null }) {
   const total = d.counts.attention + d.counts.upcoming + d.counts.stable
   const list = (() => {
     const rows = d[shown] || []
@@ -70,11 +73,21 @@ export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => 
       {total === 0 ? <EmptyState icon="users" title={t('No members yet')}>
         <div className="muted small">{t('Members appear here once they join.')}</div></EmptyState>
         : list.length === 0 ? <EmptyState icon="checkCircle" title={t(shown === 'attention' ? 'Nobody needs attention' : shown === 'upcoming' ? 'No reviews in the next 7 days' : 'Nobody here yet')} />
-          : <div className="cf-grid">{list.map(r => <MemberCard key={r.id} r={r} open={open} />)}</div>}
+          : <div className="cf-grid">{list.map(r => <MemberCard key={r.id} r={r} open={open} review={review} />)}</div>}
   </>
 }
 
-export default function CoachBoard({ base, back, title }) {
+/** Stages that have ended, to be renewed one after the other. */
+export function RenewBar({ d, onStart }) {
+  const rows = renewRows(d), asked = rows.filter(r => r.requested).length
+  if (!rows.length) return null
+  return <Surface className="cf-renew"><span><b>{t(rows.length === 1 ? '{0} routine to renew' : '{0} routines to renew', rows.length)}</b>
+    {asked > 0 ? t(asked === 1 ? '{0} member has asked for it.' : '{0} members have asked for it.', asked) : t('Their cycle has ended.')}</span>
+    <Button variant="primary" icon="clipboard" onClick={() => onStart(queueUrl(rows.map(r => r.id)))}>{t(rows.length === 1 ? 'Renew' : 'Renew one after another')}</Button></Surface>
+}
+
+/** The Follow-up tab of the centre (views/Center.jsx): the only place where this board is drawn. */
+export default function CoachBoard({ base }) {
   const nav = useNavigate()
   const toast = useUI(s => s.toast)
   const [d, setD] = useState(null)
@@ -82,10 +95,7 @@ export default function CoachBoard({ base, back, title }) {
   const [q, setQ] = useState('')
   useEffect(() => { fetchBoard().then(setD).catch(e => { toast(e.message || t('Failed to load')); setD({ counts: { attention: 0, upcoming: 0, stable: 0 }, attention: [], upcoming: [], stable: [], assigned: 0, error: true }) }) }, [])
   return <div className="cf-wrap">
-    <div className="hdr">
-      {back && <button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
-      <div style={{ flex: 1, marginLeft: back ? 8 : 0 }}><h1>{title || t('Follow-up')}</h1><div className="sub">{t('Who needs attention today, and why')}</div></div>
-    </div>
-    {!d ? <ListSkeleton rows={3} /> : <BoardBody d={d} shown={tab || defaultTab(d)} q={q} onTab={setTab} onQuery={setQ} open={id => nav(base + '/' + id)} />}
+    {d && <RenewBar d={d} onStart={nav} />}
+    {!d ? <ListSkeleton rows={3} /> : <BoardBody d={d} shown={tab || defaultTab(d)} q={q} onTab={setTab} onQuery={setQ} open={id => nav(base + '/' + id)} review={id => nav('/trainer/' + id + '/review')} />}
   </div>
 }

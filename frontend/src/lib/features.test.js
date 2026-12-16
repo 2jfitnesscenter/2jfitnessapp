@@ -104,3 +104,28 @@ describe('the central gates', () => {
     expect(workoutPrefs({ enableProgressiveOverloadCoach: true, ux: null }).progression).toBe(false)
   })
 })
+
+describe('app mode: simple or complete', () => {
+  it('going simple applies the "just train" switches, the simple workout view, and remembers what the member had', async () => {
+    const { setAppMode, isSimpleMode, makeUx, uxOn, PRESETS } = await import('./features.js')
+    const s = { ux: { ...makeUx({ ...PRESETS.complete, health: false }, 1), home: { order: ['news'], hidden: [] } }, workoutView: 'detailed' }
+    setAppMode(s, 'simple', 2)
+    expect(isSimpleMode(s)).toBe(true)
+    expect(uxOn(s, 'volume')).toBe(false); expect(uxOn(s, 'train2j')).toBe(true)
+    expect(s.workoutView).toBe('simple')
+    expect(s.ux.home).toEqual({ order: ['news'], hidden: [] })   // layouts are never touched
+    setAppMode(s, 'complete', 3)
+    expect(isSimpleMode(s)).toBe(false)
+    expect(uxOn(s, 'volume')).toBe(true); expect(uxOn(s, 'health')).toBe(false)   // exactly what they had before
+    expect(s.ux.before).toBeUndefined(); expect(s.ux.home).toEqual({ order: ['news'], hidden: [] })
+  })
+  it('a member who never personalised gets everything back; repeating a mode changes nothing', async () => {
+    const { setAppMode, isSimpleMode, uxOn, USER_PREFS } = await import('./features.js')
+    const s = { ux: null }
+    setAppMode(s, 'complete', 1); expect(s.ux).toBeNull()
+    setAppMode(s, 'simple', 2); const at = s.ux.at; setAppMode(s, 'simple', 9); expect(s.ux.at).toBe(at)
+    setAppMode(s, 'complete', 3)
+    expect(isSimpleMode(s)).toBe(false)
+    for (const k of USER_PREFS) expect(uxOn(s, k)).toBe(true)
+  })
+})

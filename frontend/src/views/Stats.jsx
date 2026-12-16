@@ -9,7 +9,7 @@ import LayoutEditor from '../components/LayoutEditor.jsx'
 import PersonalizeGuide from '../components/PersonalizeGuide.jsx'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, todayISO, weekKey } from '../lib/format.js'
-import { t, nameFor } from '../lib/i18n.js'
+import { t, nameFor, setsLabel } from '../lib/i18n.js'
 import { bwSheet, goalSheet, calendarSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Heatmap from '../components/Heatmap.jsx'
@@ -21,11 +21,12 @@ import FollowUpCard from '../components/FollowUpCard.jsx'
 import ProgressCover from '../components/ProgressCover.jsx'
 import CardioTestsProgress from '../components/CardioTestsProgress.jsx'
 import { openStory } from '../components/StorySheet.jsx'
+import { openMonthSummary } from '../components/MonthSummary.jsx'
 import { useFollowUp } from '../lib/followup-view.js'
 import MuscleDetailCard from '../components/MuscleDetailCard.jsx'
 import { muscleDetail } from '../lib/health-v2.js'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME, MUSCLE_GROUPS, muscleOptsOf } from '../lib/muscles.js'
-import { weeklyGroupVolume, landmarksFor, zoneForVolume, ZONE_META, LEVELS } from '../lib/rp-volume.js'
+import { weeklyGroupVolume, landmarksFor, zoneForVolume, ZONE_META, LEVELS, canCalibrateVolume } from '../lib/rp-volume.js'
 import { e1rmSeries, best1RM } from '../lib/onerm.js'
 import {
   hasEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
@@ -100,13 +101,13 @@ function MuscleBalance({ S }) {
       <BodyMapLegend />
       {sel && <div className="mrow" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
         <span className="nm"><b>{t(MUSCLE_NAME[sel])}</b></span>
-        <span className="v">{sets(sel) ? t('{0} sets', sets(sel)) : on ? t('no hard sets') : t('not trained')}</span>
+        <span className="v">{sets(sel) ? setsLabel(sets(sel)) : on ? t('no hard sets') : t('not trained')}</span>
       </div>}
       {sel && <MuscleDetailCard detail={muscleDetail(S, sel)} unit={S.unit} />}
       {!sel && top.map(m => <div key={m} className="mrow">
         <span className="nm">{t(MUSCLE_NAME[m])}</span>
         <span className="bar"><i style={{ width: Math.round(load[m] / max * 100) + '%', background: on ? 'var(--yellow)' : undefined }} /></span>
-        <span className="v">{t('{0} sets', sets(m))}</span>
+        <span className="v">{setsLabel(sets(m))}</span>
       </div>)}
       {missed.length > 0 && <>
         <h4 className="sec" style={{ marginTop: 12 }}>{on ? t('No hard sets in this period') : t('Not trained in this period')}</h4>
@@ -129,13 +130,14 @@ function MuscleBalance({ S }) {
 // not a read — the same two destinations Settings' own "Calibrate per muscle" row and the
 // analytics screen's own gear both lead to.
 function RpVolumeCard({ S, nav }) {
+  const user = useStore(s => s.user)
   const volume = weeklyGroupVolume(S, muscleOptsOf(S))
   const level = LEVELS.includes(S.trainingLevel) ? S.trainingLevel : 'intermediate'
   return <div className="card tappable" style={{ cursor: 'pointer' }} onClick={() => nav('/stats/rp-volume')}>
     <div className="row between" style={{ marginBottom: 8 }}>
       <h2 style={{ margin: 0 }}>{t('Weekly volume zones')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t(level[0].toUpperCase() + level.slice(1))}</span></h2>
-      <button className="iconbtn" aria-label={t('Calibrate volume zones')}
-        onClick={e => { e.stopPropagation(); nav('/settings/rp-volume') }}><Icon name="gear" /></button>
+      {canCalibrateVolume(S, user) && <button className="iconbtn" aria-label={t('Calibrate volume zones')}
+        onClick={e => { e.stopPropagation(); nav('/settings/rp-volume') }}><Icon name="gear" /></button>}
     </div>
     {MUSCLE_GROUPS.map(g => {
       const lm = landmarksFor(S, g.key)
@@ -168,14 +170,14 @@ function EffortCard({ S }) {
   const maxBin = Math.max(1, ...hist.map(b => b.n))
   // The week's set count rides along in the tooltip, because the pair is the reading:
   // volume up with effort up is fatigue piling up, volume up with effort flat is adaptation.
-  const pts = weeks.map(w => ({ t: w.t, y: toScale(kind, w.rir), note: t('{0} sets', w.sets) }))
+  const pts = weeks.map(w => ({ t: w.t, y: toScale(kind, w.rir), note: setsLabel(w.sets) }))
   // Bins run hardest-first in both scales: RIR 0 and RPE 10 are the same set.
   const binLabel = b => kind === 'rpe' ? (b.tail ? '≤ 6' : String(10 - b.rir)) : (b.tail ? b.rir + '+' : String(b.rir))
 
   return <div className="card">
     <h2>{t('Effort')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('how close to failure')}</span></h2>
     <Segmented className="seg-range" value={win} onChange={setWin}
-      options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+      options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: t('1Y') }, { value: 0, label: t('All') }]} />
     {sum.rated === 0 ? <div className="muted small">{t('No rated sets in this period.')}</div> : <>
       <div className="row between" style={{ alignItems: 'flex-end', gap: 12 }}>
         <div>
@@ -356,7 +358,7 @@ export default function Stats() {
         </div>
       </div>
       <Segmented className="seg-range" value={range} onChange={setRange}
-        options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+        options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: t('1Y') }, { value: 0, label: t('All') }]} />
       <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} /></div>
     </div>}
     </>,
@@ -428,7 +430,7 @@ export default function Stats() {
     <div className="hdr"><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
       <button className="iconbtn" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
 
-    <ProgressCover S={S} onStory={openStory} />
+    <ProgressCover S={S} onStory={openStory} onMonth={() => openMonthSummary()} />
 
     {editing && <section className="pz-panel" aria-label={t('Personalise Progress')}>
       <h2>{t('Personalise Progress')}</h2>

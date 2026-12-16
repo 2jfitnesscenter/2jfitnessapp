@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo, useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { cap, t } from '../lib/i18n.js'
 import { fmtNum, fmtVol } from '../lib/format.js'
 import { periodSummary } from '../lib/progress-v3.js'
 import { uxOn } from '../lib/features.js'
@@ -13,7 +13,7 @@ import { Segmented, Button } from './ui.jsx'
 /* Progress V3 cover: the period in one look — how many sessions (against the previous period only when that exists), what was
    trained, what was earned. Everything is optional and appears only with real data; weight needs the member's own switch
    (admin ∧ member 'bodyweight') and two weigh-ins inside the period. No scores, no "better / worse" verdicts. */
-export default function ProgressCover({ S, onStory }) {
+export default function ProgressCover({ S, onStory, onMonth }) {
   const [period, setPeriod] = useState('month')
   const p = useMemo(() => periodSummary(S, period), [S.workouts, S.bodyweight, S.badges, S.unit, period])
   const vs = p.prevWorkouts == null ? null : p.workouts - p.prevWorkouts
@@ -45,11 +45,12 @@ export default function ProgressCover({ S, onStory }) {
           {p.perWeek != null && <Stat value={fmtNum(p.perWeek)} label={t('per week')} />}
         </div>
         {(p.muscles.length > 0 || showWeight) && <div className="v3-cover-chips">
-          {p.muscles.map(m => <Pill key={m.slug} tone="acc" icon="target" className="capitalize">{t(m.name)}</Pill>)}
+          {p.muscles.map(m => <Pill key={m.slug} tone="acc" icon="target">{cap(t(m.name))}</Pill>)}
           {showWeight && <Pill icon="scale" className="nocap">{t('Weight')} {(p.weight.delta > 0 ? '+' : p.weight.delta < 0 ? '−' : '±') + fmtNum(Math.abs(p.weight.delta))} {S.unit}</Pill>}
         </div>}
-        {adv && <div className="v3-cover-adv"><Icon name={adv.icon || 'trophy'} /><span><b className="capitalize">{adv.title}</b>{adv.result ? ' · ' + adv.result : ''}</span></div>}
+        {adv && <div className="v3-cover-adv"><Icon name={adv.icon || 'trophy'} /><span><b>{cap(adv.title)}</b>{adv.result ? ' · ' + adv.result : ''}</span></div>}
       </>}
     {!p.empty && onStory && <Button variant="tinted" icon="upload" className="v3-cover-cta" onClick={() => onStory(period)}>{t('Create my 2J Story')}</Button>}
+    {onMonth && (S.workouts || []).length > 0 && <Button variant="plain" icon="calendar" className="v3-cover-cta" onClick={onMonth}>{t('Monthly summary')}</Button>}
   </section>
 }

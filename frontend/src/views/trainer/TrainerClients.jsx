@@ -30,7 +30,6 @@ export default function TrainerClients() {
         <div className="sub">{t('Build and assign routines for your members.')}</div>
       </div>
       <a className="trainer-back" href="#/center" style={{ marginRight: 10 }}><Icon name="grid" />{t('Center management')}</a>
-      <a className="trainer-back" href="#/trainer/seguimiento" style={{ marginRight: 10 }}><Icon name="chartLine" />{t('Follow-up')}</a>
       <a className="trainer-back" href="#/trainer/blocks" style={{ marginRight: 10 }}><Icon name="list" />{t('Block library')}</a>
       <a className="trainer-back" href="#/trainer/guided" style={{ marginRight: 10 }}><Icon name="play" />{t('Train with 2J')}</a>
       <a className="trainer-back" href="#/premium/manage" style={{ marginRight: 10 }}><Icon name="trophy" />{t('Premium programs')}</a>

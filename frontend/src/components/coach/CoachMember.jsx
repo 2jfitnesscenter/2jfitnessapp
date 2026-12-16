@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../../store/useStore.js'
 import { useUI } from '../../store/useUI.js'
-import { t, getLang } from '../../lib/i18n.js'
+import { t, getLang, nameFor } from '../../lib/i18n.js'
 import { fmtDate, fmtNum } from '../../lib/format.js'
 import { mediaUrl } from '../../lib/media.js'
 import { PAIN_ZONE } from '../../lib/checkin.js'
@@ -16,7 +16,7 @@ import * as cf from '../../lib/coach-followup.js'
 import { RoutineCycles } from '../../views/AdminFollowUp.jsx'
 import Icon from '../Icon.jsx'
 import { EXIDX } from '../../lib/exercises.js'
-import { runLabel, INCIDENT_LABEL } from '../../lib/premium-text.js'
+import { runLabel, premiumProgramName, premiumScheduleText, premiumLiftLabel, INCIDENT_LABEL } from '../../lib/premium-text.js'
 import { CAP_LABEL, PHASE_LABEL, STATUS_LABEL, LEVEL_LABEL } from '../../lib/opposition-text.js'
 import { formatMark } from '../../lib/opposition.js'
 import { TrainerFollowUpRecords } from '../FollowUpV2.jsx'
@@ -99,7 +99,8 @@ function Summary({ d, id, nav, reload, admin }) {
     {active.length ? <ul className="cf-sigs">{active.map(s => <li key={s.id + (s.evidence?.zone || '')} className={s.severity}><b>{cf.signalText(s)}</b><small>{cf.actionText(s)}</small></li>)}</ul>
       : <p className="cf-why calm">{t('No signals to review right now.')}</p>}
     <div className="cf-acts wrap">
-      <Button size="sm" variant="primary" icon="clipboard" onClick={() => nav('/trainer/' + id)}>{t('Open plan')}</Button>
+      {!member.disabled && <Button size="sm" variant="primary" icon="checkCircle" onClick={() => nav('/trainer/' + id + '/review')}>{t('One-minute review')}</Button>}
+      <Button size="sm" variant="tinted" icon="clipboard" onClick={() => nav('/trainer/' + id)}>{t('Open plan')}</Button>
       {d.ai.available && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/trainer/' + id + '/ai')}>{t('Create proposal')}</Button>}
       {followUp ? <>
         <Button size="sm" variant="tinted" icon="target" onClick={() => openSheet(close => <GoalSheet id={id} goal={goal} onSaved={reload} close={close} />)}>{t('Edit goal')}</Button>
@@ -118,12 +119,12 @@ export function PremiumRun({ p }) {
   const tms = Object.entries(p.methodState?.trainingMax || {}).filter(([, v]) => v != null)
   return <>
     <ul className="cf-list">
-      <li><span>{t('Program')}</span><b>{p.name} · {t('version {0}', p.version)}</b></li>
-      <li><span>{t('Position')}</span><b>{runLabel(p)}{p.phase ? ' · ' + p.phase : ''}</b></li>
+      <li><span>{t('Program')}</span><b>{premiumProgramName(p)} · {t('version {0}', p.version)}</b></li>
+      <li><span>{t('Position')}</span><b>{runLabel(p)}{p.phase ? ' · ' + premiumScheduleText(p.phase) : ''}</b></li>
       <li><span>{t('Sessions this cycle')}</span><b>{t('{0} of {1}', p.completedInCycle, p.totalInCycle)}</b></li>
       <li><span>{t('Adherence')}</span><b>{p.adherence?.pct != null ? p.adherence.pct + '% · ' + t('{0} of {1} sessions', p.adherence.done, p.adherence.expected) : '—'}</b></li>
-      {(p.lastAmrap || []).length > 0 && <li><span>{t('Latest AMRAP sets')}</span><b>{p.lastAmrap.map(a => `${t(EXIDX[a.exercise]?.n || a.exercise)} ${a.w}×${a.reps}`).join(' · ')}</b></li>}
-      {tms.length > 0 && <li><span>{t('Training Max')}</span><b>{tms.map(([k, v]) => `${k} ${v} ${unit}`).join(' · ')}</b></li>}
+      {(p.lastAmrap || []).length > 0 && <li><span>{t('Latest AMRAP sets')}</span><b>{p.lastAmrap.map(a => `${nameFor(EXIDX[a.exercise]) || t(EXIDX[a.exercise]?.n || a.exercise)} ${a.w}×${a.reps}`).join(' · ')}</b></li>}
+      {tms.length > 0 && <li><span>{t('Training Max')}</span><b>{tms.map(([k, v]) => `${premiumLiftLabel(k)} ${v} ${unit}`).join(' · ')}</b></li>}
       {(p.incidents || []).length > 0 && <li className="note"><span>{t('Incidents')}</span><b>{p.incidents.map(i => t(INCIDENT_LABEL[i] || i)).join(' · ')}</b></li>}
     </ul>
     <p className="small dim">{t('Changing sets, percentages or loads in the program workouts may affect the method. Supplementary work, cardio and scheduling stay open to you.')}</p>
@@ -342,6 +343,9 @@ function Notes({ d, id, draft, setDraft, notesRef, reload, admin }) {
 
 /* ------------------------------------------------------------------ page */
 /** The whole sheet from already-loaded data (pure of fetching, so it renders the same in tests). */
+// The tab it was opened from (Follow-up, Members, a trainer's list); opened from a link, there is nothing behind.
+const goBack = (nav, back) => (window.history.state?.idx > 0 ? nav(-1) : nav(back, { replace: true }))
+
 export function MemberView({ d, plan = null, id, back, reload = () => {}, setData = () => {} }) {
   const nav = useNavigate()
   const user = useStore(s => s.user)
@@ -351,7 +355,7 @@ export function MemberView({ d, plan = null, id, back, reload = () => {}, setDat
   const pendingReview = (d.routineCycles || []).some(c => !c.reviewed && ['due', 'overdue', 'early'].includes(c.status))
   return <div className="cf-wrap cf-member">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" onClick={() => goBack(nav, back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Follow-up')}</h1><div className="sub">{d.member.disabled ? t('Account disabled') : t('Summary, progress and decisions')}</div></div>
     </div>
     <Summary d={d} id={id} nav={nav} reload={reload} admin={!!user?.admin} />
@@ -376,7 +380,7 @@ export function MemberView({ d, plan = null, id, back, reload = () => {}, setDat
 
 function Shell({ back, children }) {
   const nav = useNavigate()
-  return <div className="cf-wrap"><div className="hdr"><button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+  return <div className="cf-wrap"><div className="hdr"><button className="iconbtn" onClick={() => goBack(nav, back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
     <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Follow-up')}</h1></div></div>{children}</div>
 }
 

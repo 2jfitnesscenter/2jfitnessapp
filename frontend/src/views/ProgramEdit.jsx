@@ -67,7 +67,7 @@ export default function ProgramEdit() {
   return <>
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 8 }}><h1 className="capitalize">{p.name}</h1><div className="sub">{routineCount(routines.length)}</div></div>
+      <div style={{ flex: 1, marginLeft: 8 }}><h1>{p.name}</h1><div className="sub">{routineCount(routines.length)}</div></div>
       <button className="iconbtn" aria-label={t('Send to a friend')} title={t('Send to a friend')} disabled={!routines.some(r => r.ex && r.ex.length)}
         onClick={() => openPrivatePlanShare(programShare(S, p), p.name)}><Icon name="send" /></button>
       <button className="iconbtn" aria-label={t('Print program')} title={t('Print program')} disabled={!routines.some(r => r.ex && r.ex.length)}
@@ -88,7 +88,11 @@ export default function ProgramEdit() {
 
     <div className="item" style={{ marginBottom: 16 }}>
       <div className="grow"><div className="tt">{t('Active program this week')}</div><div className="ss">{t('Its own schedule below drives Home — only one program can be active at a time.')}</div></div>
-      <Switch checked={S.activeProgramId === id} onChange={v => update(s => { s.activeProgramId = v ? id : null })} />
+      <Switch label={t('Active program this week')} checked={S.activeProgramId === id} onChange={v => update(s => {
+        s.activeProgramId = v ? id : null
+        const pr = s.programs.find(x => x.id === id)
+        if (v && pr) pr.activatedAt = Date.now()   // the week counts from today (lib/session-adaptation.js)
+      })} />
     </div>
 
     {routines.length ? <div className="list" style={{ marginBottom: 14 }}>
@@ -120,7 +124,7 @@ export default function ProgramEdit() {
                 {r.ex.map((e, i) => {
                   const ex = exOr(e.id)
                   return <div key={i} className="daycard-exrow">
-                    <span className="daycard-exname capitalize">{nameFor(ex)}{ex.eq && <span className="dim"> ({t(ex.eq)})</span>}</span>
+                    <span className="daycard-exname">{nameFor(ex)}{ex.eq && <span className="dim"> ({t(ex.eq)})</span>}</span>
                     <span className="daycard-exsets">×{e.sets || 1}</span>
                   </div>
                 })}

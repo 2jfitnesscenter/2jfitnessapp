@@ -23,7 +23,7 @@ function Exercises({ routine, unit }) {
   return <div className="list rcv-ex">
     {routine.ex.map((e, i) => {
       const ex = defs[e.id] || exOr(e.id)
-      return <div key={i} className="item"><Thumb ex={ex} /><div className="grow"><div className="tt capitalize">{nameFor(ex)}</div><div className="ss">{exLine(e, unit)}</div></div></div>
+      return <div key={i} className="item"><Thumb ex={ex} /><div className="grow"><div className="tt">{nameFor(ex)}</div><div className="ss">{exLine(e, unit)}</div></div></div>
     })}
   </div>
 }

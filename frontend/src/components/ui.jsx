@@ -13,7 +13,7 @@
 //   · :active gives a scale/tint response so touch feels acknowledged
 //   · focus-visible draws a ring; pointer interaction never does
 
-import { useRef, useState, useEffect, useCallback, forwardRef } from 'react'
+import { createContext, useContext, useId, useRef, useState, useEffect, useCallback, forwardRef } from 'react'
 import Icon from './Icon.jsx'
 import { t } from '../lib/i18n.js'
 import { initials } from '../lib/format.js'
@@ -96,9 +96,15 @@ export function Avatar({ name, size = 40, image }) {
 
 /* ============================ switch ============================ */
 
-export function Switch({ checked, onChange, disabled }) {
+// Named by the Row it sits in, or by `label` anywhere else — on its own it would be read aloud as just "switch, on".
+const RowTitleId = createContext(null)
+export function Switch({ checked, onChange, disabled, label }) {
+  const rowTitle = useContext(RowTitleId)
   return (
     <button
+      type="button"
+      aria-label={label}
+      aria-labelledby={label ? undefined : rowTitle || undefined}
       role="switch"
       aria-checked={!!checked}
       disabled={disabled}
@@ -114,10 +120,10 @@ export function Switch({ checked, onChange, disabled }) {
 
 // options: [{ value, label, icon? }]  — the selected pill slides between cells.
 export function Segmented({ options, value, onChange, className = '' }) {
-  const i = Math.max(0, options.findIndex(o => o.value === value))
+  const i = options.findIndex(o => o.value === value)
   return (
-    <div className={'seg ' + className} style={{ '--n': options.length, '--i': i }}>
-      <span className="seg-sel" aria-hidden="true" />
+    <div className={'seg ' + className} style={{ '--n': options.length, '--i': Math.max(0, i) }}>
+      {i >= 0 && <span className="seg-sel" aria-hidden="true" />}
       {options.map(o => (
         <button
           key={o.value}
@@ -328,14 +334,15 @@ export function Section({ title, footer, children, className = '' }) {
 // by side for a look/feel comparison before deciding whether to roll it out everywhere.
 export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '', softIcon }) {
   const Tag = onClick ? 'button' : 'div'
+  const titleId = useId()
   return (
     <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + ' ' + className} onClick={onClick}>
       {icon && <span className={'lrow-i' + (softIcon ? ' soft' : '')} style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
       <span className="lrow-m">
-        <span className="lrow-t">{title}</span>
+        <span className="lrow-t" id={children ? titleId : undefined}>{title}</span>
         {subtitle && <span className="lrow-s">{subtitle}</span>}
       </span>
-      {children}
+      {children && <RowTitleId.Provider value={titleId}>{children}</RowTitleId.Provider>}
       {value != null && <span className="lrow-v">{value}</span>}
       {accessory === 'chevron' && <Icon name="chevronRight" className="lrow-c" />}
       {accessory === 'check' && <Icon name="check" className="lrow-k" />}

@@ -646,3 +646,90 @@ describe('realizable loads', () => {
     expect(JSON.stringify({ routine, workouts: S.workouts })).toBe(before)
   })
 })
+
+// Found simulating months of real use: after a miss the sets were prefilled with the reps that fell short, and
+// every later miss — even the first one at the lighter load — asked for yet another deload.
+describe('recovering from missed reps', () => {
+  const cfg = { id: LIFT, sets: 3, reps: 5 }
+  const T5 = { sets: 3, reps: 5 }
+  const session = S => buildRoutineEntries(S, { ex: [cfg] })[0]
+
+  it('prefills the planned reps, not the failed ones, after a miss', () => {
+    const entry = session(hist(LIFT, [[60, 5, 5, 5], [62.5, 3, 2, 2]], T5))
+    expect(entry.sets.filter(s => s.type !== 'warmup').map(s => s.r)).toEqual([5, 5, 5])
+  })
+
+  it('prefills the planned reps on a deload', () => {
+    const entry = session(hist(LIFT, [[62.5, 4, 3, 3], [62.5, 4, 3, 3], [62.5, 3, 3, 2]], T5))
+    expect(entry.plan.kind).toBe('deload')
+    expect(entry.sets.filter(s => s.type !== 'warmup').map(s => s.r)).toEqual([5, 5, 5])
+  })
+
+  it('gives the lighter load its own three attempts after a deload', () => {
+    const misses = [[60, 4, 4, 4], [60, 4, 4, 4], [60, 4, 4, 4]]
+    expect(nextPrescription(hist(LIFT, misses, T5), cfg)).toMatchObject({ kind: 'deload', weight: 55 })
+    expect(nextPrescription(hist(LIFT, [...misses, [55, 4, 4, 4]], T5), cfg)).toMatchObject({ kind: 'hold', weight: 55 })
+    expect(nextPrescription(hist(LIFT, [...misses, [55, 4, 4, 4], [55, 4, 4, 4], [55, 4, 4, 4]], T5), cfg).kind).toBe('deload')
+  })
+})
+
+// Same simulation: the raised target was never stored with the session, so it was judged against the original plan and
+// bodyweight / timed work asked for the same "+1" for ever.
+describe('targets that keep rising from session to session', () => {
+  const BODY = EXDB.find(e => e.eq === 'body weight' && e.bp !== 'cardio').id
+  // Train `n` sessions exactly as prescribed, the way the app builds and saves them.
+  const train = (S, cfg, n) => {
+    for (let i = 0; i < n; i++) {
+      const e = buildRoutineEntries(S, { ex: [cfg] })[0]
+      S.workouts.push({ d: '2026-02-' + String(S.workouts.length + 1).padStart(2, '0'),
+        entries: [{ id: e.id, target: e.target, sets: e.sets.map(s => ({ ...s, done: true })) }] })
+    }
+    return S.workouts.slice(-n).map(w => w.entries[0].sets[0])
+  }
+  const fresh = () => ({ unit: 'kg', ...FINE, warmupEnabled: false, workouts: [] })
+
+  it('adds a rep every clean bodyweight session, not just the first time', () => {
+    expect(train(fresh(), { id: BODY, sets: 3, reps: 10, weight: 0 }, 4).map(s => s.r)).toEqual([10, 11, 12, 13])
+  })
+
+  it('adds time every clean timed session, not just the first time', () => {
+    expect(train(fresh(), { id: BODY, mode: 'time', sets: 2, sec: 45, prog: 'time' }, 4).map(s => s.sec)).toEqual([45, 50, 55, 60])
+  })
+
+  it('a deloaded hold is judged against the deloaded time', () => {
+    const S = fresh(), cfg = { id: BODY, mode: 'time', sets: 1, sec: 60, prog: 'time' }
+    for (let i = 1; i <= 3; i++) S.workouts.push({ d: '2026-02-0' + i, entries: [{ id: BODY, target: { ...cfg }, sets: [{ sec: 40, w: 0, done: true }] }] })
+    expect(train(S, cfg, 2).map(s => s.sec)).toEqual([55, 60])
+  })
+
+  it('follows the plan again when the trainer changes the target', () => {
+    const S = fresh()
+    train(S, { id: BODY, sets: 3, reps: 10, weight: 0 }, 3)
+    expect(nextPrescription(S, { id: BODY, sets: 3, reps: 15, weight: 0 })).toMatchObject({ kind: 'hold', reps: 15 })
+  })
+
+  it('stops adding reps at 30 and suggests a harder variation', () => {
+    const S = fresh()
+    train(S, { id: BODY, sets: 2, reps: 28, weight: 0 }, 3)
+    const p = nextPrescription(S, { id: BODY, sets: 2, reps: 28, weight: 0 })
+    expect(p).toMatchObject({ kind: 'hold', weight: 0, reps: 30 })
+    expect(p.why[0]).toMatch(/harder variation/)
+  })
+
+  it('does not turn a machine logged without its weight into ever more reps', () => {
+    const MACHINE = EXDB.find(e => /machine/.test(e.eq) && e.bp !== 'cardio').id
+    expect(train(fresh(), { id: MACHINE, sets: 3, reps: 10, weight: 0 }, 4).at(-1).r).toBe(11)
+  })
+})
+
+// Found by simulating months of training: 22.5 + 5 was rounded up to a multiple of 5 (30) and then again to the next load on the bar (32.5).
+describe('a step up from a load that is not a multiple of the step', () => {
+  const BAR = EXDB.find(e => e.eq === 'barbell' && e.bp === 'upper legs').id
+  const next = (w, prog, cfg = {}) => nextPrescription({ unit: 'kg', autoreg: false, workouts: ['2026-11-11', '2026-11-18'].map(d => ({ id: d, d, entries: [{ id: BAR, target: { sets: 3, reps: 8 }, sets: [1, 2, 3].map(() => ({ w, r: 8, rpe: 8, done: true })) }] })) },
+    { id: BAR, sets: 3, reps: 8, ...cfg }, { prog })
+  it('adds one step, not two', () => {
+    expect(next(22.5, 'linear')).toMatchObject({ kind: 'up', weight: 27.5 })
+    expect(next(42.5, 'linear')).toMatchObject({ kind: 'up', weight: 47.5 })
+    expect(next(40, 'linear')).toMatchObject({ kind: 'up', weight: 45 })
+  })
+})

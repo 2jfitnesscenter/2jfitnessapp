@@ -71,9 +71,8 @@ export function isConnected() {
   if (!cfg.enabled) return false;
   return !!(cfg.auth?.type === 'apikey' && decrypt(cfg.auth.data));
 }
-/** What /api/config could tell every client — kept unused by V2 (the import-match endpoint
- *  already answers "not configured" gracefully per call), but present for parity with the
- *  other two profiles' own publicConfig() shape, and for a future caller that does want it. */
+/** What /api/config tells every client (as `ai.scan`): null until an admin connects a key, so no
+ *  screen offers a scan that could only answer "not configured". */
 export function publicConfig() {
   return isEnabled() && isConnected() ? { enabled: true, capabilities: CAPABILITIES } : null;
 }

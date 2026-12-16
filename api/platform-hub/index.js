@@ -19,7 +19,7 @@ export { parseHubEnv, HUB_PATHS };
 export const STAFF_FOLLOWUP_WRITES = Object.freeze([
   'POST /api/trainer/followup/start', 'POST /api/trainer/followup/goal', 'POST /api/trainer/followup/note',
   'POST /api/trainer/followup/decision', 'POST /api/trainer/followup/flag', 'POST /api/trainer/followup/analyze',
-  'POST /api/trainer/followup/questionnaire/assign',
+  'POST /api/trainer/followup/questionnaire/assign', 'POST /api/trainer/followup/quick-review',
 ]);
 
 export function createPlatformHub({ hub, integrationConfig, db, saveDb, secEvent, json, readBody, readSession, newSsoSession, integration, isEnvAdmin, isStaff = () => true, isAdmin = () => false, changeRole = null, revokeSsoStaffSessions = () => {}, envAdminIds = [], rateLimit, store, generateUsername, legacyProvision, readState, writeState, notifications, dataDir, fetchImpl = globalThis.fetch, now = Date.now }) {

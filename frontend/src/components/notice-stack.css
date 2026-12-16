@@ -1,0 +1,6 @@
+.nstack-list:not(.open) > .nslot:not(:empty) ~ .nslot { display: none; }
+.nstack-more {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin: 0 0 12px;
+  border-radius: var(--r); color: var(--label-2); font-size: calc(14px * var(--text-scale, 1)); font-weight: 500;
+}
+.nstack-more:active { background: var(--surface-2); }

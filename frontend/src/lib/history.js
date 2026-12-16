@@ -433,3 +433,9 @@ export function streakWeeks(S) {
   }
   return streak
 }
+/* Same swap, for "machine busy": the member goes to a different station, where the weight on the previous one means nothing. Sets already done stay as they were
+   logged; the ones still to do take the last weight used on the new exercise, or none when it is the first time. */
+export function swapForBusy(S, entry, newId) {
+  const w = workingLoadEvidence(lastEntryFor(S, newId)?.sets).weight
+  return { ...entry, id: newId, sets: entry.sets.map(s => s.done || s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w }) }
+}

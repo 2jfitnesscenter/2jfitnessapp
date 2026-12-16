@@ -14,6 +14,7 @@ import { countsForProgression } from './workout-policy.js';
 import { nextReview as measurementNext } from './followup.js';
 import { premiumOf, premiumFacts } from './premium-context.js';
 import { oppositionOf, oppositionFacts } from './opposition-context.js';
+import { requestState } from './review-request.js';
 export { premiumOf, premiumFacts, oppositionOf, oppositionFacts };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,6 +61,7 @@ export const SIGNAL_TEXT = Object.freeze({
   goal_performance: ['No new records and no clear progression in 28 days, with {0} sessions.', 'Review progression and volume for the current goal.'],
   goal_date: ['The target date is in {0} days.', 'Check where the member stands against the goal.'],
   no_program: ['No routine or program is assigned.', 'Open the plan and assign or build a program.'],
+  review_requested: ['Asks for a review of their routine.', 'Review the stage and prepare the next routine, or keep the current one.'],
   flagged: ['Marked for follow-up by staff.', 'Review the member and clear the mark when done.'],
   unreadable: ['This member’s data cannot be read right now.', 'Ask an administrator to check the member’s saved data; nothing was changed.'],
   structure: ['{0} points in the plan structure to review.', 'Open the program and review the flagged structure.'],
@@ -182,6 +184,9 @@ export const GOAL_KEYS = ['hypertrophy', 'toning', 'fatloss', 'power', 'plyometr
 const LENS = { fatloss: 'body', hypertrophy: 'performance', power: 'performance', plyometrics: 'performance', toning: 'performance', longevity: 'health', padel: 'performance', basketball: 'performance', examfitness: 'performance' };
 export const PRIORITIES = ['normal', 'high'];
 
+// Something to follow: routines, programs, a Premium program or an oposiciones plan.
+const planned = S => (S?.routines || []).length > 0 || (S?.programs || []).length > 0 || !!premiumOf(S) || !!oppositionOf(S);
+
 /** The staff's own reading of the goal (additive, on the roster) when set; otherwise the member's. */
 export function goalOf(S, f) {
   const g = f?.goalPlan;
@@ -222,7 +227,7 @@ export function sanitizeGoal(body, prev) {
 /* ---------------------------------------------------------------- signals + triage */
 const createdDay = u => (typeof u?.created === 'string' && ISO.test(u.created.slice(0, 10)) ? u.created.slice(0, 10) : null);
 const SEV = { info: 0, review: 1, priority: 2 };
-const ORDER = ['absence', 'no_workouts_yet', 'review_overdue', 'measurement_review', 'checkin_discomfort', 'missed_week', 'adherence_low', 'adherence_drop', 'fatigue_trend',
+const ORDER = ['review_requested', 'absence', 'no_workouts_yet', 'review_overdue', 'measurement_review', 'checkin_discomfort', 'missed_week', 'adherence_low', 'adherence_drop', 'fatigue_trend',
   'checkin_fatigue', 'plateau', 'performance_drop', 'goal_body', 'goal_performance', 'review_due', 'structure', 'goal_date', 'no_program', 'flagged'];
 
 function signal(id, severity, source, evidence, args = []) {
@@ -245,7 +250,7 @@ export function signalsFor({ S, u, today, structure = null }) {
   const goal = goalOf(S, f);
   const age = created ? daysBetween(created, today) : null;
   const young = age != null && age < T.NEW_MEMBER_GRACE;
-  const hasPlan = (S?.routines || []).length > 0 || (S?.programs || []).length > 0;
+  const hasPlan = planned(S);
 
   if (!adh.lastWorkout) {
     if (!young && age != null && hasPlan) out.push(signal('no_workouts_yet', age >= T.ABSENCE_PRIORITY ? 'priority' : 'review', 'workouts', { daysSinceJoined: age }, [age]));
@@ -272,6 +277,8 @@ export function signalsFor({ S, u, today, structure = null }) {
         : signal('review_due', 'review', 'review', { kind: c.kind, name: clip(c.name, 60), status: c.status, week: c.week, early: !!c.early }, [clip(c.name, 60)]));
     }
   }
+  const request = requestState({ S, u, today, cycles });
+  if (request.state === 'sent') out.push(signal('review_requested', 'review', 'member', { at: request.at }));
   if (f) {
     const next = measurementNext(f);
     if (next && next < today) { const over = daysBetween(next, today); out.push(signal('measurement_review', over >= T.REVIEW_OVERDUE_PRIORITY ? 'priority' : 'review', 'review', { daysOver: over }, [over])); }
@@ -328,12 +335,16 @@ export function overviewRow({ S, u, today }) {
   const goal = goalOf(S, u?.followUp);
   const next = nextReviewOf(S, u, today);
   const reviewIn = next ? daysBetween(today, next) : null;
+  const cycles = routineReviews(S || {}, today), request = requestState({ S, u, today, cycles });
   return {
     id: u.id, name: u.name, avatar: u.avatar || null, level, goal: { key: goal.key, label: goal.label, priority: goal.priority, source: goal.source },
     signals: signals.filter(s => s.severity !== 'info').slice(0, 2).map(({ id, severity, explanation, args }) => ({ id, severity, explanation, args })),
     signalCount: signals.filter(s => s.severity !== 'info').length,
     adherence: { pct28: adh.d28.pct, done28: adh.d28.full + adh.d28.partial, planned28: adh.d28.planned, pct7: adh.d7.pct, done7: adh.d7.full + adh.d7.partial, planned7: adh.d7.planned, trend: adh.trend },
     lastWorkout: adh.lastWorkout, daysSince: adh.daysSince, nextReview: next, reviewIn,
+    // The member asked for it / a stage that has ended and can be renewed from the panel: a prescribed program sets its own, and whoever stopped coming needs a call first.
+    requested: request.state === 'sent' ? request.at : null, renew: !premiumOf(S) && !oppositionOf(S) && cycles.some(c => c.status === 'due' || c.status === 'overdue')
+      && (request.state === 'sent' || (adh.daysSince != null && adh.daysSince < T.ABSENCE_PRIORITY)),
     flagged: !!u?.followUp?.flag, followUpActive: !!u?.followUp,
     premium: (() => { const p = premiumOf(S); return p ? { name: p.name, version: p.version, cycle: p.cycle, week: p.week, weeks: p.weeks, status: p.status, label: p.label } : null; })(),
     opposition: (() => { const o = oppositionOf(S); return o ? { name: o.name, version: o.oppositionVersion, phase: o.phase, weeksLeft: o.weeksLeft, monthsPlan: o.monthsPlan, level: o.levelGlobal, adherence: o.adherence, weak: o.weakPoints.length, review: o.alerts.includes('review') } : null; })(),
@@ -356,7 +367,7 @@ export function bucketRows(rows) {
   const out = { attention: [], upcoming: [], stable: [] };
   for (const r of rows) (r.level !== 'normal' ? out.attention : r.reviewIn != null && r.reviewIn <= 7 ? out.upcoming : out.stable).push(r);
   const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
-  out.attention.sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || (b.goal.priority === 'high') - (a.goal.priority === 'high') || b.signalCount - a.signalCount || byName(a, b));
+  out.attention.sort((a, b) => !!b.requested - !!a.requested || LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || (b.goal.priority === 'high') - (a.goal.priority === 'high') || b.signalCount - a.signalCount || byName(a, b));
   out.upcoming.sort((a, b) => a.reviewIn - b.reviewIn || byName(a, b));
   out.stable.sort(byName);
   return { ...out, counts: { attention: out.attention.length, upcoming: out.upcoming.length, stable: out.stable.length } };
@@ -383,7 +394,7 @@ export function memberView({ S, u, today, structure = null }) {
     review: { next, reviewIn: next ? daysBetween(today, next) : null, cycles: cycles.filter(c => c.status !== 'idle'), measurement: f ? { next: measurementNext(f), last: f.reviews?.length ? f.reviews[f.reviews.length - 1].d : null } : null },
     fatigue: { level: fat.level, points: fat.points, signals: fat.signals.map(x => x.code) },
     checkin: shared ? { shared: true, count: rec.length, avg: { energy: avg('energy'), sleep: avg('sleep'), fatigue: avg('fatigue') }, highFatigue14: rec.filter(c => c.fatigue >= 4).length, pain14: Object.entries(zones).map(([zone, n]) => ({ zone, n })).sort((a, b) => b.n - a.n) } : { shared: false },
-    hasPlan: (S?.routines || []).length > 0 || (S?.programs || []).length > 0,
+    hasPlan: planned(S),
     premium: premiumOf(S),
     opposition: oppositionOf(S),
     created, joinedDays: created ? daysBetween(created, today) : null,
@@ -411,6 +422,7 @@ export const INFERENCE_TEXT = Object.freeze({
   goal_performance: 'Progress towards the goal looks slow.',
   goal_date: 'The target date is close.',
   no_program: 'There is no plan to follow yet.',
+  review_requested: 'The member has finished the cycle and is waiting for an answer.',
   flagged: 'Staff asked to keep an eye on this member.',
   unreadable: 'The member’s data may need recovery.',
   structure: 'Parts of the plan structure may need adjusting.',

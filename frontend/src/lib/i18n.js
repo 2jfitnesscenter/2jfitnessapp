@@ -5,17 +5,9 @@
 // language, from the upstream dataset) — also lazy-loaded on language switch.
 import { useSyncExternalStore } from 'react'
 
-// UI languages. de/pt have no instruction pack upstream — instructions fall back to English.
-export const LANGS = {
-  en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano',
-  pt: 'Português', pl: 'Polski', tr: 'Türkçe', ru: 'Русский', zh: '中文',
-  ko: '한국어', hi: 'हिन्दी'
-}
-export const INSTR_LANGS = ['en', 'es', 'fr', 'it', 'tr', 'ru', 'zh', 'hi', 'pl', 'ko']
-const DATE_LOCALES = {
-  en: 'en-GB', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT',
-  pl: 'pl-PL', tr: 'tr-TR', ru: 'ru-RU', zh: 'zh-CN', ko: 'ko-KR', hi: 'hi-IN'
-}
+// The languages 2J keeps complete. A profile saved with one that was withdrawn opens in Spanish.
+export const LANGS = { es: 'Español', en: 'English' }
+const DATE_LOCALES = { en: 'en-GB', es: 'es-ES' }
 
 const localePacks = import.meta.glob('../locales/*.js')
 const instrPacks = import.meta.glob('../instr/*.js')
@@ -34,13 +26,24 @@ const notify = () => { version++; subs.forEach(f => f()) }
 export const getLang = () => lang
 export const dateLocale = () => DATE_LOCALES[lang] || 'es-ES'
 
+// Counts whose wording changes with the number. Same rule as setsLabel: used only where the language has that wording.
+const COUNTS = {
+  '{0} workouts': { 1: '{0} workout' }, '{0} sessions': { 1: '{0} session' }, '{0} exercises': { 1: '{0} exercise' },
+  '{0} members in the centre': { 1: '{0} member in the centre' }, '{0} members assigned to you': { 1: '{0} member assigned to you' },
+  'Logged {0} sessions in the last 28 days.': { 1: 'Logged {0} session in the last 28 days.' },
+  'Last workout was {0} days ago.': { 0: 'Last workout was today.', 1: 'Last workout was yesterday.' },
+}
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
 export function t(s, ...args) {
+  const exact = args.length && COUNTS[s]?.[args[0]]
+  if (exact && (lang === 'en' || dict[exact])) s = exact
   let v = dict[s] || s
   if (typeof v !== 'string') return ''     // never "undefined" on screen: a missing key falls back to its English source, a missing source to nothing
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i])
   return v
 }
+// "1 series" is wrong in Spanish (and "1 sets" in English): one set uses the singular where the language has one.
+export const setsLabel = n => (Number(n) === 1 && (lang === 'en' || dict['{0} set']) ? t('{0} set', n) : t('{0} sets', n))
 // Instructions for an exercise in the current language (English steps as fallback).
 export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
 // Display name for an exercise in the current language — `ex.n` (always English, and the
@@ -50,13 +53,16 @@ export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
 // keeps its pack, then the English name. The overlay lives in lib/library/core.js (ES_NAME).
 let nameOverrides = {}
 export const setNameOverrides = map => { nameOverrides = map || {}; notify() }
-export const nameFor = ex => (ex && lang === 'es' && nameOverrides[ex.id]) || (ex && names && names[ex.id]) || (ex && ex.n) || ''
+const ownName = ex => (ex && lang === 'es' && nameOverrides[ex.id]) || (ex && names && names[ex.id]) || (ex && ex.n) || ''
+// Catalogue names and muscle/equipment words are stored in lower case; on screen only the first letter is capital ("Press de banca con mancuernas").
+export const cap = s => (typeof s === 'string' && s ? s.charAt(0).toLocaleUpperCase(dateLocale()) + s.slice(1) : s || '')
+export const nameFor = ex => cap(ownName(ex))
 
 async function loadLocale(l) {
   if (l === 'en') return { dict: {}, instr: null, names: null }
   const [locale, instructions, exerciseNames] = await Promise.all([
     localePacks['../locales/' + l + '.js'](),
-    INSTR_LANGS.includes(l) ? instrPacks['../instr/' + l + '.js']() : Promise.resolve(null),
+    instrPacks['../instr/' + l + '.js'] ? instrPacks['../instr/' + l + '.js']() : Promise.resolve(null),
     namePacks['../names/' + l + '.js'] ? namePacks['../names/' + l + '.js']() : Promise.resolve(null),
   ])
   return { dict: locale.default, instr: instructions?.default || null, names: exerciseNames?.default || null }

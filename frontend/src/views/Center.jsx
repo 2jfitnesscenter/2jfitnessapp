@@ -5,17 +5,18 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate } from '../lib/format.js'
 import { mediaUrl } from '../lib/media.js'
-import { agoText, signalText } from '../lib/coach-followup.js'
+import { agoText } from '../lib/coach-followup.js'
 import { TABS, STATUS_FILTERS, fetchCenterToday, fetchCenterMembers, fetchCenterTrainers, memberStatus, filterMembers, statusCounts, daysBetween } from '../lib/center.js'
 import Icon from '../components/Icon.jsx'
 import { Surface, Pill, ListSkeleton, EmptyState } from '../components/v2.jsx'
 import { Avatar, Segmented, Button } from '../components/ui.jsx'
+import CoachBoard from '../components/coach/CoachBoard.jsx'
 import { UserDetail } from './Admin.jsx'
 import './center.css'
 
-/* Gestión del centro V1 — Hoy · Miembros · Entrenadores. It only arranges what the app already knows: organizational assignments, the Coach follow-up engine, the derived workout
+/* Gestión del centro V1 — Hoy · Seguimiento · Miembros · Entrenadores: the one place for the members of the centre. It only arranges what the app already knows: organizational assignments, the Coach follow-up engine, the derived workout
    summary and the live presence (GET /api/center/*). Nothing is recomputed here and "active" never means "synced": activity is the last workout. */
-const TAB_LABEL = { today: 'Today', members: 'Members', trainers: 'Trainers' }
+const TAB_LABEL = { today: 'Today', follow: 'Follow-up', members: 'Members', trainers: 'Trainers' }
 
 function Person({ p, sub, onClick, trailing }) {
   const body = <><Avatar name={p.name} size={38} image={p.avatar ? mediaUrl(p.avatar) : null} />
@@ -32,7 +33,7 @@ function Block({ icon, title, count, hint, children, empty }) {
 }
 
 /* ------------------------------------------------------------------ Hoy */
-export function TodayView({ d, days, onDays, openMember, goMembers }) {
+export function TodayView({ d, days, onDays, openMember, goMembers, goFollow = () => {} }) {
   const a = d.activity
   const tiles = [['activeNow', 'Training now', 'dot'], ['trainedToday', 'Trained today', 'checkCircle'], ['trained7d', 'Trained in 7 days', 'calendar'], ['newMembers', 'New members', 'users'], ['neverTrained', 'Never trained', 'info']]
   return <>
@@ -40,17 +41,10 @@ export function TodayView({ d, days, onDays, openMember, goMembers }) {
       {tiles.map(([k, label, icon]) => <div key={k} className={'cm-tile' + (k === 'activeNow' && a[k] ? ' live' : '')}><Icon name={icon} /><b className="num">{a[k]}</b><span>{t(label)}</span></div>)}
     </div>
     <p className="cm-scope">{t(d.scope === 'all' ? '{0} members in the centre' : '{0} members assigned to you', d.members)} · {t('Activity is the last workout, not the last sync.')}</p>
+    <button type="button" className="cm-follow" onClick={goFollow}><Icon name="flag" /><span><b>{t(!d.attention.count ? 'Nobody needs attention' : d.attention.count === 1 ? '{0} member needs attention' : '{0} members need attention', d.attention.count)}</b><small>{t('Reviews in the next 7 days: {0}', d.upcoming.count)}</small></span><Icon name="chevronRight" className="chev" /></button>
     <div className="cm-grid">
       <Block icon="dot" title="Training now" count={d.activeNow.length} empty="Nobody is training right now">
         {d.activeNow.map(p => <Person key={p.id} p={p} sub={p.workout || t('Workout in progress')} onClick={() => openMember(p.id)} trailing={<Pill tone="acc">{t('Live')}</Pill>} />)}
-      </Block>
-      <Block icon="flag" title="Need attention" count={d.attention.count} hint={t('From the follow-up engine, with the reason.')} empty="Nobody needs attention">
-        {d.attention.list.map(p => <Person key={p.id} p={p} onClick={() => openMember(p.id)} sub={p.signals[0] ? signalText(p.signals[0]) : p.unreadable ? t('Saved data could not be read.') : t('Review')}
-          trailing={<span className="cm-when">{p.daysSince != null ? agoText(p.daysSince) : '—'}</span>} />)}
-        {d.attention.count > d.attention.list.length && <button type="button" className="cm-more" onClick={() => goMembers('')}>{t('See all in Members')}</button>}
-      </Block>
-      <Block icon="calendar" title="Upcoming reviews" count={d.upcoming.count} empty="No reviews in the next 7 days">
-        {d.upcoming.list.map(p => <Person key={p.id} p={p} onClick={() => openMember(p.id)} sub={p.nextReview ? fmtDate(p.nextReview) : ''} trailing={<span className="cm-when">{p.reviewIn === 0 ? t('Today') : p.reviewIn === 1 ? t('Tomorrow') : t('In {0} days', p.reviewIn)}</span>} />)}
       </Block>
       <Block icon="users" title="New members" count={d.newMembers.count} empty="No one joined recently">
         {d.newMembers.list.map(p => <Person key={p.id} p={p} onClick={() => openMember(p.id)} sub={t('Joined {0}', fmtDate(p.created))} trailing={<span className="cm-when">{p.workoutCount ? t('{0} workouts', p.workoutCount) : t('No workouts yet')}</span>} />)}
@@ -185,7 +179,8 @@ export default function Center() {
       <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Center management')}</h1><div className="sub">{t('Who is training, who needs you, and who looks after whom')}</div></div>
     </div>
     <Segmented className="cm-tabs" value={tab} onChange={v => go(v)} options={TABS.map(k => ({ value: k, label: t(TAB_LABEL[k]) }))} />
-    {tab === 'today' && (today ? <TodayView d={today} days={days} onDays={setDays} openMember={openFollow} goMembers={s => go('members', { status: s })} /> : <ListSkeleton rows={4} />)}
+    {tab === 'today' && (today ? <TodayView d={today} days={days} onDays={setDays} openMember={openFollow} goMembers={s => go('members', { status: s })} goFollow={() => go('follow')} /> : <ListSkeleton rows={4} />)}
+    {tab === 'follow' && <CoachBoard base="/center/member" />}
     {tab === 'members' && (members ? <MembersView data={members} today={members.today} admin={admin} filters={filters} setFilters={setFilters} onFollow={openFollow} onProfile={openProfile} /> : <ListSkeleton rows={5} />)}
     {tab === 'trainers' && (trainers ? <TrainersView d={trainers} onOpen={id => go('members', { trainer: id })} /> : <ListSkeleton rows={3} />)}
   </div>

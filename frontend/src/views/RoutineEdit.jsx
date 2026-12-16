@@ -160,7 +160,7 @@ export default function RoutineEdit() {
         }}>
           <Thumb ex={ex} />
           <div className="grow">
-            <div className="tt capitalize">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
+            <div className="tt">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
             <div className="ss">{isUnavailable(ex) ? <span style={{ color: 'var(--orange)' }}>{t('Not currently offered — skipped when you start this workout')}</span> : exLine(e, S.unit)}
               {e.dropset && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Dropset')}</span>}
               {e.backoff && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Back-off')}</span>}

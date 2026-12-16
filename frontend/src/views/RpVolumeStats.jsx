@@ -8,7 +8,7 @@ import { fmtNum } from '../lib/format.js'
 import { MUSCLE_GROUPS, MUSCLE_NAME, muscleOptsOf } from '../lib/muscles.js'
 import {
   LEVELS, weeklyGroupVolume, monthlyGroupVolume, groupVolumeForWeek, weekRangeLabel,
-  landmarksFor, zoneForVolume, ZONE_META, zoneCounts,
+  landmarksFor, zoneForVolume, ZONE_META, zoneCounts, canCalibrateVolume,
 } from '../lib/rp-volume.js'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { Segmented } from '../components/ui.jsx'
@@ -32,6 +32,7 @@ const WEEK_OFFSETS = [0, 1, 2, 3, 4]
 export default function RpVolumeStats() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
   const [period, setPeriod] = useState('week')
   const [sel, setSel] = useState(null)
   const opts = muscleOptsOf(S)
@@ -57,7 +58,7 @@ export default function RpVolumeStats() {
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginLeft: 8 }}><h1>{t('Volume analytics')}</h1></div>
-      <button className="iconbtn" onClick={() => nav('/settings/rp-volume')} aria-label={t('Calibrate volume zones')}><Icon name="gear" /></button>
+      {canCalibrateVolume(S, user) && <button className="iconbtn" onClick={() => nav('/settings/rp-volume')} aria-label={t('Calibrate volume zones')}><Icon name="gear" /></button>}
     </div>
 
     <Segmented className="seg-range" value={period} onChange={v => { setPeriod(v); setSel(null) }}

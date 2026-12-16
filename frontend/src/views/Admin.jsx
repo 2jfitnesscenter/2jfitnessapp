@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, ageFrom } from '../lib/format.js'
 import { workoutVolume, setsDone } from '../lib/history.js'
-import { t, nameFor } from '../lib/i18n.js'
+import { cap, t, nameFor, setsLabel } from '../lib/i18n.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Segmented, ChipSelect, Switch, Row } from '../components/ui.jsx'
@@ -70,7 +70,7 @@ function ProfileEditForm({ d, onSaved, close }) {
   const toast = useUI(s => s.toast)
   const [name, setName] = useState(d.user.name)
   const [birthDate, setBirthDate] = useState(d.birthDate || '')
-  const [body, setBody] = useState(d.body || 'male')
+  const [body, setBody] = useState(d.body || null)
   const [height, setHeight] = useState(d.height ?? '')
   const [primary, setPrimary] = useState(d.priorityMuscles || [])
   const [secondary, setSecondary] = useState(d.secondaryMuscles || [])
@@ -302,12 +302,12 @@ export function UserDetail({ id, onChanged, close }) {
       {u.admin && <span className="tag acc">{t('admin')}</span>}
       {!u.admin && u.trainer && <span className="tag acc">{t('trainer')}</span>}
       {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>{t('disabled')}</span>}
-      {u.invitedBy && <span className="tag">{t('invite {0}', u.invitedBy)}</span>}
-      <span className="tag">{t('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
+      {u.invitedBy && <span className="tag nocap">{t('invite {0}', u.invitedBy)}</span>}
+      <span className="tag nocap">{t('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
     </div>
     <div className="tiles" style={{ textAlign: 'left' }}>
       <div className="tile"><div className="l">{t('Age')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{age ?? '—'}</div></div>
-      <div className="tile"><div className="l">{t('Sex')}</div><div className="v capitalize" style={{ fontSize: '1.1rem' }}>{t(d.body === 'female' ? 'Female' : 'Male')}</div></div>
+      <div className="tile"><div className="l">{t('Sex')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.body ? t(d.body === 'female' ? 'Female' : 'Male') : t('Not set')}</div></div>
       <div className="tile"><div className="l">{t('Height')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.height ? d.height + ' cm' : '—'}</div></div>
       <div className="tile"><div className="l">{t('Weight')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.latestWeight ? fmtNum(d.latestWeight.w) + ' ' + d.unit : '—'}</div></div>
       <div className="tile"><div className="l">{t('Workouts')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.workouts.length}</div></div>
@@ -358,7 +358,7 @@ export function UserDetail({ id, onChanged, close }) {
     {d.workouts.length ? <div className="list" style={{ gap: 0 }}>
       {d.workouts.slice(0, 60).map(w => <div key={w.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
         <div><div className="small" style={{ fontWeight: 600 }}>{w.name}</div>
-          <div className="dim" style={{ fontSize: '.72rem' }}>{fmtDate(w.d, true)} · {fmtDur((w.end || w.start) - w.start)} · {t('{0} sets', setsDone(w))}{w.prs?.length ? ' · ' + t('{0} PR', w.prs.length) : ''}</div></div>
+          <div className="dim" style={{ fontSize: '.72rem' }}>{fmtDate(w.d, true)} · {fmtDur((w.end || w.start) - w.start)} · {setsLabel(setsDone(w))}{w.prs?.length ? ' · ' + t('{0} PR', w.prs.length) : ''}</div></div>
         <span className="small muted">{fmtVol(w.vol ?? workoutVolume(w), d.unit)}</span>
       </div>)}
     </div> : <div className="empty small">{t('No workouts logged.')}</div>}
@@ -366,8 +366,11 @@ export function UserDetail({ id, onChanged, close }) {
 }
 
 // Sheet content — opened from the compact "Invite codes" nav card below.
-function InvitesSheet({ invites, reload }) {
+// Owns its list: a sheet's props are frozen at the moment it opens, so a new or revoked code would not show until it was reopened.
+function InvitesSheet({ initial, onChanged }) {
   const toast = useUI(s => s.toast)
+  const [invites, setInvites] = useState(initial)
+  const reload = () => { api('/api/admin/invites').then(d => setInvites(d.invites)).catch(e => toast(e.message)); onChanged() }
   const gen = () => api('/api/admin/invites/new', { method: 'POST', body: '{}' })
     .then(({ invite }) => { navigator.clipboard?.writeText(invite.code).catch(() => {}); toast(t('Code {0} created & copied', invite.code)); reload() })
     .catch(e => toast(e.message))
@@ -441,7 +444,7 @@ function ExerciseLibrarySheet({ initialHidden, close }) {
         const isHidden = hidden.has(e.id)
         return <div key={e.id} className="item" onClick={() => toggle(e.id, !isHidden)} style={isHidden ? { opacity: .5 } : null}>
           <Thumb ex={e} />
-          <div className="grow"><div className="tt capitalize">{nameFor(e)}{RECOMMENDED.has(e.id) && <span className="lib-2j">2J</span>}</div>
+          <div className="grow"><div className="tt">{nameFor(e)}{RECOMMENDED.has(e.id) && <span className="lib-2j">2J</span>}</div>
             <div className="ss">{metaLine(e)}</div></div>
           <span className={'tag' + (isHidden ? '' : ' acc')}>{isHidden ? t('Hidden') : t('Visible')}</span>
         </div>
@@ -480,6 +483,8 @@ function AdminNavCard({ icon, tint, title, tag, sub, onClick }) {
   </div>
 }
 
+const AdminGroup = ({ title, children }) => <section className="adm-group" aria-label={title}><h3 className="set-grp">{title}</h3>{children}</section>
+
 function ExerciseLibraryNav() {
   const openSheet = useUI(s => s.openSheet)
   const [hidden, setHidden] = useState(null)   // Set of ids, once loaded
@@ -517,7 +522,7 @@ function EquipmentAvailabilitySheet({ initialUnavailable, close }) {
       {ALL_EQUIPMENT.map(eq => {
         const off = unavailable.has(eq)
         return <div key={eq} className="item" onClick={() => toggle(eq, !off)} style={off ? { opacity: .5 } : null}>
-          <div className="grow"><div className="tt capitalize">{t(eq)}</div></div>
+          <div className="grow"><div className="tt">{cap(t(eq))}</div></div>
           <span className={'tag' + (off ? '' : ' acc')}>{off ? t('Unavailable') : t('Available')}</span>
         </div>
       })}
@@ -601,49 +606,42 @@ export default function Admin() {
       </div>)}
     </div>}
 
-    <AdminNavCard icon="grid" tint="var(--green)" title={t('Center management')}
-      sub={t('Today, members and trainers in one place')} onClick={() => nav('/center')} />
+    <AdminGroup title={t('Members')}>
+      <AdminNavCard icon="grid" tint="var(--green)" title={t('Center management')}
+        sub={users ? t('{0} users · {1} active this week', users.length, activeCount) : t('Loading…')} onClick={() => nav('/center')} />
+      <AdminNavCard icon="link" tint="var(--blue)" title={t('Invite codes')}
+        sub={invites ? t('{0} unused · {1} redeemed', invites.filter(i => !i.usedBy).length, invites.filter(i => i.usedBy).length) : t('Loading…')}
+        onClick={() => openSheet(() => <InvitesSheet initial={invites} onChanged={loadInvites} />)} />
+      <AdminNavCard icon="clipboard" tint="var(--purple)" title={t('Questionnaire templates')}
+        sub={t('Create, version and publish member intake forms')} onClick={() => nav('/admin/followup/templates')} />
+      <AdminNavCard icon="flag" tint="var(--orange)" title={t('Community reports')}
+        sub={t('Review member reports and remove content when needed')} onClick={() => nav('/admin/social-reports')} />
+    </AdminGroup>
 
-    <AdminNavCard icon="dumbbell" tint="var(--indigo)" title={t('Trainer panel')} tag={t('Desktop')}
-      sub={t('Build and assign routines for your members — best used on a computer.')} onClick={() => nav('/trainer')} />
+    <AdminGroup title={t('Content')}>
+      <AdminNavCard icon="dumbbell" tint="var(--indigo)" title={t('Trainer panel')} tag={t('Desktop')}
+        sub={t('Build and assign routines for your members — best used on a computer.')} onClick={() => nav('/trainer')} />
+      <AdminNavCard icon="bell" tint="var(--acc)" title={t('News / Notices')}
+        sub={t('Announcements shown on every member’s Home')} onClick={() => nav('/admin/news')} />
+      <AdminNavCard icon="trophy" tint="var(--yellow)" title={t('Premium training programs')}
+        sub={t('Catalogue, covers, featured programs and what members can start')} onClick={() => nav('/premium/manage')} />
+      <AdminNavCard icon="flag" tint="var(--yellow)" title={t('Oposiciones')}
+        sub={t('Official profiles, tests, minimum marks and sources of each convocatoria')} onClick={() => nav('/oposiciones/manage')} />
+      <ExerciseLibraryNav />
+    </AdminGroup>
 
-    <AdminNavCard icon="chartLine" tint="var(--orange)" title={t('Follow-up')}
-      sub={t('Who needs attention, upcoming reviews and who is on track')} onClick={() => nav('/admin/attention')} />
+    <AdminGroup title={t('Room')}>
+      <AdminNavCard icon="dumbbell" tint="var(--acc)" title={t('Room admin')}
+        sub={t('Manage who’s checked into the Bunker and the room screen’s own settings')} onClick={() => nav('/admin/bunker')} />
+      <EquipmentAvailabilityNav />
+    </AdminGroup>
 
-    <AdminNavCard icon="clipboard" tint="var(--purple)" title={t('Questionnaire templates')}
-      sub={t('Create, version and publish member intake forms')} onClick={() => nav('/admin/followup/templates')} />
-
-    <AdminNavCard icon="users" tint="var(--blue)" title={t('Members')}
-      sub={users ? t('{0} users · {1} active this week', users.length, activeCount) : t('Loading…')} onClick={() => nav('/admin/members')} />
-
-    <AdminNavCard icon="flag" tint="var(--orange)" title={t('Community reports')}
-      sub={t('Review member reports and remove content when needed')} onClick={() => nav('/admin/social-reports')} />
-
-    <AdminNavCard icon="link" tint="var(--blue)" title={t('Invite codes')}
-      sub={invites ? t('{0} unused · {1} redeemed', invites.filter(i => !i.usedBy).length, invites.filter(i => i.usedBy).length) : t('Loading…')}
-      onClick={() => openSheet(close => <InvitesSheet invites={invites} reload={loadInvites} close={close} />)} />
-
-    <AdminNavCard icon="sparkles" tint="var(--purple)" title={t('Artificial intelligence')}
-      sub={t('AI Coach, trainer panel AI and auxiliary AI — status and controls')} onClick={() => nav('/admin/ai')} />
-
-    <AdminNavCard icon="gear" tint="var(--indigo)" title={t('App features')}
-      sub={t('Choose which modules your gym offers to members')} onClick={() => nav('/admin/features')} />
-
-    <AdminNavCard icon="trophy" tint="var(--yellow)" title={t('Premium training programs')}
-      sub={t('Catalogue, covers, featured programs and what members can start')} onClick={() => nav('/premium/manage')} />
-    <AdminNavCard icon="flag" tint="var(--yellow)" title={t('Oposiciones')}
-      sub={t('Official profiles, tests, minimum marks and sources of each convocatoria')} onClick={() => nav('/oposiciones/manage')} />
-
-    <AdminNavCard icon="bell" tint="var(--acc)" title={t('News / Notices')}
-      sub={t('Announcements shown on every member’s Home')} onClick={() => nav('/admin/news')} />
-
-    <AdminNavCard icon="dumbbell" tint="var(--acc)" title={t('Room admin')}
-      sub={t('Manage who’s checked into the Bunker and the room screen’s own settings')} onClick={() => nav('/admin/bunker')} />
-
-    <ExerciseLibraryNav />
-
-    <EquipmentAvailabilityNav />
-
-    <AdminIntegrations />
+    <AdminGroup title={t('Settings')}>
+      <AdminNavCard icon="gear" tint="var(--indigo)" title={t('App features')}
+        sub={t('Choose which modules your gym offers to members')} onClick={() => nav('/admin/features')} />
+      <AdminNavCard icon="sparkles" tint="var(--purple)" title={t('Artificial intelligence')}
+        sub={t('AI Coach, trainer panel AI and auxiliary AI — status and controls')} onClick={() => nav('/admin/ai')} />
+      <AdminIntegrations />
+    </AdminGroup>
   </div>
 }

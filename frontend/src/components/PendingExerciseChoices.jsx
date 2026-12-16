@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { t } from '../lib/i18n.js'
+import { cap, t } from '../lib/i18n.js'
 
 // A scanned exercise name that was close to more than one library exercise — matchExercise()
 // deliberately refuses to guess between them (see lib/import-csv.js's matchExerciseCandidates)
@@ -13,9 +13,9 @@ export default function PendingExerciseChoices({ pendingChoices, onChoose }) {
   return <>
     <h4 className="sec">{t('Did you mean one of these?')}</h4>
     {pendingChoices.map(p => <div key={p.exId} style={{ marginBottom: 14 }}>
-      <div className="small dim capitalize" style={{ marginBottom: 6 }}>{p.name}</div>
+      <div className="small dim" style={{ marginBottom: 6 }}>{cap(p.name)}</div>
       <div className="row" style={{ flexWrap: 'wrap', gap: 7 }}>
-        {p.candidates.map(c => <button key={c.id} className="chip capitalize" onClick={() => onChoose(p.exId, c.id)}>{c.n}</button>)}
+        {p.candidates.map(c => <button key={c.id} className="chip" onClick={() => onChoose(p.exId, c.id)}>{cap(c.n)}</button>)}
         <button className="chip dim" onClick={() => onChoose(p.exId, null)}>{t('None of these')}</button>
       </div>
     </div>)}

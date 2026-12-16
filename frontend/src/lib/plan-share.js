@@ -147,7 +147,7 @@ export function mergePlan(s, bundle, { schedule, asProgram, programName, program
     Object.entries(bundle.week || {}).forEach(([d, oldId]) => { if (ridMap[oldId]) week[d] = ridMap[oldId] })
     const program = {
       id: uid(), name: programName || bundle.name || t('New program'), emoji: programEmoji || 'sparkles',
-      routineIds: bundle.routines.map(r => ridMap[r.id]).filter(Boolean), week
+      routineIds: bundle.routines.map(r => ridMap[r.id]).filter(Boolean), week, activatedAt: Date.now()
     }
     s.programs = s.programs || []
     s.programs.push(program)

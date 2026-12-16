@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { fmtVol, fmtDate } from '../lib/format.js'
+import { fmtVol, fmtDate, fmtNum } from '../lib/format.js'
 import { setsDone } from '../lib/history.js'
-import { t } from '../lib/i18n.js'
+import { t, setsLabel } from '../lib/i18n.js'
 import { workoutDetailSheet, openEventDetail } from '../sheets.jsx'
 import Icon from './Icon.jsx'
 import BodyMap from './BodyMap.jsx'
@@ -55,7 +55,7 @@ export function LastWorkoutCard({ S }) {
       <div className="home-half-ttl">{t('Last workout')}</div>
       <Icon name="chevronRight" className="chev" style={{ fontSize: 15 }} />
     </div>
-    <div className="home-half-sub">{Number.isFinite(w.vol) ? t('{0} sets · {1}', setsDone(w), fmtVol(w.vol, S.unit)) : t('{0} sets', setsDone(w))}</div>
+    <div className="home-half-sub">{Number.isFinite(w.vol) ? t('{0} sets · {1}', setsDone(w), fmtVol(w.vol, S.unit)) : setsLabel(setsDone(w))}</div>
     <div className="home-bodymap-sm tappable" style={{ cursor: 'pointer' }} onClick={openMap}>
       <BodyMap load={loadOfWorkouts([w], null, muscleOptsOf(S))} body={S.body} />
     </div>
@@ -173,7 +173,7 @@ export function BodyCompositionCard({ S, nav }) {
   if (!rows.length) return null
   return <button className="card tappable" style={{ textAlign: 'left', width: '100%' }} onClick={() => nav('/measurements')}>
     <div className="row between" style={{ marginBottom: 8 }}><h2 style={{ margin: 0 }}>{t('Body composition')}</h2><Icon name="chevronRight" className="chev" /></div>
-    <div className="tiles">{rows.map(r => <div key={r.key} className="tile"><div className="l">{t(r.label)}</div><div className="v" style={{ fontSize: 22 }}>{Math.round(r.v * 10) / 10}<span className="dim small"> {r.unit}</span></div></div>)}</div>
+    <div className="tiles">{rows.map(r => <div key={r.key} className="tile"><div className="l">{t(r.label)}</div><div className="v" style={{ fontSize: 22 }}>{fmtNum(Math.round(r.v * 10) / 10)}<span className="dim small"> {r.unit}</span></div></div>)}</div>
     <div className="small dim" style={{ marginTop: 6 }}>{t('Last scan {0}', fmtDate(rows[0].d, true))}</div>
   </button>
 }

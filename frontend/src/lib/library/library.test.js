@@ -292,7 +292,7 @@ describe('search, families, scopes (app layer, Spanish)', () => {
     const { exOr } = await import('../exercises.js')
     for (const id of Object.keys(DEPRECATED)) {
       expect(exOr(id).missing).toBeUndefined()
-      expect(i18n.nameFor(exOr(id))).toBe(esNames[id])
+      expect(i18n.nameFor(exOr(id))).toBe(i18n.cap(esNames[id]))
     }
   })
   it('favourites toggle on the member state; recents come from real workouts', () => {

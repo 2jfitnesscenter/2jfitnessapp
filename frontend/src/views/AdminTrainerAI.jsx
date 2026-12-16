@@ -59,7 +59,7 @@ export default function AdminTrainerAI() {
   return <div className="card" style={{ borderColor: live ? 'var(--acc)' : undefined }}>
     <div className="row between" style={{ marginBottom: 8 }}>
       <h2 style={{ margin: 0 }}>{t('Trainer panel AI')}</h2>
-      <Switch checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
+      <Switch label={t('Trainer panel AI')} checked={!!d.enabled} disabled={busy} onChange={v => patch({ enabled: v })} />
     </div>
     <div className="dim small" style={{ marginBottom: 10, lineHeight: 1.5 }}>
       {t('Lets trainers draft a member’s routines with AI from the desktop panel. Always Claude, and completely independent of the member-facing Coach above — this can be on even if that one is off, or the other way around.')}

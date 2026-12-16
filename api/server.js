@@ -20,6 +20,8 @@ import { dropScanJobsFor } from './lib/scan-jobs.js';
 import * as aiMetrics from './lib/ai-metrics.js';
 import * as trainerJobs from './coach/trainer-jobs.js';
 import { auxAIRoutes } from './lib/aux-ai-routes.js';
+import * as auxConfig from './lib/aux-ai-config.js';
+import * as trainerAI from './coach/trainer-ai.js';
 import { matchImportExercises } from './lib/import-exercise-match.js';
 import { readState, writeState, setStateWriteHook } from './lib/state-store.js';
 import { openSync, mutate, directReceipt, saveDirect, trainerReceipt, saveTrainer } from './lib/sync.js';
@@ -67,6 +69,9 @@ import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
 import { cleanEquipment, setOfficialGymEquipment, gymEquipmentContext } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
+import { VERSION_CAP } from './lib/next-routine.js';
+import { nextRoutineRoutes } from './lib/next-routine-routes.js';
+import { reviewRequestRoutes } from './lib/review-request.js';
 import { sanitizeRoutineBlocks, sanitizePlanMeta, enforcePlanPolicy, blockTypesOf } from './lib/plan-meta.js';
 import { expectedOrigins } from './lib/webauthn-origins.js';
 import { sanitizeFollowUp, followUpSummary, addReview, nextReview, lastReview, templateKeys } from './lib/followup.js';
@@ -74,6 +79,7 @@ import { coachFollowUpRoutes, recordPrivateEvent, canAccessMember } from './lib/
 import { emptyPrivate, normalizePrivate, timeline as followupProfessionalTimeline } from './lib/coach-followup-private.js';
 import { followUpV2Routes } from './lib/followup-v2-routes.js';
 import * as followUpAI from './coach/followup-ai.js';
+import * as nextRoutineAI from './coach/next-routine-ai.js';
 import { encrypt as encryptAtRest, decrypt as decryptAtRest } from './lib/crypto.js';
 import { markReviewed, setCycleDates, markProgramReviewed, setProgramCycleDates, routineReviews } from './lib/routine-review.js';
 import { appendSecurityEvent, eventsFor, eventsForAdmin } from './lib/security-audit.js';
@@ -660,7 +666,6 @@ function requireTrainer(req, res) {
 // equipment-availability change (never part of a routine/program object to begin with), must
 // not spam a new version. Capped per id so a routine saved often over months doesn't grow the
 // member's state file without bound; the cap only trims the oldest entries, never the live one.
-const VERSION_CAP = 20;
 function snapshotVersionIfChanged(S, key, oldObj, newObj) {
   const strip = o => { const { id, ...rest } = o; return rest; };
   if (JSON.stringify(strip(oldObj)) === JSON.stringify(strip(newObj))) return;
@@ -1165,6 +1170,8 @@ const routes = {
   ...assistedLink.routes,
   ...centerRoutes({ db, json, requireTrainer, isAdmin, isTrainer, readState, stateFingerprint, livePresence }),
   ...coachFollowUpRoutes(coachDeps),
+  ...reviewRequestRoutes({ db, json, readSession, isTrainer, readState, saveDb, sendPush }),
+  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai: nextRoutineAI, sendPush }),
   ...followUpV2Routes({ db, json, readBody, readSession, requireAdmin, requireTrainer, isAdmin, isTrainer, saveDb, readState, dataDir: DATA, followupPhotosDir,
     existingTimeline: (member, S) => {
       const encrypted = member.followUp?.privateNotesEncrypted;
@@ -1200,8 +1207,10 @@ const routes = {
   // the app it was before the feature existed.
   'GET /api/config': async (req, res) => {
     const coach = coachConfig.publicConfig();
+    // The gym's other two AIs, each with its own credential: named only when connected, so no button offers what would answer "not configured".
+    const ai = { scan: !!auxConfig.publicConfig(), trainer: !!trainerAI.publicConfig() };
     json(res, 200, {
-      invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}),
+      invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}), ...(ai.scan || ai.trainer ? { ai } : {}),
       gymProfile: { availableEquipment: gymProfileConfig.load() },
       // Gym-wide, like the equipment: the admin's library corrections and the catalogue revision, so
       // every device (and its offline copy) learns about an edit the next time it asks.
@@ -1422,7 +1431,7 @@ const routes = {
     saveDb();
     db.users.filter(isAdmin).forEach(a => sendPush(a.id, {
       title: 'Solicitud de recuperación', body: `${name} ha perdido su passkey`,
-      tag: 'recovery-request-' + reqRecord.id, url: '#/admin/members'
+      tag: 'recovery-request-' + reqRecord.id, url: '#/center?tab=members'
     }));
     json(res, 200, { ok: true });
   },
@@ -1996,7 +2005,7 @@ const routes = {
       // Basic profile — set at registration or edited here, read by the AI Coach too
       // (api/coach/payload.js). birthDate stays a date, never a stored age.
       birthDate: S.birthDate || null,
-      body: S.body === 'female' ? 'female' : 'male',
+      body: ['female', 'male'].includes(S.body) ? S.body : null,   // null = the member never said
       height: Number.isFinite(S.height) && S.height > 0 ? S.height : null,
       // Muscle priorities (frontend/src/lib/muscle-priority.js slugs) — feed both the quick PPL plan
       // (starter.js's buildPlan, mirrored below) and the AI Coach's exercise selection.
@@ -2047,7 +2056,7 @@ const routes = {
     if (body.birthDate !== undefined) {
       S.birthDate = body.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(body.birthDate) ? body.birthDate : null;
     }
-    if (body.body !== undefined) S.body = body.body === 'female' ? 'female' : 'male';
+    if (body.body !== undefined) S.body = ['female', 'male'].includes(body.body) ? body.body : null;
     if (body.height !== undefined) {
       const h = Math.round(Number(body.height));
       S.height = h > 0 && h <= 250 ? h : null;
@@ -2415,7 +2424,7 @@ const routes = {
     const program = {
       id: crypto.randomBytes(9).toString('base64url'),
       name: `Plan rápido (${GOAL_LABEL_ES[body.goal] || GOAL_LABEL_ES.longevity})`,
-      emoji: 'sparkles', routineIds: routines.map(r => r.id), week
+      emoji: 'sparkles', routineIds: routines.map(r => r.id), week, activatedAt: Date.now()
     };
     S.programs = [...(S.programs || []), program];
     S.activeProgramId = program.id;
@@ -3551,6 +3560,7 @@ const routes = {
     const program = { id: existingIdx >= 0 ? body.programId : crypto.randomBytes(9).toString('base64url'), name, emoji: String(body.emoji || 'folder').slice(0, 20), routineIds, week };
     const programMeta = sanitizePlanMeta(body.meta);
     if (programMeta) program.meta = programMeta;
+    if (S.programs[existingIdx]?.activatedAt) program.activatedAt = S.programs[existingIdx].activatedAt;
     const cover = coverFromBody(body, existingIdx >= 0 ? S.programs[existingIdx] : null);
     if (cover.error) return json(res, 400, { error: cover.error });
     if (cover.image) program.image = cover.image;

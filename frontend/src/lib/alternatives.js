@@ -16,7 +16,7 @@
 // break score ties and label the match.
 import { EXIDX, allExercises } from './exercises.js'
 import { musclesOf, muscleOptsOf } from './muscles.js'
-import { variantsFor, isDeprecated, facets } from './library/index.js'
+import { variantsFor, isDeprecated, isRecommended, facets } from './library/index.js'
 import { compatibleWithGym, unavailableAtGym } from './gym-profiles.js'
 
 // "Same equipment" is the Library's canonical equipment (band = resistance band, barbell = olympic barbell), not the
@@ -106,4 +106,27 @@ export function matchesQuickFilter(key, ex, ref) {
   if (!f?.eq) return true
   const id = equipmentOfEx(ex)
   return id ? f.eq.includes(id) : f.raw.includes(ex?.eq)
+}
+
+/* "Machine busy": someone is on it, so what is there RIGHT NOW that does the same job? Only 2J's recommended exercises with what this gym really has, nothing already
+   in today's session and nothing that needs the same station (the rack, the cable tower, the same machine). Each machine is its own station, so another machine
+   for the same muscle is a fair answer; the same movement on that machine is not. The same movement goes first, then the same muscle group; and one option per kind
+   of equipment first: if the dumbbells are taken too, the next line is something else. */
+const OWN_STATION = new Set(['machine', 'selectorized', 'plate_loaded', 'sled'])
+export const busyLabel = ex => (['barbell', 'ez_bar', 'dumbbell', 'kettlebell', 'plate'].includes(equipmentOfEx(ex)) ? 'Equipment in use' : 'Machine in use')
+export const canBeBusy = ex => { const eq = equipmentOfEx(ex); return !!eq && !['bodyweight', 'band', 'mat'].includes(eq) }
+export function busyAlternatives(S, exerciseId, { inSession = [], limit = 3 } = {}) {
+  const ref = EXIDX[exerciseId]
+  if (!ref) return []
+  const of = facets(ref) || {}, skip = new Set([exerciseId, ...inSession])
+  const closeness = ex => { const f = facets(ex) || {}; return f.pattern && f.pattern === of.pattern ? 3 : f.movement && f.movement === of.movement ? 2 : (f.group && f.group === of.group) || (!!ref.tg && ex.tg === ref.tg) ? 1 : 0 }
+  const good = allExercises(S).filter(ex => !skip.has(ex.id) && isRecommended(ex.id) && !isDeprecated(ex.id) && compatibleWithGym(S, ex)
+    && (facets(ex)?.movement === 'mobility') === (of.movement === 'mobility') && (ex.bp === 'cardio') === (ref.bp === 'cardio'))
+    .map(ex => ({ ex, near: closeness(ex), sameEquipment: sameEquipment(ex, ref) }))
+    .filter(a => a.near > 0 && !(a.sameEquipment && (a.near > 1 || !OWN_STATION.has(equipmentOfEx(a.ex)))))
+    .sort((a, b) => b.near - a.near || Number(b.ex.tg === ref.tg) - Number(a.ex.tg === ref.tg))
+  const kinds = new Set(), first = [], rest = []
+  for (const a of good) { const k = a.near + ':' + equipmentOfEx(a.ex); (kinds.has(k) ? rest : first).push(a); kinds.add(k) }
+  const order = [...first, ...rest].sort((a, b) => b.near - a.near)
+  return order.slice(0, limit)
 }

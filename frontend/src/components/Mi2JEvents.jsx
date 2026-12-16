@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from 'react'
-import { t, nameFor } from '../lib/i18n.js'
+import { cap, t, nameFor } from '../lib/i18n.js'
 import { EXIDX } from '../lib/exercises.js'
 import { fmtNum, fmtDate, todayISO } from '../lib/format.js'
 import { TIER_COLOR, rankLabel, rankEmblemUrl, RANK_GROUP_NAME } from '../lib/rank.js'
@@ -109,7 +109,7 @@ export function EventRow({ ev, unit, onOpen }) {
     <span className="evrow-art"><Art v={v} /></span>
     <span className="evrow-m">
       <span className="evrow-k" style={{ color: v.accent }}>{v.kicker}</span>
-      <span className={'evrow-t' + (['pr', 'e1rm', 'lift'].includes(ev.type) ? ' capitalize' : '')}>{v.title}{v.result && <b> · {v.result}</b>}</span>
+      <span className="evrow-t">{cap(v.title)}{v.result && <b> · {v.result}</b>}</span>
       {v.detail && <span className="evrow-d">{v.detail}</span>}
     </span>
     {onOpen && <Icon name="chevronRight" className="chev" />}

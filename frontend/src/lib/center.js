@@ -9,7 +9,7 @@ export const fetchCenterToday = (days = 7) => api('/api/center/today?days=' + en
 export const fetchCenterMembers = () => api('/api/center/members')
 export const fetchCenterTrainers = () => api('/api/center/trainers')
 
-export const TABS = ['today', 'members', 'trainers']
+export const TABS = ['today', 'follow', 'members', 'trainers']
 const DAY = 86400000
 const dayMs = iso => Date.parse(String(iso).slice(0, 10) + 'T12:00:00Z')
 export const daysBetween = (fromIso, toIso) => Math.round((dayMs(toIso) - dayMs(fromIso)) / DAY)

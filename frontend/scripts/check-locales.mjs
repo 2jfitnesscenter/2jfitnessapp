@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Spanish is the maintained, strict translation catalogue. The other ten translated packs
-// predate that policy and have known gaps: report their coverage without making that historic
-// debt block unrelated work. CI still fails for malformed packs, non-string values, keys that
+// Spanish is the maintained, strict translation catalogue and, with the English source, the only one the app ships.
+// CI fails for malformed packs, non-string values, keys that
 // do not exist in Spanish, or a source string used through t('...') that Spanish forgot.
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,7 +10,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const localesDir = join(root, 'src', 'locales')
 const files = readdirSync(localesDir).filter(f => f.endsWith('.js')).sort()
-const delayed = new Set(['de', 'fr', 'hi', 'it', 'ko', 'pl', 'pt', 'ru', 'tr', 'zh'])
 let failed = false
 const fail = message => { failed = true; console.error(message) }
 
@@ -43,6 +41,11 @@ const walk = dir => {
     }
     if (!/\.(js|jsx)$/.test(entry.name)) continue
     const source = readFileSync(path, 'utf8')
+    // t(condition ? 'A' : 'B'): both branches are source strings too.
+    const branches = /\bt\([^'"()]*(?:\([^()]*\)|'[^'\n]*'|[^'"()])*?\?\s*(['"])((?:\\.|(?!\1)[^\n])*?)\1\s*:\s*(['"])((?:\\.|(?!\3)[^\n])*?)\3/g
+    for (const m of source.matchAll(branches)) for (const [q, text] of [[m[1], m[2]], [m[3], m[4]]]) {
+      if (/[A-Za-z]/.test(text)) sourceKeys.add(Function(`"use strict";return ${q}${text}${q}`)())
+    }
     const pattern = /\bt\(\s*(['"])((?:\\.|(?!\1)[\s\S])*?)\1/g
     for (const match of source.matchAll(pattern)) {
       try { sourceKeys.add(Function(`"use strict";return ${match[1]}${match[2]}${match[1]}`)()) }
@@ -65,8 +68,7 @@ for (const [lang, dict] of locales) {
   report.locales[lang] = { translated: reference.size - missing.length, total: reference.size, coverage, missing }
   const status = missing.length ? `${missing.length} missing` : 'complete'
   console.log(`${lang}: ${reference.size - missing.length}/${reference.size} (${coverage}%) — ${status}`)
-  if (missing.length && delayed.has(lang)) console.log(`  ${missing.slice(0, 20).map(JSON.stringify).join(', ')}${missing.length > 20 ? ', …' : ''}`)
-  if (missing.length && !delayed.has(lang)) fail(`${lang}.js must be complete`)
+  if (missing.length) fail(`${lang}.js must be complete`)
 }
 
 const reportFile = join(root, 'locale-coverage.json')

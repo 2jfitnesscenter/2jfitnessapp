@@ -5,7 +5,7 @@ import GymProfile, { GymCompatibility } from '../components/GymProfile.jsx'
 import { compatibleWithGym } from '../lib/gym-profiles.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
-import { effectiveRoutine, workingSets, lastEntryFor, bestWeightFor, trackedWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, effortOf, feelFor, effortColor, EFFORT_COLOR_VAR, fmtSec } from '../lib/history.js'
+import { effectiveRoutine, workingSets, lastEntryFor, bestWeightFor, trackedWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, swapForBusy, effortOf, feelFor, effortColor, EFFORT_COLOR_VAR, fmtSec } from '../lib/history.js'
 import { supersetGroupInfo, supersetLabel } from '../lib/superset-colors.js'
 import { fmtNum, fmtDate, todayISO, exCount, DAYN, ageFrom } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
@@ -16,7 +16,8 @@ import ExerciseMeta from '../components/ExerciseMeta.jsx'
 import WorkoutProgress from '../components/WorkoutProgress.jsx'
 import NextUp from '../components/NextUp.jsx'
 import { nextUnit } from '../lib/training-v3.js'
-import { startFlow, expressSessionSheet, exercisePicker, alternativesSheet, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, setTypeSheet, platesSheet } from '../sheets.jsx'
+import { startFlow, expressSessionSheet, exercisePicker, alternativesSheet, busyMachineSheet, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, setTypeSheet, platesSheet } from '../sheets.jsx'
+import { busyLabel, canBeBusy } from '../lib/alternatives.js'
 import { handoffToBunker } from '../lib/bunker-api.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Segmented } from '../components/ui.jsx'
@@ -289,7 +290,7 @@ const perSideLabel = (S, ex, w) => {
 }
 
 /* ---------- DETAILED view: one exercise block with every set visible ---------- */
-function ExerciseBlock({ entryIdx, compact, rpFinished, ssLabel, prefs, onToggle, onPad, onPlates, onAddSet, onRemoveSet, onStartTimed, onSetType, onReplace, rec, onRec }) {
+function ExerciseBlock({ entryIdx, compact, rpFinished, ssLabel, prefs, onToggle, onPad, onPlates, onAddSet, onRemoveSet, onStartTimed, onSetType, onReplace, onBusy, rec, onRec }) {
   const S = useStore(s => s.S)
   const working = useUI(s => s.work)
   const entry = S.active.entries[entryIdx]
@@ -412,6 +413,7 @@ function ExerciseBlock({ entryIdx, compact, rpFinished, ssLabel, prefs, onToggle
         <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
       </div>
     </div>
+    {onBusy && <button className="chip wk-busy" onClick={onBusy}><Icon name="clock" />{t(busyLabel(ex))}</button>}
     {!S.active?.past && !compatibleWithGym(S, ex) && <button className="chip" onClick={onReplace}><GymCompatibility ex={ex} /> · {t('Change exercise')}</button>}
     <ExerciseMeta ex={ex} cardio={cardio} target={targetLine(entry, S.unit)} rest={restSecondsFor(entry, S)} best={best} unit={S.unit}
       lastText={lastWorkingText(entry.id, last)} />
@@ -461,7 +463,7 @@ function ExerciseBlock({ entryIdx, compact, rpFinished, ssLabel, prefs, onToggle
 }
 
 /* ---------- SIMPLE view: one exercise, one set, big targets ---------- */
-function SimpleExercise({ entryIdx, unitEntries, ssInfo, prefs, onToggle, onPad, onPlates, onAddSet, onSetType, onStartTimed, onReplace, onFocus, onNextUnit, isLastUnit, rec, onRec }) {
+function SimpleExercise({ entryIdx, unitEntries, ssInfo, prefs, onToggle, onPad, onPlates, onAddSet, onSetType, onStartTimed, onReplace, onBusy, onFocus, onNextUnit, isLastUnit, rec, onRec }) {
   const S = useStore(s => s.S)
   const working = useUI(s => s.work)
   const entry = S.active.entries[entryIdx]
@@ -518,6 +520,7 @@ function SimpleExercise({ entryIdx, unitEntries, ssInfo, prefs, onToggle, onPad,
           lastText={lastWorkingText(entry.id, last)} />
         <CardioTestHint S={S} ex={ex} entry={entry} />
         <button className="tag swap nocap" onClick={onReplace}><Icon name="shuffle" />{t('Change exercise')}</button>
+        {onBusy && <button className="tag swap nocap" onClick={onBusy}><Icon name="clock" />{t(busyLabel(ex))}</button>}
       </div>
       {/* the trainer's note sits above the set — it is part of what to do right now */}
       <ExerciseCues entry={entry} ex={ex} prefs={prefs} only="note" />
@@ -634,18 +637,27 @@ function ActiveWorkout() {
   // Swap one exercise for another mid-session without touching the routine — target, plan and
   // sets carry over; `active.swaps` remembers the ORIGINAL id per slot so finishWorkout can offer
   // to make the change stick in the routine.
-  const replaceExercise = idx => {
-    const current = exOr(A.entries[idx].id)
-    alternativesSheet(current, newEx => {
-      if (newEx.id === current.id) return
-      update(s => {
-        const e = s.active.entries[idx]
-        const swaps = (s.active.swaps ||= {})
-        if (!(idx in swaps)) swaps[idx] = e.id
-        else if (swaps[idx] === newEx.id) delete swaps[idx]
-        e.id = newEx.id
-      })
-      useUI.getState().toast(t('Replaced with {0}', nameFor(newEx)))
+  const swapTo = (idx, newEx, makeEntry = e => ({ ...e, id: newEx.id })) => {
+    if (newEx.id === A.entries[idx].id) return
+    update(s => {
+      const e = s.active.entries[idx]
+      const swaps = (s.active.swaps ||= {})
+      if (!(idx in swaps)) swaps[idx] = e.id
+      else if (swaps[idx] === newEx.id) delete swaps[idx]
+      s.active.entries[idx] = makeEntry(e)
+    })
+    useUI.getState().toast(t('Replaced with {0}', nameFor(newEx)))
+  }
+  const replaceExercise = idx => alternativesSheet(exOr(A.entries[idx].id), newEx => swapTo(idx, newEx))
+  // Someone is on the machine: three things to do instead, or go on with the next exercise and come back.
+  const machineBusy = idx => {
+    const own = units.findIndex(u => u.includes(idx))
+    const next = [...units.slice(own + 1), ...units.slice(0, own)].find(u => u.some(i => A.entries[i].sets.some(x => !x.done)))
+    busyMachineSheet(exOr(A.entries[idx].id), {
+      inSession: A.entries.map(e => e.id),
+      onPick: ex => swapTo(idx, ex, e => swapForBusy(S, e, ex.id)),
+      onMore: () => replaceExercise(idx),
+      later: next ? { name: nameFor(exOr(A.entries[next[0]].id)), go: () => { update(s => { s.active.cur = next[0] }); setFocus(null); stopRest() } } : null,
     })
   }
 
@@ -776,6 +788,7 @@ function ActiveWorkout() {
     prefs, onToggle: i => toggle(idx, i), onPad: (i, f) => openPad(idx, i, f), onPlates: i => openPlates(idx, i),
     onAddSet: () => addSet(idx), onRemoveSet: () => removeSet(idx), onStartTimed: i => startTimed(idx, i),
     onSetType: i => openSetType(idx, i), onReplace: () => replaceExercise(idx),
+    onBusy: !A.past && canBeBusy(exOr(A.entries[idx].id)) && A.entries[idx].sets.some(x => !x.done) ? () => machineBusy(idx) : null,
     rec: recOf(idx), onRec: accept => decideRec(idx, accept),
   })
 

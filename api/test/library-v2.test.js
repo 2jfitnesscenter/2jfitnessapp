@@ -17,7 +17,7 @@ const store = await import('../lib/blocks-store.js');
 
 test('the AI index keeps every id and adds movement, recommended and preferred', () => {
   const lib = payload.LIBRARY;
-  // the 1324 we had, plus the openGym imports (ext) that the Coach is never offered
+  // the 1324 we had (curated); the openGym imports (ext) are offered to the Coach and to auto-import
   assert.equal(lib.filter(e => !e.ext).length, 1324);
   assert.equal(new Set(lib.map(e => e.id)).size, lib.length);
   const rec = lib.filter(e => e.rec);
@@ -61,8 +61,8 @@ test('recommended > non-recommended within what the gym offers, even when its bl
     assert.equal(recInSlice, expectedRec, 'every visible recommended exercise is offered');
     assert.equal(slice.findIndex(e => !e.rec), recInSlice, 'all recommended come before any non-recommended');
     assert.ok(!slice.some(e => e.pref || hidden.has(e.id)), 'no deprecated, no hidden');
-    assert.equal(slice.length, lib.filter(e => !e.pref && !e.ext && !hidden.has(e.id)).length, 'the rest of the catalogue follows');
-    assert.ok(!slice.some(e => e.ext), 'openGym imports are never offered to the model');
+    assert.equal(slice.length, lib.filter(e => !e.pref && !hidden.has(e.id)).length, 'the rest of the catalogue follows');
+    assert.ok(slice.some(e => e.ext), 'openGym imports are offered to the model (after the curated ones)');
     // Equipment-filtered slice keeps the same ordering inside the compatible set.
     const db = payload.librarySlice({}, ['dumbbell']);
     const dbRec = db.filter(e => e.rec).length;

@@ -35,3 +35,13 @@ test('lost response keeps operationId and original revision even after caller re
   expect(retried).toEqual(applied)
   expect([...memory.keys()].filter(k => k.startsWith('gym_state_action:'))).toEqual([])
 })
+
+test('after a conflict, the same answer on a freshly read plan is a new operation instead of failing for ever', async () => {
+  const conflict = () => Object.assign(Error('La programación cambió'), { status: 409 })
+  api.mockRejectedValueOnce(conflict())
+  await expect(stateAction('/api/x', { id: 'm', choice: 'keep' }, { revision: 4, generation: 0 })).rejects.toThrow()
+  api.mockRejectedValueOnce(conflict()).mockImplementationOnce(async (path, opts) => JSON.parse(opts.body))
+  const done = await stateAction('/api/x', { id: 'm', choice: 'keep' }, { revision: 5, generation: 0 })
+  expect(done.sync.revision).toBe(5); expect(done.operationId).not.toBe(JSON.parse(api.mock.calls[1][1].body).operationId)
+  expect([...memory.keys()].filter(k => k.startsWith('gym_state_action:'))).toEqual([])
+})

@@ -119,6 +119,25 @@ describe('intelligent progression V1', () => {
     const failed = { d: '2026-09-04', entries: [{ id: 'bench', target: T, sets: [{ w: 80, r: 6, rir: 0, done: true }, { w: 80, r: 5, done: true }, { w: 80, r: 5, done: true }] }] }
     expect(rec([failed])).toMatchObject({ kind: 'down', w: 75 })
   })
+  it('a near miss at failure keeps the weight; only a clear miss steps down', () => {
+    // Target 3 × 10: 10, 9, 8 at RPE 10 is two reps short — keep 80 and aim for 10 again, never 75.
+    const T10 = { sets: 3, reps: 10, mode: 'reps' }
+    const r10 = workouts => recommendProgression(S0({ workouts }), bench(fresh(), T10), 'barbell')
+    expect(r10([logged('2026-09-04', [[80, 10, 10], [80, 9, 10], [80, 8, 10]], T10)])).toMatchObject({ kind: 'hold', w: 80, r: 10 })
+    expect(r10([logged('2026-09-04', [[80, 9, 10], [80, 7, 10], [80, 6, 10]], T10)])).toMatchObject({ kind: 'down', w: 75 })
+    // Low-rep (strength) targets tolerate one rep: 5, 4, 4 holds, 5, 4, 3 steps down.
+    const T5 = { sets: 3, reps: 5, mode: 'reps' }
+    const r5 = workouts => recommendProgression(S0({ workouts }), bench(fresh(), T5), 'barbell')
+    expect(r5([logged('2026-09-04', [[100, 5, 10], [100, 4, 10], [100, 4, 10]], T5)])).toMatchObject({ kind: 'hold', w: 100 })
+    expect(r5([logged('2026-09-04', [[100, 5, 10], [100, 4, 10], [100, 3, 10]], T5)])).toMatchObject({ kind: 'down' })
+  })
+  it('stays silent when the routine has its own progression rule, so the screen never shows two opposite hints', () => {
+    const W = [logged('2026-09-04', [[80, 10, 7], [80, 10, 7], [80, 10, 7]], T)]
+    expect(recommendationFor(S0({ workouts: W }), { ...bench(fresh(80, 8), T), plan: { policy: 'linear', kind: 'hold', weight: 80 } }, 'barbell')).toBeNull()
+    expect(recommendationFor(S0({ workouts: W }), { ...bench(fresh(80, 8), T), plan: { policy: 'linear', kind: 'deload', weight: 70 } }, 'barbell')).toBeNull()
+    expect(recommendationFor(S0({ workouts: W }), { ...bench(fresh(80, 8), T), plan: { policy: 'off', kind: 'off' } }, 'barbell')).toMatchObject({ w: 85 })
+    expect(recommendationFor(S0({ workouts: W }), { ...bench(fresh(80, 8), T), plan: { policy: 'linear', kind: 'first' } }, 'barbell')).toMatchObject({ w: 85 })
+  })
   it('bodyweight progresses in reps; timed and cardio work is left alone', () => {
     const bwT = { sets: 2, reps: 12, mode: 'reps' }
     const S = S0({ workouts: [{ d: '2026-09-04', entries: [{ id: 'pushup', target: bwT, sets: [{ w: 0, r: 12, done: true }, { w: 0, r: 12, done: true }] }] }] })

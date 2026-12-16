@@ -1,5 +1,13 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Ejercicios del centro + modo de la app — 2026-12-03 (rama `feat/center-library-simple-mode`, base `3531c74`; DESPLEGADO el 2026-12-03 en `2d5001323655e2089cc360dbf88c532159130cea`, rollback `3531c74`; sin push)
+
+- **Filtro del centro:** con el perfil oficial 2J activo, Biblioteca, selector «Añadir ejercicio», biblioteca completa y hoja de familia arrancan mostrando solo lo compatible con el inventario oficial (`gymFilterDefault` en `lib/gym-profiles.js`; `useGymFilter`/`GymFilterChip`/`GymFilterHidden` en `components/GymProfile.jsx`). Un toque en «Compatible con este lugar» o en «N más necesitan material…» enseña el resto. Casa/Hotel/perfiles propios siguen como antes (todo, compatibles primero). Favoritos, recientes y «elegidos» nunca se filtran. No cambia datos, historial, rutinas, swap, Coach ni Sync V2.
+- **Inventario:** NO se tocó `DEFAULT_2J_EQUIPMENT` (sigue incluyendo kettlebell: programas Premium/starter oficiales usan ejercicios de kettlebell). Quitar material es decisión del propietario desde el editor admin del perfil 2J. Con el inventario por defecto quedan 4.825 de 5.538.
+- **Modo de la app:** `S.ux.mode === 'simple'` (`isSimpleMode`/`setAppMode` en `lib/features.js`), interruptor Simple/Completa en Ajustes. Simple = preset «Solo entrenar» + barra inferior sin Social ni Perfil (Perfil desde la cabecera de Ajustes, Social desde una fila) + vista de entreno simple; `S.ux.before` guarda los interruptores previos y se restauran al volver a Completa. Un alta nueva que termina en «Solo entrenar» empieza en modo simple. Mismo `S.ux`, sin segundo sistema de preferencias.
+- **Material por lugar (segundo commit):** el filtro arranca activo en TODOS los lugares (`gymFilterDefault`), no solo en 2J. Casa, Hotel y los lugares propios se crean y su material se marca desde cualquier selector de lugar (Biblioteca, «Añadir ejercicio», Entrena con 2J), ya no solo desde Ajustes; el inventario oficial 2J sigue siendo solo de admin en Ajustes. Entrena con 2J deja fuera los entrenamientos cuyo material falta en su mayor parte (`gymRoutineFits`: nivel `requires`; los `partial` se quedan) con chip y aviso para mostrarlos; entreno en curso, recientes y enlaces directos usan el catálogo entero. Entrena con 2J no se pudo abrir en navegador (el modo demo no tiene API): cubierto solo por tests.
+- **Validación local:** frontend 2060/2063 en la pasada completa; los 3 restantes (`adaptive`, `my-metrics`, `v2`) son timeouts de 5 s bajo carga y pasan aislados. Build OK, `git diff --check` OK, comprobado en navegador (demo, 375 px). API sin cambios, no ejecutada.
+
 ## Webhooks salientes — 2026-11-05 (en PR, NO desplegado, desactivados)
 
 - Implementados según `docs/WEBHOOKS_SECURITY_REVIEW.md`: `api/webhooks/` (alta/baja/rotación por socio, envío HTTPS con IP fijada, sin redirecciones, firma HMAC-SHA256 con ventana de 300 s, reintentos acotados, registro sin cuerpo, borrado con la cuenta). Apagados salvo `WEBHOOKS_ENABLED=1`; interfaz en Ajustes → Webhooks (`frontend/src/views/WebhookSettings.jsx`), visible solo si el servidor los tiene activos. Campos fijos aprobados: solo tipo, id, marca temporal y fecha (`workout.finished`, `weighin.recorded`).
@@ -1032,6 +1040,69 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
   barras invertidas (usar Write/Edit); las capturas del navegador integrado salen recortadas por la derecha (verificar por DOM).
 - **Para una release futura:** retarget de las guardas de la plantilla de runner (contadores de features/rutas/seeds), añadir `build-opposition-profiles --check` y
   `sync-opposition-model --check` al PrepareOnly; NO relajar guardas.
+
+## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; DESPLEGADO el 2026-12-16 en `76c96a8`, rollback `2d50013`; sin push)
+
+- Progresión: tras un fallo o descarga se precargan las reps del plan; los fallos cuentan desde la última bajada de carga; peso corporal (tope 30) y tiempo siguen subiendo;
+  `stepUp` evita que una carga fuera de la rejilla (22,5) suba dos escalones.
+- `lib/sheet-history.js`: Atrás/Escape cierran la hoja superior (entrada de historial «guard»; no se retira al cerrar, se salta). Las hojas `locked` no se cierran.
+- `program.activatedAt` (opcional): `weekReorderSuggestion` no cuenta sesiones anteriores al plan. Lo conserva `POST /api/trainer/member-program`.
+- `enqueueSafely` / `freeStorage` en `lib/sync-recovery.js`: protección por fuera de `sync-client.js` (intacto) cuando el almacenamiento se llena.
+- **Almacenamiento compacto (autorizado por el propietario):** `lib/sync-storage.js` (`compactStorage` + `CompactSyncClient`, que solo sustituye `persist`) guarda cada entreno
+  una vez en `gym_sync_v2:<uid>` (`packed`) y en `:opx:` (cambios con referencias a la copia del servidor). `sync-client.js` y `api/lib/sync.js` siguen IDÉNTICOS al baseline;
+  lo que se envía al servidor es byte a byte igual. Por debajo de ~100 000 caracteres se mantiene el formato anterior. Rollback seguro: la versión anterior ve un diario vacío y
+  vuelve a descargar la cuenta; los `:opx:` pendientes se recuperan al volver a la nueva. **Release:** incluir el archivo nuevo en el manifiesto; las guardas SYNC no cambian.
+- **Pendiente de decisión:** «Mantener mis cambios» no une peso corporal ni medidas del otro dispositivo; la cookie de sesión dura 90 días fijos sin renovarse.
+- Otros: singulares en i18n (`COUNTS`), nombres accesibles de `Switch`, `check-locales` revisa también `t(x ? 'A' : 'B')`, lista de invitaciones viva.
+
+### Segunda tanda (2026-12-16, misma rama): cambios, retiradas y novedades pedidas por el propietario
+
+- **Retirado:** 10 idiomas (quedan es/en; `src/locales/*.js` y `src/instr/*.js` borrados), botones de IA sin IA conectada (`/api/config` → `ai: {scan, trainer}`, `lib/ai-available.js`),
+  ajuste manual de volumen salvo personal o `S.rpVolumeManual` (Ajustes → Entrenamiento).
+- **Cerrar sesión:** `SignOutSheet` + `lib/device-data.js`; opción de borrar los datos del móvil, que avisa si quedan cambios sin subir. Borrar la cuenta siempre limpia el móvil.
+- **Inicio:** `NoticeStack` (un aviso, el resto plegado; orden en `HOME_NOTICES`). **Administración:** grupos `AdminGroup`. Sexo `S.body` nace en `null` («Sin indicar»).
+- **Nombres de ejercicio:** solo la inicial en mayúscula, en `cap`/`nameFor` (i18n.js). **Recolocar semana:** nunca a más de 6 días de la sesión perdida.
+- **Máquina ocupada:** `busyAlternatives` (alternatives.js), `swapForBusy` (history.js), `busyMachineSheet`.
+- **Resumen mensual:** `lib/month-summary.js`, `components/MonthSummary.jsx`; bloque `month` de Inicio los primeros días del mes (`S.monthSeen`); se comparte con 2J Story.
+- **Primeros 30 días:** `lib/first-days.js`, `components/FirstDays.jsx`; se calcula con lo que el socio hace, solo se guarda `S.firstDays.hidden`.
+- **Revisión en un minuto (personal):** `/trainer/:memberId/review`, `GET|POST /api/trainer/followup/quick-review`, `api/lib/quick-review.js`. Las tres respuestas cierran los ciclos vivos
+  (`S.coachReview`). «Subir» escribe `S.coachRaise[id] = {w, from, d}`: peso de salida de la próxima sesión (`coachRaised` en progression.js); no toca rutina ni historial, se agota al
+  entrenar el ejercicio, no se aplica a %1RM ni a Premium/Oposiciones. Usa `directReceipt`/`saveDirect` (revisión + operationId).
+- Un programa Premium u Oposiciones cuenta como plan en el seguimiento (antes salía «sin rutina ni programa»).
+- **Release:** el manifiesto debe incluir los archivos nuevos y las bajas de `locales/` e `instr/`; no relajar guardas. Claves de estado nuevas clasificadas en `api/test/state-key-classes.mjs`.
+
+## 12 ter. Preparar la siguiente rutina (2026-12-16; DESPLEGADO el 2026-12-16 en `5630ef2`, rollback `76c96a8`)
+
+- `/trainer/:memberId/next` (`?r=<rutina>` para una sola): borrador del programa activo o de las rutinas en uso, corregible y aprobado en un solo guardado. Diseño y plan en `docs/superpowers/`.
+- Servidor: `api/lib/next-routine.js` (hechos, validación, aplicar, recuperar) y `next-routine-routes.js` (`GET|POST /api/trainer/next-routine`, `POST /api/trainer/routine-restore`). La etapa
+  empieza en la última renovación, máximo 12 semanas. Premium, Oposiciones y programas con semanas prescritas no se tocan.
+- Reglas del borrador: `frontend/src/lib/next-routine.js`. Completa repeticiones → sube (si el salto es > 25 %, antes 2 repeticiones); básico estancado → menos peso y otro esquema, y si ya se hizo, variante;
+  accesorio estancado → otro del mismo músculo. `cfg.role` (`basic`/`accessory`) es la corrección del entrenador.
+- Sin claves de estado nuevas: la rutina que acaba queda en `routineVersions[id]` con `cycle` (fechas, sesiones, resultados) y conserva su id; los pesos de salida van en `coachRaise` con `exact: true`
+  (pueden bajar). No toca entrenos.
+- Claude: `api/coach/next-routine-ai.js` (+ `prompts/next-routine.md`), con la credencial, el modelo y el tope de la IA del panel. Recibe ejercicios y resultados sin nombre, ids, fechas ni notas; solo puede
+  corregir filas con ejercicios ofrecidos por la app. `staff-ai-job.js` es el ejecutor común con `followup-ai.js`. Privacidad actualizada.
+- `state-action.js`: tras un 409, repetir la misma respuesta con el plan recién leído es una operación nueva (antes fallaba siempre).
+- Claude se ha probado con respuestas simuladas; falta una petición real con la cuenta del centro.
+- **Release:** base `76c96a8`; el manifiesto debe incluir los archivos nuevos y el prompt. `sync-client.js` y `api/lib/sync.js` sin cambios.
+
+### Ciclo de revisión, pantalla única del personal y menú (2026-12-16, misma rama)
+
+- **Pedir revisión** (`api/lib/review-request.js`, `GET|POST /api/review-request`): el socio puede avisar cuando un ciclo está `due`/`overdue`; al revisarlo el entrenador se cierra solo (se deduce de los
+  ciclos). Solo guarda `reviewRequest: { d }` en la ficha del usuario, no en el estado sincronizado. Sin revisión previa, el primer ciclo cuenta desde el primer entreno. Avisa a los entrenadores
+  asignados o, si no hay, a todos.
+- **Semanas del ciclo**: `weeks` (2 a 16, opcional) en la revisión rápida y en la siguiente rutina; se guarda como la fecha manual que ya existía (`dueOverride` / `nextReviewOverride`). Sin `weeks`, 4 semanas.
+- **Tu nueva rutina** (`/new-routine`, `lib/new-routine.js`): lee `routineVersions[].cycle`, que ahora guarda `starts` y `swaps`. Clave de estado nueva: `newRoutineSeen`.
+- **Renovar una tras otra** (`lib/renew-queue.js`): la cola va en la dirección (`?n=&q=`). Entran ciclos terminados con entrenos en los últimos 28 días o pedidos por el socio; nunca programas prescritos.
+- **Gestión del centro** (`/center`) es la única pantalla de socios: Hoy, Seguimiento, Socios y Entrenadores. `/admin/members`, `/admin/attention` y `/trainer/seguimiento` redirigen.
+- **Menú**: Inicio, Biblioteca, Entrenar, Progreso y Perfil, también en modo simple. Ajustes y Social se abren desde Perfil.
+
+### Línea de producción fusionada con `main` de GitHub (2026-12-16)
+
+- `main` de GitHub (`3d8678a`, hasta el PR #117) y la línea de producción (`5630ef2`) se han unido en un commit de fusión con los dos padres. La base real era `4a76179`: `aeeb71a` ya lo había integrado
+  sin enlazar el historial, y por eso Git veía 69 conflictos donde había 3. Desde ahora se parte siempre de `main`.
+- `POST /api/trainer/followup/quick-review` entra en `STAFF_FOLLOWUP_WRITES` (exige el `professionalFollowUp` del socio cuando el enforcement está encendido).
+- **Producción NO lleva todavía** lo que trae `main` de los PR #105 a #117 (puente 2J Hub, ajustes de webhooks): todo apagado por defecto. La siguiente release parte de `5630ef2` y necesita su «AUTORIZO DEPLOY».
 
 ## 13. Workflow con Claude (ahorro de contexto)
 
