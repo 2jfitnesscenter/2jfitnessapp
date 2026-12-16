@@ -922,7 +922,7 @@ test('the staff-only writers of a member state (admin/trainer assignment and edi
   const sso = await redeem('swrite'); assert.equal(sso.status, 200);
   const before = JSON.stringify(await stateOf(sso.cookie));
   const routes = ['/api/admin/user/profile', '/api/admin/user/features', '/api/admin/user/measurements', '/api/admin/user/routine-cycle', '/api/admin/user/routine-reviewed', '/api/admin/user/apply-starter-plan',
-    '/api/trainer/assign-routine', '/api/trainer/assign-program', '/api/trainer/member-routine', '/api/trainer/member-routine-duplicate', '/api/trainer/member-routine-delete', '/api/trainer/member-program'];
+    '/api/trainer/assign-routine', '/api/trainer/assign-program', '/api/trainer/member-routine', '/api/trainer/member-routine-duplicate', '/api/trainer/member-routine-delete', '/api/trainer/member-program', '/api/trainer/member-program-delete', '/api/trainer/member-program-merge'];
   for (const cookie of [sso.cookie, cookieFor(uid)]) {
     for (const route of routes) {
       const r = await call(training, 'POST', route, { cookie, body: { userId: uid, memberId: uid, uid, routine: { id: 'x' }, program: guided('g-staff'), premium: { forged: true } } });
