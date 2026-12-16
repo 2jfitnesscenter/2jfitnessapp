@@ -11,9 +11,19 @@ export async function stateAction(path, payload, sync) {
   const clean = { ...payload }; delete clean.sync
   const key = 'gym_state_action:' + actor + ':' + target + ':' + path + ':' + JSON.stringify(clean)
   const saved = JSON.parse(localStorage.getItem(key) || 'null')
-  const body = saved?.body || saved || { ...clean, sync, operationId: crypto.randomUUID() }
-  localStorage.setItem(key, JSON.stringify({ path, body }))
-  const result = await api(path, { method: 'POST', body: JSON.stringify(body) })
+  const fresh = () => ({ ...clean, sync, operationId: crypto.randomUUID() })
+  const send = body => {
+    localStorage.setItem(key, JSON.stringify({ path, body }))
+    return api(path, { method: 'POST', body: JSON.stringify(body) })
+  }
+  const kept = saved?.body || saved
+  let result
+  try { result = await send(kept || fresh()) }
+  catch (e) {
+    // The kept intent was refused, so it was never applied (an applied one answers with its receipt). The caller has read the plan again since: this is a new answer.
+    if (!kept || e.status !== 409 || (kept.sync?.revision === sync?.revision && kept.sync?.generation === sync?.generation)) throw e
+    result = await send(fresh())
+  }
   localStorage.removeItem(key)
   return result
 }

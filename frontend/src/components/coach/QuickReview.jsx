@@ -19,7 +19,7 @@ const REASON = {
   no_sessions: 'There are no workouts since the last review: first find out what happened.', stuck: 'Several exercises have stopped going up.',
   signals: 'There are signs to look at before asking for more.', ready: 'Reaches the planned repetitions and has room to go up.', steady: 'Everything goes as planned.',
 }
-export const CHOICE = { keep: ['checkCircle', 'Keep', 'Everything stays the same'], raise: ['arrowUp', 'Raise', 'More weight next session'], change: ['pencil', 'Change', 'Open the plan and edit it'] }
+export const CHOICE = { keep: ['checkCircle', 'Keep', 'Everything stays the same'], raise: ['arrowUp', 'Raise', 'More weight next session'], change: ['pencil', 'Change', 'Prepare the next routine'] }
 const TREND = { up: 'arrowUp', down: 'arrowDown', flat: 'minus', new: 'plus' }
 export const exerciseName = x => (EXIDX[x.id] ? nameFor(EXIDX[x.id]) : x.name) || t('Exercise')
 const set = (s, unit) => (s.w > 0 ? `${fmtNum(s.w)} ${unit} × ${s.r}` : t('{0} reps', s.r))
@@ -91,7 +91,7 @@ export default function QuickReview() {
     try {
       await saveQuickReview(memberId, payload, d.sync)
       toast(t('Review saved'))
-      if (payload.choice === 'change') nav('/trainer/' + memberId, { replace: true }); else back()
+      if (payload.choice === 'change') nav('/trainer/' + memberId + '/next', { replace: true }); else back()
       return true
     } catch (e) { toast(e.message); load(); return false } finally { setBusy(false) }
   }

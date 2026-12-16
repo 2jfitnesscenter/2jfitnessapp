@@ -76,7 +76,7 @@ import { startThread } from './lib/chat-api.js'
 import { sendWorkoutToStrava } from './lib/strava-api.js'
 import { exportWorkout as exportWorkoutToHealth } from './lib/health-bridge.js'
 import { scheduleEnergy, runEnergyReconcile, GRACE_MS } from './lib/energy-reconcile.js'
-import { fetchRoutineVersions, fetchProgramVersions } from './lib/trainer-api.js'
+import { fetchRoutineVersions, fetchProgramVersions, restoreRoutine } from './lib/trainer-api.js'
 import { previewExpressSession, shortenExpressWarmups, weekReorderSuggestion, applyWeekReorder, movedFromForDate, clearRescheduleAtDate, sessionHistoryMetadata } from './lib/session-adaptation.js'
 import { dayNoteOf, setDayNote, DAY_NOTE_MAX } from './lib/day-plan.js'
 
@@ -2376,10 +2376,10 @@ export const exerciseNotesSheet = (ex, entry, onSave) => ui().openSheet(close =>
 
 // V3 — traceability for a trainer-assigned routine/program: past versions, newest first, each
 // just a date and a same-shape summary line (exercise count for a routine, routine count for a
-// program). Read-only on purpose — no restore, no diff, this is "it changed on {date}", not an
-// editor. `kind` picks which fetch/summary shape to use; the two are similar enough not to
+// program). A routine that ended a stage (lib/next-routine.js on the server) also shows its dates and
+// how it went. `restore` ({ sync, onRestored }) offers to put a routine back; without it, read-only. `kind` picks which fetch/summary shape to use; the two are similar enough not to
 // warrant two near-identical sheets.
-function VersionHistory({ kind, memberId, id, close }) {
+function VersionHistory({ kind, memberId, id, restore, close }) {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -2387,6 +2387,12 @@ function VersionHistory({ kind, memberId, id, close }) {
     fetchFn(memberId, id).then(setData).catch(e => setErr(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const cycleOf = c => {
+    const all = Object.values(c.results || {}), n = s => all.filter(x => x.status === s).length
+    return [t('From {0} to {1}', fmtDate(c.from || c.to), fmtDate(c.to)), t('{0} sessions', c.sessions), n('up') && t('{0} went up', n('up')), n('stalled') && t('{0} got stuck', n('stalled'))].filter(Boolean).join(' · ')
+  }
+  const recover = v => confirmSheet({ title: t('Recover this routine?'), message: t('It takes the place of the current one, which is kept here too. Workouts are not touched.'), confirmText: t('Recover'),
+    onConfirm: () => restoreRoutine(memberId, id, v.versionedAt, restore.sync).then(() => { ui().toast(t('Routine recovered')); restore.onRestored() }).catch(e => { ui().toast(e.message); restore.onRestored() }) })
   const summaryOf = v => kind === 'program' ? routineCount((v.routineIds || []).length) : exCount((v.ex || []).length)
   return <>
     <h3>{t('Version history')}</h3>
@@ -2397,13 +2403,15 @@ function VersionHistory({ kind, memberId, id, close }) {
           <span className="lrow-i"><Icon name="clock" /></span>
           <div className="grow"><div className="tt">{v.name}</div>
             <div className="ss">{new Date(v.versionedAt).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {summaryOf(v)}</div>
+            {v.cycle && <div className="ss">{cycleOf(v.cycle)}</div>}
           </div>
+          {restore && <Button size="sm" onClick={() => { close(); recover(v) }}>{t('Recover')}</Button>}
         </div>)}</div>}
     <div style={{ height: 8 }} />
     <Button variant="ghost" onClick={close}>{t('Close')}</Button>
   </>
 }
-export const routineVersionsSheet = (memberId, routineId) => ui().openSheet(close => <VersionHistory kind="routine" memberId={memberId} id={routineId} close={close} />)
+export const routineVersionsSheet = (memberId, routineId, restore) => ui().openSheet(close => <VersionHistory kind="routine" memberId={memberId} id={routineId} restore={restore} close={close} />)
 export const programVersionsSheet = (memberId, programId) => ui().openSheet(close => <VersionHistory kind="program" memberId={memberId} id={programId} close={close} />)
 
 // Pick any OTHER exercise already in this routine to superset with — the quick link-icon on

@@ -105,6 +105,7 @@ import TrainerClientPlan from './views/trainer/TrainerClientPlan.jsx'
 import TrainerRoutineBuilder from './views/trainer/TrainerRoutineBuilder.jsx'
 import TrainerProgramBuilder from './views/trainer/TrainerProgramBuilder.jsx'
 import TrainerAIGenerate from './views/trainer/TrainerAIGenerate.jsx'
+import NextRoutine from './views/trainer/NextRoutine.jsx'
 import TrainerScanRoutine from './views/trainer/TrainerScanRoutine.jsx'
 import Constructor from './views/trainer/Constructor.jsx'
 import BlockLibrary, { BlockEditor } from './views/trainer/BlockLibrary.jsx'
@@ -256,6 +257,7 @@ function Shell() {
                 <Route path="/trainer/:memberId/build/:kind/:id" element={<Constructor />} />
                 <Route path="/trainer/:memberId" element={<TrainerClientPlan />} />
                 <Route path="/trainer/:memberId/review" element={<QuickReview />} />
+                <Route path="/trainer/:memberId/next" element={<NextRoutine />} />
                 <Route path="/trainer/:memberId/ai" element={<TrainerAIGenerate />} />
                 <Route path="/trainer/:memberId/scan" element={<TrainerScanRoutine />} />
                 <Route path="/trainer/:memberId/r/:routineId" element={<TrainerRoutineBuilder />} />

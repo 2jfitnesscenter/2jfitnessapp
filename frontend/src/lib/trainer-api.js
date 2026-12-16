@@ -20,6 +20,14 @@ export const fetchRoutineVersions = (memberId, routineId) =>
 export const fetchProgramVersions = (memberId, programId) =>
   api('/api/trainer/program-versions?memberId=' + encodeURIComponent(memberId) + '&programId=' + encodeURIComponent(programId))
 
+// "Prepare the next routine": what happened in the stage, the trainer's approval, the way back to the routine that ended, and the AI's corrections of the draft.
+const nextQuery = (memberId, routineId) => '?id=' + encodeURIComponent(memberId) + (routineId ? '&routineId=' + encodeURIComponent(routineId) : '')
+export const fetchNextRoutine = (memberId, routineId) => api('/api/trainer/next-routine' + nextQuery(memberId, routineId))
+export const saveNextRoutine = (memberId, payload, sync) => stateAction('/api/trainer/next-routine', { id: memberId, ...payload }, sync)
+export const restoreRoutine = (memberId, routineId, versionedAt, sync) => stateAction('/api/trainer/routine-restore', { id: memberId, routineId, versionedAt }, sync)
+export const askNextRoutineAi = payload => api('/api/trainer/next-routine/ai', { method: 'POST', body: JSON.stringify(payload) })
+export const nextRoutineAiStatus = (memberId, routineId) => api('/api/trainer/next-routine/ai' + nextQuery(memberId, routineId))
+
 async function savePlan(kind, payload) {
   return stateAction('/api/trainer/' + kind, payload, payload.sync)
 }
