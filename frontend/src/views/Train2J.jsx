@@ -22,7 +22,6 @@ import WorkoutCover from '../components/WorkoutCover.jsx'
 import GymProfile, { GymFilterChip, useGymFilter } from '../components/GymProfile.jsx'
 import GuidedProgramPhoto from '../components/GuidedProgramPhoto.jsx'
 import Icon from '../components/Icon.jsx'
-import './train2j-program-home.css'
 import { gymRoutineCompatibility, gymRoutineFits } from '../lib/gym-profiles.js'
 import { RoutineCard, FIT_LABEL, Rail, CollectionTile, PartsTimeline, FiltersSheet, AssignSheet, CurateSheet, Heart, gearText, lookup } from '../components/train2j/parts.jsx'
 

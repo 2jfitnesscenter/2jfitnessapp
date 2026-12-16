@@ -3,7 +3,6 @@ import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 import { Surface } from './v2.jsx'
-import './followup-v2.css'
 
 const post = (url, body) => api(url, { method: 'POST', body: JSON.stringify(body) })
 const QUESTION_TYPES = [['short_text', 'Short text'], ['long_text', 'Long text'], ['number', 'Number'], ['yes_no', 'Yes / no'], ['single', 'Single choice'], ['multiple', 'Multiple choice'], ['scale', 'Scale'], ['date', 'Date']]

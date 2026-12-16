@@ -12,7 +12,6 @@ import { t } from '../lib/i18n.js'
 import { premiumProgramName, premiumScheduleText } from '../lib/premium-text.js'
 import Icon from './Icon.jsx'
 import PremiumCover from './PremiumCover.jsx'
-import '../views/premium.css'
 
 export default function PremiumHomeCard() {
   const nav = useNavigate()

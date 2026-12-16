@@ -13,7 +13,6 @@ import { fmtDate } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import './premium.css'
 import './opposition.css'
 
 function useAdmin() {

@@ -13,8 +13,6 @@ import Icon from '../Icon.jsx'
 import { Surface, Skeleton } from '../v2.jsx'
 import { Avatar, Button } from '../ui.jsx'
 import CycleWeeks, { DEFAULT_WEEKS } from './CycleWeeks.jsx'
-import './quick-review.css'
-import './coach-followup.css'
 
 /* The one-minute review (staff): what changed since the last time, and three answers. The server does the sums (api/lib/quick-review.js). */
 const REASON = {

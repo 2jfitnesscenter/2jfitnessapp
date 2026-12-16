@@ -1,5 +1,4 @@
 import { photoForGuidedProgram } from '../lib/guided-program-photo.js'
-import './guided-program-photo.css'
 
 export default function GuidedProgramPhoto({ program, children, className = '', linkedCredit = false }) {
   const photo = photoForGuidedProgram(program)

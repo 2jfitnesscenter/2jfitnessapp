@@ -6,7 +6,6 @@ import { exCount, routineCount, daysPerWeekLabel, weeksLabel, sessionsPerWeekLab
 import { LEVEL_LABEL } from '../lib/protocol/index.js'
 import Icon from './Icon.jsx'
 import WorkoutCover from './WorkoutCover.jsx'
-import '../views/guided-programs.css'
 
 /* Library V3 cards: a routine or program with a cover, its source, the figures that can really be derived, what is next and one clear action.
    Presentation only — every action calls back into the existing flows (start, open/edit, favourite, duplicate). */

@@ -9,7 +9,6 @@ import { t } from '../lib/i18n.js'
 import { FEATURE_GROUPS, allowedByAdmin } from '../lib/features.js'
 import { Switch } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
-import './experience.css'
 
 // "App features": the admin decides WHICH modules exist for the gym. A module switched off disappears for every member
 // (and from their own Settings); one left on can still be hidden by each member. Nothing is deleted either way.

@@ -6,7 +6,6 @@ import { analyzeRoutineStructure, PATTERN_KEYS } from '../lib/routine-structure.
 import { findingTexts, evidenceTagLabel, referenceNote, PATTERN_LABEL } from '../lib/routine-structure-text.js'
 import { groupLabel } from '../lib/library/index.js'
 import Icon from './Icon.jsx'
-import './training-quality-panel.css'
 
 const MUSCLE_LABEL = { 'upper-back': 'Upper back', 'lower-back': 'Lower back' }
 const STATUS_MARK = { below: '↓', within: '✓', above: '↑' }

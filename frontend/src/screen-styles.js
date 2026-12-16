@@ -1,0 +1,25 @@
+// Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The styles of the screens that load on demand, always in this order and before index.css (main.jsx). A sheet arriving late with its screen would
+// land after index.css and win over it, changing how that screen looks.
+import './components/actions-sheet.css'
+import './views/experience.css'
+import './components/review-request.css'
+import './views/new-routine.css'
+import './components/intelligence-today.css'
+import './components/news.css'
+import './components/notice-stack.css'
+import './components/layout-editor.css'
+import './views/premium.css'
+import './components/first-days.css'
+import './components/month-summary.css'
+import './views/guided-programs.css'
+import './components/followup-v2.css'
+import './components/composition-goals.css'
+import './components/coach/coach-followup.css'
+import './views/center.css'
+import './components/coach/quick-review.css'
+import './components/training-quality-panel.css'
+import './views/trainer/next-routine.css'
+import './components/guided-program-photo.css'
+import './views/train2j-program-home.css'

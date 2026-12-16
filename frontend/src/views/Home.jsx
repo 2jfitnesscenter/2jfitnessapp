@@ -5,7 +5,6 @@ import { effectiveRoutine, effectiveRoutineId, streakWeeks, weekProgress } from 
 import { todayISO, isoOf, DAYS, fmtDate } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan, workoutDetailSheet, weekReorderSheet } from '../sheets.jsx'
-import './experience.css'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import WorkoutCover from '../components/WorkoutCover.jsx'

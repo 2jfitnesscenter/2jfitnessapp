@@ -14,7 +14,6 @@ import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import PremiumCover from '../components/PremiumCover.jsx'
 import { resizeImageFile, uploadImage } from '../lib/media.js'
-import './premium.css'
 
 const GOALS = ['hypertrophy', 'strength', 'strength-muscle', 'recomposition', 'conditioning', 'health']
 const LEVELS = ['beginner', 'intermediate', 'advanced']

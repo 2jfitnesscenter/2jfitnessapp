@@ -5,7 +5,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
-import './layout-editor.css'
 
 export const GUIDE_STEPS = [
   { icon: 'arrowUp', title: 'You can move the blocks', text: 'Use the arrows to put first what you use most.' },

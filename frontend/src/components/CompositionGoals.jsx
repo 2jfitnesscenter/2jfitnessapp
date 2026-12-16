@@ -11,7 +11,6 @@ import { GOAL_KEYS, goalStatus, goalOf, referenceRange, withGoal, validTarget } 
 import { metricDef } from '../lib/health.js'
 import Icon from './Icon.jsx'
 import { useState } from 'react'
-import './composition-goals.css'
 
 const TITLE = { weight: 'Weight', bodyFat: 'Body fat', muscleMass: 'Muscle mass' }
 const STATE = {

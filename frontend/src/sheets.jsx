@@ -49,7 +49,6 @@ import { EX_DRAG_TYPE } from './components/constructor/drag.js'
 import { searchExercises, prioritize, scopeList, facets, movementLabel, equipmentLabel, variantLabel, isRecommended, isDeprecated, familiesOf,
   preferredOf, variantsFor, favSetOf, toggleFav } from './lib/library/index.js'
 import { runningView, premiumState } from './lib/premium.js'
-import './components/actions-sheet.css'
 import { premiumEntries } from './lib/premium-session.js'
 import { premiumProgramName, premiumScheduleText } from './lib/premium-text.js'
 import { originOf } from './lib/premium-model.js'

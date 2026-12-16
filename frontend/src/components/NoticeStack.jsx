@@ -5,7 +5,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
-import './notice-stack.css'
 
 export default function NoticeStack({ items }) {
   const ref = useRef(null)

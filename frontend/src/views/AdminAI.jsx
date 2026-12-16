@@ -11,7 +11,6 @@ import { Button } from '../components/ui.jsx'
 import AdminCoach from './AdminCoach.jsx'
 import AdminTrainerAI from './AdminTrainerAI.jsx'
 import AdminAuxAI from './AdminAuxAI.jsx'
-import './experience.css'
 
 /* Admin → Artificial intelligence: the three AI profiles 2J already has, in one place. Each block gives its name, what it is for
    and its current state; "Configure" opens that profile's own existing controls right here (AdminCoach / AdminTrainerAI /

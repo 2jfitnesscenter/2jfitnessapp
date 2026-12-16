@@ -6,8 +6,6 @@
 import { t } from '../lib/i18n.js'
 import { allowedByAdmin, currentUses } from '../lib/features.js'
 import Icon from './Icon.jsx'
-import '../views/experience.css'
-import './layout-editor.css'
 
 export default function LayoutEditor({ S, catalog, layout, onChange, onRestore, isDefault, canHide = () => true, compact = false }) {
   const uses = currentUses(S)

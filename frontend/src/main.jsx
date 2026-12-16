@@ -23,6 +23,9 @@ if (!MOBILE) initPwaInstallEvents(window)
 
 startAppUpdate()
 
+// The headline font, asked for from here: as a <link> in index.html the first paint waited for Google's answer. Until it arrives, the system font.
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap' }))
+
 // The store synchronously restores gym_state_v1 from localStorage. Load its locale pack
 // before React's first render so users never see the English source strings flash on boot.
 async function startApp() {

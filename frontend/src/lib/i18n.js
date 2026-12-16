@@ -15,7 +15,7 @@ const namePacks = import.meta.glob('../names/*.js')
 
 let lang = 'es'
 let dict = {}
-let instr = null            // { exId: [steps] } for the current language, null = English
+let instr = null            // { exId: [steps] } for the current language, null = not loaded yet or English
 let names = null            // { exId: 'translated name' } for the current language, null = English
 let loadedLang = null       // language whose complete packs are currently installed
 let loadRequest = 0          // prevents an older async pack load from replacing the latest choice
@@ -45,7 +45,25 @@ export function t(s, ...args) {
 // "1 series" is wrong in Spanish (and "1 sets" in English): one set uses the singular where the language has one.
 export const setsLabel = n => (Number(n) === 1 && (lang === 'en' || dict['{0} set']) ? t('{0} set', n) : t('{0} sets', n))
 // Instructions for an exercise in the current language (English steps as fallback).
-export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
+// They are large and only a detail shows them, so they arrive after the first screen (loadSteps); until then this is empty and the screen redraws when they do.
+export const instrFor = ex => {
+  const steps = (instr && instr[ex.id]) || ex.st || english?.[ex.id]
+  if (!steps && !ex.custom) loadSteps()
+  return steps || []
+}
+let english = null          // the original steps, for English and for the exercises a language has not translated
+let stepsFor = null         // the language whose steps were asked for
+export async function loadSteps(l = lang) {
+  if (stepsFor === l) return
+  stepsFor = l
+  try {
+    const [own, en] = await Promise.all([instrPacks['../instr/' + l + '.js']?.(), instrPacks['../instr/en.js']()])
+    if (stepsFor !== l) return
+    if (l !== 'en') instr = own?.default || null
+    english = en.default
+    notify()
+  } catch { stepsFor = null }   // offline: asked for again the next time a detail opens
+}
 // Display name for an exercise in the current language — `ex.n` (always English, and the
 // field search/import matching keys off) stays untouched; this is presentation-only. A custom
 // exercise's id is never in a names pack, so it falls through to its own `n` automatically.
@@ -60,12 +78,11 @@ export const nameFor = ex => cap(ownName(ex))
 
 async function loadLocale(l) {
   if (l === 'en') return { dict: {}, instr: null, names: null }
-  const [locale, instructions, exerciseNames] = await Promise.all([
+  const [locale, exerciseNames] = await Promise.all([
     localePacks['../locales/' + l + '.js'](),
-    instrPacks['../instr/' + l + '.js'] ? instrPacks['../instr/' + l + '.js']() : Promise.resolve(null),
     namePacks['../names/' + l + '.js'] ? namePacks['../names/' + l + '.js']() : Promise.resolve(null),
   ])
-  return { dict: locale.default, instr: instructions?.default || null, names: exerciseNames?.default || null }
+  return { dict: locale.default, instr: null, names: exerciseNames?.default || null }
 }
 
 export async function setLang(l, loadPacks = loadLocale) {

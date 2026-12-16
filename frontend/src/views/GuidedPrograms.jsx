@@ -17,7 +17,6 @@ import { confirmSheet, startOfficialRoutine } from '../sheets.jsx'
 import GuidedProgramPhoto from '../components/GuidedProgramPhoto.jsx'
 import Icon from '../components/Icon.jsx'
 import IntelligenceToday from '../components/IntelligenceToday.jsx'
-import './guided-programs.css'
 
 const STATUS = { active: 'In progress', paused: 'Paused', abandoned: 'Ended', completed: 'Completed' }
 
