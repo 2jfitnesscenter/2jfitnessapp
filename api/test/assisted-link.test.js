@@ -12,7 +12,7 @@ const KEY = crypto.randomBytes(32).toString('hex');
 const uuid = () => crypto.randomUUID();
 const OWNER = { id: 'owner' }, PEDRO = { id: 'pedro' }, ADMIN = { id: 'admin', admin: true, trainer: true }, TRAINER = { id: 'coach', trainer: true };
 
-function setup({ enabled = true, key = KEY, members = 30, legacyAssist = null } = {}) {
+function setup({ enabled = true, key = KEY, members = 30, legacyAssist = null, tick = 0 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assist-'));
   let clock = Date.parse('2026-10-29T23:59:00Z'); // 23:59 Atlantic/Canary (winter time)
   const db = { users: [OWNER, PEDRO, ADMIN, TRAINER, ...Array.from({ length: members }, (_, i) => ({ id: `m${i}` }))], ...(legacyAssist ? { platformAssist: structuredClone(legacyAssist) } : {}) };
@@ -28,7 +28,7 @@ function setup({ enabled = true, key = KEY, members = 30, legacyAssist = null } 
     store,
     requireStaff: (req, res) => { if (req.user && (req.user.trainer || req.user.admin)) return req.user; json(res, 403, { error: 'prohibido' }); return null; },
     requirePasskeySession: (req, res) => { if (req.user) return req.user; json(res, 401, {}); return null; },
-    stepUp, now: () => clock,
+    stepUp, now: () => { const at = clock; clock += tick; return at; },
   });
   const call = async (route, user, body, step) => { const res = {}; await assisted.routes[route]({ user, body, step }, res); return res.out; };
   return { assisted, db, dir, call, store, advance: ms => { clock += ms; }, setTime: value => { clock = Date.parse(value); }, ledgerFile: path.join(dir, 'ledger.jsonl'), people: i => ({ personId: uuid(), trainingUserId: `m${i}`, reasonCode: 'lost_device' }) };
@@ -67,6 +67,14 @@ test('issuing needs a fresh step-up that is spent by use', async () => {
   assert.equal(first.status, 201); assert.ok(first.body.receiptId);
   assert.equal((await s.call(ISSUE, OWNER, s.people(1), one)).status, 403, 'the same step-up cannot authorise a second issuance');
   assert.equal((await s.call(ISSUE, PEDRO, s.people(1), step())).status, 201);
+});
+
+test('a clock that moves while the receipt is written never makes it last more than 24 hours', async () => {
+  // The encrypted store refuses a longer receipt, and the refused one stayed in memory blocking every later request.
+  const s = setup({ tick: 1 });
+  assert.equal((await s.call(ISSUE, OWNER, s.people(0), step())).status, 201);
+  const [receipt] = s.store.readAssistedLinkState().receipts;
+  assert.equal(Date.parse(receipt.expiresAt) - Date.parse(receipt.issuedAt), RECEIPT_TTL_MS);
 });
 
 test('request -> approve by a holder; reject; an own account is refused and recorded', async () => {
