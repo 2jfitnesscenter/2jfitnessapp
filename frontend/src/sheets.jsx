@@ -15,7 +15,7 @@ import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, routi
 import { lastEntryFor, recentEntriesFor, bestWeightFor, effectiveRoutineId, activeWeek, workoutVolume, setsDone, setsDoneActive, lastBW, hasRecentWeighIn, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, insertWorkoutSorted, EFFORT, stepEffort, feelFor, effortColor, EFFORT_COLOR_VAR } from './lib/history.js'
 import { beep, vibrate } from './lib/sound.js'
 import { EFFORT_QUICK } from './lib/training-v3.js'
-import { t, setsLabel, instrFor, nameFor, getLang, dateLocale, INSTR_LANGS } from './lib/i18n.js'
+import { cap, t, setsLabel, instrFor, nameFor, dateLocale } from './lib/i18n.js'
 import { nav } from './lib/nav.js'
 import { starterRoutines, buildPlan, GOALS } from './lib/starter.js'
 import Media, { Thumb } from './components/Media.jsx'
@@ -42,7 +42,7 @@ import { api } from './lib/api.js'
 import { parsePlan, mergePlan, printPlan } from './lib/plan-share.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, oneRMTests, bestTestedOneRM } from './lib/onerm.js'
 import { ZONES, suggestedWeightForZone } from './lib/training-zones.js'
-import { getReplacementGroups, QUICK_FILTERS, matchesQuickFilter } from './lib/alternatives.js'
+import { busyAlternatives, busyLabel, getReplacementGroups, QUICK_FILTERS, matchesQuickFilter } from './lib/alternatives.js'
 import { gymExerciseList } from './lib/gym-profiles.js'
 import GymProfile, { GymCompatibility, GymFilterChip, GymFilterHidden, useGymFilter } from './components/GymProfile.jsx'
 import { EX_DRAG_TYPE } from './components/constructor/drag.js'
@@ -67,6 +67,7 @@ import BioimpedanceFields from './components/BioimpedanceFields.jsx'
 import { resizeImageFile, uploadImage, mediaUrl, scanRoutine, scanMachine, fetchMachineAlias, saveMachineAlias } from './lib/media.js'
 import { matchScannedRoutine, applyPendingChoice } from './lib/routine-scan.js'
 import { matchScannedMachine } from './lib/machine-scan.js'
+import { scanAvailable } from './lib/ai-available.js'
 import { fetchBunkerPin, resetBunkerPin } from './lib/bunker-api.js'
 import ScanUpload from './components/ScanUpload.jsx'
 import PendingExerciseChoices from './components/PendingExerciseChoices.jsx'
@@ -551,7 +552,7 @@ function ImportSummary({ parsed, close }) {
     {!isBW && !isHealth && parsed.unmatchedNames.length > 0 && <>
       <h4 className="sec">{t('Not in the library — added as your own exercises')}</h4>
       <div className="mchips" style={{ marginBottom: 12 }}>
-        {parsed.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
+        {parsed.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip">{n}</span>)}
         {parsed.unmatchedNames.length > 12 && <span className="mchip">+{parsed.unmatchedNames.length - 12}</span>}
       </div>
       {planLoading && <div className="small dim" style={{ marginBottom: 12 }}>{t('Checking for known matches…')}</div>}
@@ -603,14 +604,14 @@ function ImportMatchReview({ parsed, plan, confirmed, onDone, close }) {
       const chosen = choices.get(placeholderId)
       const candidates = r.candidates.length ? r.candidates : localCandidates(r.name)
       return <div key={placeholderId} style={{ marginBottom: 16 }}>
-        <div className="small capitalize" style={{ marginBottom: 2 }}>{r.name}</div>
+        <div className="small" style={{ marginBottom: 2 }}>{cap(r.name)}</div>
         <div className="dim small" style={{ marginBottom: 6 }}>{parsed.source || t('Unknown source')}</div>
         {r.status === 'suggested' && <div className="small" style={{ color: 'var(--acc)', marginBottom: 6 }}>
           ✨ {t('AI suggestion')} — {r.confidence >= 0.75 ? t('high confidence') : r.confidence >= 0.4 ? t('medium confidence') : t('low confidence')}
         </div>}
         <div className="row" style={{ flexWrap: 'wrap', gap: 7 }}>
           {candidates.map(c => <button key={c.id}
-            className={'chip capitalize' + (chosen === c.id ? ' on' : '')}
+            className={'chip' + (chosen === c.id ? ' on' : '')}
             onClick={() => choose(placeholderId, c.id)}>{c.name || nameFor(EXIDX[c.id])}</button>)}
           <button className={'chip dim' + (chosen === 'own' ? ' on' : '')} onClick={() => keepOwn(placeholderId)}>{t('Create as your own')}</button>
         </div>
@@ -744,7 +745,7 @@ function ExerciseDetail({ ex, close }) {
   const preferred = f?.preferredId ? EXIDX[f.preferredId] : null
   return <>
     <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
-      <h3 className="capitalize" style={{ flex: 1 }}>{nameFor(ex)}</h3>
+      <h3 style={{ flex: 1 }}>{nameFor(ex)}</h3>
       <button className={'lib-fav' + (isFav ? ' on' : '')} aria-pressed={isFav} aria-label={t(isFav ? 'Remove from favourites' : 'Add to favourites')}
         onClick={() => update(s => toggleFav(s, ex.id))}><Icon name="heart" /></button>
     </div>
@@ -752,10 +753,10 @@ function ExerciseDetail({ ex, close }) {
       <Icon name="info" /><span>{t('Duplicate of “{0}”. Use that one for new routines — your history here stays.', nameFor(preferred))}</span></button>}
     <Media ex={ex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
-      {f?.movement ? <span className="tag acc">{t(movementLabel(f.movement))}</span> : <span className="tag acc">{t(ex.bp)}</span>}
+      {f?.movement ? <span className="tag acc">{t(movementLabel(f.movement))}</span> : <span className="tag acc">{cap(t(ex.bp))}</span>}
       {isRecommended(ex.id) && <span className="tag acc">{t('2J recommended')}</span>}
-      {ex.tg && <span className="tag"><Icon name="target" />{t(ex.tg)}</span>}
-      <span className="tag"><Icon name="dumbbell" />{f?.equipment && equipmentLabel(f.equipment) ? t(equipmentLabel(f.equipment)) : t(ex.eq)}</span>
+      {ex.tg && <span className="tag"><Icon name="target" />{cap(t(ex.tg))}</span>}
+      <span className="tag"><Icon name="dumbbell" />{f?.equipment && equipmentLabel(f.equipment) ? t(equipmentLabel(f.equipment)) : cap(t(ex.eq))}</span>
       {(ex.sm || []).slice(0, 3).map((s, i) => <span key={i} className="tag">{t(s)}</span>)}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
@@ -791,7 +792,7 @@ function ExerciseDetail({ ex, close }) {
       <div className="list" style={{ marginBottom: 10 }}>
         {variants.map(v => <div key={v.ex.id} className="item" onClick={() => exerciseDetailSheet(v.ex)}>
           <Thumb ex={v.ex} />
-          <div className="grow"><div className="tt capitalize">{nameFor(v.ex)}{isRecommended(v.ex.id) && <span className="lib-2j">2J</span>}</div>
+          <div className="grow"><div className="tt">{nameFor(v.ex)}{isRecommended(v.ex.id) && <span className="lib-2j">2J</span>}</div>
             <div className="ss">{variantLabel(v.ex)}</div></div>
           <span className="tag nocap">{v.reasonLabels.slice(1).join(' · ') || v.reasonLabels[0]}</span>
           <Icon name="chevronRight" className="chev" />
@@ -800,7 +801,7 @@ function ExerciseDetail({ ex, close }) {
     </>}
     {!isCardio(ex) && <TestedOneRM ex={ex} />}
     {!isCardio(ex) && <OneRM ex={ex} />}
-    {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{!INSTR_LANGS.includes(getLang()) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+    {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
@@ -823,7 +824,7 @@ function AddToRoutine({ ex, close }) {
     }, null, isNew ? null : st.routines.find(x => x.id === rid))
   }
   return <>
-    <h3 className="capitalize">{t('Add “{0}”', nameFor(ex))}</h3>
+    <h3>{t('Add “{0}”', nameFor(ex))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Pick a routine — sets, reps & weight come next.')}</div>
     <div className="list">
       {st.routines.map(r => <div key={r.id} className="item" onClick={() => pick(r.id)}>
@@ -944,7 +945,7 @@ function ScanMachineSheet({ onPick, close }) {
         <div className="list" style={{ marginBottom: 14 }}>
           {match.candidates.map(c => <div key={c.id} className="item" onClick={() => pick(EXIDX[c.id])}>
             <Thumb ex={EXIDX[c.id]} />
-            <div className="grow"><div className="tt capitalize">{c.n}</div></div>
+            <div className="grow"><div className="tt">{c.n}</div></div>
             <Icon name="chevronRight" className="chev" />
           </div>)}
         </div>
@@ -969,6 +970,7 @@ function usageMap(st) {
 // `inline` (Constructor panel): no title or place selector (the page has them), each row has an
 // explicit Add button and can be dragged onto the day (dataTransfer EX_DRAG_TYPE = exercise id).
 export function ExercisePicker({ onPick, close, inline = false, searchId }) {
+  const config = useStore(s => s.config)
   const st = useStore(s => s.S)
   const gym = useGymFilter(st)
   const usage = usageMap(st)
@@ -1014,10 +1016,10 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
     </div>
     {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 10 }}>
       <ChipSelect value={eqOn} onChange={v => { setEq(v); setShown(50) }} sheetTitle={t('Equipment')} placeholder={t('Any equipment')}
-        options={[{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: t(x) }))]} />
+        options={[{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: cap(t(x)) }))]} />
     </div>}
     <div className="list">
-      {grp !== '★' && <div className="item" onClick={() => { close(); scanMachineSheet(ex => onPick(ex)) }}>
+      {grp !== '★' && scanAvailable(config) && <div className="item" onClick={() => { close(); scanMachineSheet(ex => onPick(ex)) }}>
         <div className="thumb thumb-x"><Icon name="scan" /></div>
         <div className="grow"><div className="tt">{t('Scan a machine')}</div><div className="ss">{t('Photograph it — we’ll match it to the library')}</div></div><Icon name="chevronRight" className="chev" />
       </div>}
@@ -1028,8 +1030,8 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
       {f.slice(0, shown).map(e => <div key={e.id} className={'item' + (inline ? ' cx-exitem' : '')} onClick={() => { close(); onPick(e) }}
         {...(inline ? { draggable: true, title: t('Drag onto the day, or tap Add'), onDragStart: ev => { ev.dataTransfer.effectAllowed = 'copy'; ev.dataTransfer.setData(EX_DRAG_TYPE, e.id) } } : {})}>
         <Thumb ex={e} /><div className="grow">
-          <div className="tt capitalize">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
-          <div className="ss capitalize">{t(e.tg || e.bp)} · {variantLabel(e) || t(e.eq)}</div><GymCompatibility ex={e} /></div>
+          <div className="tt">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
+          <div className="ss">{cap(t(e.tg || e.bp))} · {variantLabel(e) || t(e.eq)}</div><GymCompatibility ex={e} /></div>
         {isDeprecated(e.id) && <span className="tag nocap dim">{t('Duplicated')}</span>}
         {fav.has(e.id) && <span className="tag acc"><Icon name="heart" /></span>}
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}
@@ -1074,7 +1076,7 @@ function AlternativesPicker({ current, onPick, close, room = false, context }) {
   const firstOther = scope === 'recommended' ? filtered.findIndex(a => a.matchKey !== 'variant') : -1
   const changeScope = next => { setScope(next); setFilter(null); setQ(''); setShown(50) }
   return <>
-    <h3 className="capitalize">{t('Replace {0}', nameFor(current))}</h3>
+    <h3>{t('Replace {0}', nameFor(current))}</h3>
     {!room && <GymProfile />}
     <div className="seg" style={{ margin: '10px 0' }}>
       {[['recommended', 'Recommended'], ['related', 'Same muscle / related'], ['all', 'All exercises']].map(([key, label]) =>
@@ -1097,8 +1099,8 @@ function AlternativesPicker({ current, onPick, close, room = false, context }) {
         <div className="item" onClick={() => { close(); onPick(a.ex) }}>
           <Thumb ex={a.ex} />
           <div className="grow">
-            <div className="tt capitalize">{nameFor(a.ex)}{isRecommended(a.ex.id) && <span className="lib-2j">2J</span>}</div>
-            <div className="ss capitalize">{t(a.ex.tg || a.ex.bp)} · {variantLabel(a.ex) || t(a.ex.eq)}</div>
+            <div className="tt">{nameFor(a.ex)}{isRecommended(a.ex.id) && <span className="lib-2j">2J</span>}</div>
+            <div className="ss">{cap(t(a.ex.tg || a.ex.bp))} · {variantLabel(a.ex) || t(a.ex.eq)}</div>
             <GymCompatibility ex={a.ex} context={st} />
           </div>
           <span className={'tag nocap' + (a.matchKey === 'exact' || a.matchKey === 'variant' ? ' acc' : '') + (a.matchKey === 'unrelated' ? ' dim' : '')}>{labelFor(a)}</span>
@@ -1110,6 +1112,28 @@ function AlternativesPicker({ current, onPick, close, room = false, context }) {
   </>
 }
 export const alternativesSheet = (current, onPick, room = false, context) => ui().openSheet(close => <AlternativesPicker current={current} onPick={onPick} close={close} room={room} context={context} />)
+
+// "Machine busy" (Workout): one tap and the session goes on. The full picker stays one step away.
+function BusyMachine({ current, inSession, onPick, onMore, later, close }) {
+  const st = useStore(s => s.S)
+  const options = useMemo(() => busyAlternatives(st, current.id, { inSession }), [current.id])
+  return <>
+    <h3>{t(busyLabel(current))}</h3>
+    <p className="muted small" style={{ margin: '0 0 12px', lineHeight: 1.5 }}>{options.length ? t('Instead of {0}, with what there is in the gym:', nameFor(current)) : t('There is no close alternative with what there is in the gym right now.')}</p>
+    {options.length > 0 && <div className="list alt-list">
+      {options.map(({ ex }) => <button type="button" className="item" key={ex.id} onClick={() => { close(); onPick(ex) }}>
+        <Thumb ex={ex} />
+        <div className="grow"><div className="tt">{nameFor(ex)}</div><div className="ss">{cap(t(ex.tg || ex.bp))} · {variantLabel(ex) || t(ex.eq)}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </button>)}
+    </div>}
+    <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+      {later && <Button variant="tinted" onClick={() => { close(); later.go() }}>{t('Do {0} now and come back later', later.name)}</Button>}
+      <Button variant="ghost" onClick={() => { close(); onMore() }}>{t('See more alternatives')}</Button>
+    </div>
+  </>
+}
+export const busyMachineSheet = (current, opts) => ui().openSheet(close => <BusyMachine current={current} close={close} {...opts} />)
 
 /* ============================ exercise browser (by muscle, photo grid) ============================ */
 // Plan > Exercises opens this as its own sheet per muscle (or unfiltered) instead of filtering
@@ -1170,7 +1194,7 @@ function ExerciseBrowser({ initial }) {
     <div className="chips" style={{ marginBottom: 10 }}><GymFilterChip gym={gym} /></div>
     {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
       <ChipSelect value={eqOn} onChange={v => { setEq(v); setShown(40) }} sheetTitle={t('Equipment')} placeholder={t('Any equipment')}
-        options={[{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: t(x) }))]} />
+        options={[{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: cap(t(x)) }))]} />
     </div>}
     <div className="exgrid">
       <div className="excard" onClick={() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())}>
@@ -1186,8 +1210,8 @@ function ExerciseBrowser({ initial }) {
             {best > 0 && <span className="excard-best">{fmtNum(best)}</span>}
             {isRecommended(e.id) && <span className="excard-2j">2J</span>}
           </div>
-          <div className="excard-b"><div className="excard-t capitalize">{nameFor(e)}</div>
-            <div className="excard-s capitalize">{isDeprecated(e.id) ? t('Duplicated') : (variantLabel(e) || t(e.tg || e.bp))}</div><GymCompatibility ex={e} /></div>
+          <div className="excard-b"><div className="excard-t">{nameFor(e)}</div>
+            <div className="excard-s">{isDeprecated(e.id) ? t('Duplicated') : cap(variantLabel(e) || t(e.tg || e.bp))}</div><GymCompatibility ex={e} /></div>
         </div>
       })}
     </div>
@@ -1211,8 +1235,8 @@ function ExerciseFamily({ movement }) {
   const rec = gymExerciseList(st, fam.recommended, gym.on), rest = gymExerciseList(st, fam.more, gym.on)
   const row = e => <div key={e.id} className="item" onClick={() => exerciseDetailSheet(e)}>
     <Thumb ex={e} />
-    <div className="grow"><div className="tt capitalize">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
-      <div className="ss capitalize">{[variantLabel(e), t(e.tg || e.bp)].filter(Boolean).join(' · ')}</div><GymCompatibility ex={e} /></div>
+    <div className="grow"><div className="tt">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
+      <div className="ss">{cap([variantLabel(e), t(e.tg || e.bp)].filter(Boolean).join(' · '))}</div><GymCompatibility ex={e} /></div>
     {fav.has(e.id) && <span className="tag acc"><Icon name="heart" /></span>}
     <Icon name="chevronRight" className="chev" />
   </div>
@@ -1305,11 +1329,11 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
     }
   }
   return <>
-    <h3 className="capitalize">{nameFor(ex)}</h3>
+    <h3>{nameFor(ex)}</h3>
     <Media ex={ex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0 14px' }}>
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}
-      <span className="tag">{t(ex.tg || ex.bp)}</span><span className="tag">{t(ex.eq)}</span>
+      <span className="tag">{cap(t(ex.tg || ex.bp))}</span><span className="tag">{cap(t(ex.eq))}</span>
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {!cardio && <div style={{ marginBottom: 14 }}>
@@ -1545,7 +1569,7 @@ function ScannedRoutineSummary({ bundle: initialBundle, close }) {
     {bundle.unmatchedNames.length > 0 && <>
       <h4 className="sec">{t('Not in the library — added as your own exercises')}</h4>
       <div className="mchips" style={{ marginBottom: 14 }}>
-        {bundle.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
+        {bundle.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip">{n}</span>)}
         {bundle.unmatchedNames.length > 12 && <span className="mchip">+{bundle.unmatchedNames.length - 12}</span>}
       </div>
     </>}
@@ -1836,7 +1860,7 @@ function WorkoutDetail({ w: w0, close }) {
       const ex = EXIDX[e.id]
       return <div key={i} className="row" style={{ marginBottom: 12, alignItems: 'flex-start' }}>
         {ex && <Thumb ex={ex} />}
-        <div className="grow"><div className="tt capitalize" style={{ fontWeight: 600 }}>{ex ? nameFor(ex) : (e.n || e.id)} {w.prs && w.prs.includes(e.id) && <span className="pr"><Icon name="trophy" />PR</span>}</div>
+        <div className="grow"><div className="tt" style={{ fontWeight: 600 }}>{ex ? nameFor(ex) : (e.n || e.id)} {w.prs && w.prs.includes(e.id) && <span className="pr"><Icon name="trophy" />PR</span>}</div>
           <div className="ss">{e.sets.filter(s => s.done).map(s => setLabel(e.id, s, e.target)).join('  ·  ') || t('no sets')}</div></div>
       </div>
     })}
@@ -2313,7 +2337,7 @@ export const platesSheet = (weight, unit, onApply, barId, onBarChange) =>
 function ExerciseMenu({ ex, entry, close, actions }) {
   const act = fn => () => { close(); fn() }
   return <>
-    <h3 className="capitalize">{nameFor(ex)}</h3>
+    <h3>{nameFor(ex)}</h3>
     <div className="sect-b" style={{ marginTop: 10 }}>
       <Row icon="shuffle" iconTint="var(--indigo)" title={t('Replace')} onClick={act(actions.onReplace)} />
       <Row icon="chartLine" iconTint="var(--purple)" title={t('Change rep progression')} onClick={act(actions.onProgression)} />
@@ -2341,7 +2365,7 @@ export const exerciseMenuSheet = (ex, entry, actions) => ui().openSheet(close =>
 function ExerciseNotes({ ex, entry, close, onSave }) {
   const [note, setNote] = useState(entry.note || '')
   return <>
-    <h3 className="capitalize">{t('Routine notes')} — {nameFor(ex)}</h3>
+    <h3>{t('Routine notes')} — {nameFor(ex)}</h3>
     <TextArea rows={4} maxLength={500} placeholder={t('Setup, cues, anything you want to remember for this exercise')}
       value={note} onChange={e => setNote(e.target.value)} />
     <div style={{ height: 14 }} />
@@ -2394,7 +2418,7 @@ function SupersetPicker({ routine, excludeIndex, close, onPick }) {
       {others.map(({ e, i }) => {
         const ex2 = exOr(e.id)
         return <button key={i} className="lrow tap" onClick={() => { close(); onPick(i) }}>
-          <span className="lrow-m"><span className="lrow-t capitalize">{nameFor(ex2)}</span></span>
+          <span className="lrow-m"><span className="lrow-t">{nameFor(ex2)}</span></span>
         </button>
       })}
     </div>
@@ -2439,7 +2463,7 @@ function TopWeight({ entryIdx, close }) {
     } else toast(t('Tracked — next time starts at {0}', fmtNum(S().exWeights[entry.id].w) + ' ' + st.unit))
   }
   return <>
-    <h3 className="capitalize row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc)' }} />{t('{0} done', nameFor(ex))}</h3>
+    <h3 className="row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc)' }} />{t('{0} done', nameFor(ex))}</h3>
     <div className="muted small">{t('Confirm the weight you worked with — your highest becomes the default next time.')}{!unitDone && unit.length > 1 ? ' ' + t('Then finish the superset partner.') : ''}</div>
     <WeightInput value={v} setValue={setV} unit={st.unit} />
     <div style={{ height: 10 }} />
@@ -2668,8 +2692,8 @@ function SwapKeepSheet({ swaps, routineId, onDone }) {
     <div className="list" style={{ marginBottom: 14 }}>
       {swaps.map((sw, i) => <div key={i} className="item" onClick={() => toggle(i)}>
         <div className="grow">
-          <div className="tt capitalize">{nameFor(exOr(sw.newId))}</div>
-          <div className="ss capitalize">{t('replaces {0}', nameFor(exOr(sw.oldId)))}</div>
+          <div className="tt">{nameFor(exOr(sw.newId))}</div>
+          <div className="ss">{cap(t('replaces {0}', nameFor(exOr(sw.oldId))))}</div>
         </div>
         <Check checked={keep.has(i)} onChange={() => toggle(i)} />
       </div>)}

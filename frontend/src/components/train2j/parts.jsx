@@ -126,7 +126,7 @@ export function PartsTimeline({ r }) {
         </button>
         {isOpen && <ul className="t2-part-ex">{ex.map((e, k) => {
           const x = EXIDX[e.id]
-          return <li key={k}>{x ? <Thumb ex={x} /> : <span className="thumb" />}<span className="capitalize">{x ? nameFor(x) : e.id}</span><Prescription e={e} /></li>
+          return <li key={k}>{x ? <Thumb ex={x} /> : <span className="thumb" />}<span>{x ? nameFor(x) : e.id}</span><Prescription e={e} /></li>
         })}</ul>}
       </li>
     })}

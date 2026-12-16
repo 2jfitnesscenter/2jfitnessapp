@@ -95,7 +95,7 @@ function CreatedPlan({ p, S, update, toast, nav, refresh }) {
       {!!r.why && <div className="dim small" style={{ marginBottom: 10, lineHeight: 1.5 }}>{r.why}</div>}
       {r.ex.map((e, i) => <div key={i} style={{ padding: '8px 0', borderTop: i ? '1px solid var(--sep)' : 'none' }}>
         <div className="row between">
-          <span className="small capitalize" style={{ fontWeight: 500 }}>{exName(e.id)}</span>
+          <span className="small" style={{ fontWeight: 500 }}>{exName(e.id)}</span>
           <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{exLine(e, S.unit)}</span>
         </div>
         {!!e.why && <div className="dim" style={{ fontSize: '.72rem', marginTop: 3, lineHeight: 1.4 }}>{e.why}</div>}
@@ -184,7 +184,7 @@ function ChangeSet({ p, S, update, toast, nav }) {
         <div className="row between" style={{ gap: 10, alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 8, marginBottom: 3 }}>
-              <span className="small capitalize" style={{ fontWeight: 600 }}>{changeTitle(c)}</span>
+              <span className="small" style={{ fontWeight: 600 }}>{changeTitle(c)}</span>
             </div>
             {vals && <div className="row" style={{ gap: 7, marginBottom: 5 }}>
               <span className="tag">{vals.before}</span>

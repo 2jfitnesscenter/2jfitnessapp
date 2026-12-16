@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ } from '../lib/format.js'
 import { effortOf } from '../lib/history.js'
 import { pushSupported, enablePush, disablePush, sendTestPush } from '../lib/push.js'
-import { t, nameFor, LANGS, INSTR_LANGS } from '../lib/i18n.js'
+import { t, nameFor, LANGS } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE, shareExport, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
@@ -21,6 +21,7 @@ import { RankGuideSheet } from './Rank.jsx'
 import { ChangelogSheet } from './Changelog.jsx'
 import { LegalSheet } from './Legal.jsx'
 import { PrivacySheet } from './Privacy.jsx'
+import SignOutSheet from '../components/SignOutSheet.jsx'
 import DeleteAccountSheet from '../components/DeleteAccountSheet.jsx'
 import { api } from '../lib/api.js'
 import './experience.css'
@@ -134,7 +135,7 @@ export default function Settings() {
           {/* a trainer (not admin) has no Admin dashboard: this is their way into the management panel (/trainer; the server still decides what each call may do) */}
           {user.trainer && !user.admin && <Row icon="dumbbell" iconTint="var(--indigo)" title={t('Trainer panel')} subtitle={t('Build and assign routines for your members — best used on a computer.')} accessory="chevron" onClick={() => nav('/trainer')} />}
           {user.trainer && <Row icon="lock" iconTint="var(--indigo)" title={t('Shared staff access')} subtitle={t('Set your PIN or manage shared computers')} accessory="chevron" onClick={() => nav('/settings/shared-staff')} />}
-          <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
+          <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => useUI.getState().openSheet(close => <SignOutSheet close={close} signOut={signOut} onDone={() => nav('/home')} />, { kind: 'center' })} />
           {!user.admin && !user.trainer && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={t('Permanently deletes your profile and everything linked to it')} danger onClick={() => useUI.getState().openSheet(close => <DeleteAccountSheet close={close} />)} />}
         </>}
       </Section>
@@ -150,10 +151,9 @@ export default function Settings() {
     <Section footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
       <SelectRow
         icon="globe" iconTint="var(--blue)" title={t('Language')}
-        value={S.lang || 'es'} onChange={v => update(s => { s.lang = v })}
+        value={LANGS[S.lang] ? S.lang : 'es'} onChange={v => update(s => { s.lang = v })}
         options={Object.entries(LANGS).map(([k, name]) => ({
           value: k, label: name,
-          subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
         }))}
       />
       <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
@@ -191,7 +191,7 @@ export default function Settings() {
         <Segmented
           className="seg-inline"
           options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
-          value={S.body === 'female' ? 'female' : 'male'}
+          value={S.body || null}
           onChange={v => update(s => { s.body = v })}
         />
       </Row>
@@ -259,7 +259,7 @@ export default function Settings() {
       <Section title={t('Not recommended to you')} footer={t('These won’t be offered when picking an exercise. Remove one here to see it again.')}>
         {S.excludedEx.map(exId => {
           const ex = exOr(exId)
-          return <Row key={exId} title={nameFor(ex)} className="capitalize">
+          return <Row key={exId} title={nameFor(ex)}>
             <button className="iconbtn" aria-label={t('Show again')} style={{ width: 32, height: 32, borderRadius: 8, fontSize: 14 }}
               onClick={() => update(s => { s.excludedEx = (s.excludedEx || []).filter(id => id !== exId) })}><Icon name="xmark" /></button>
           </Row>

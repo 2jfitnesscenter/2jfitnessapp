@@ -59,7 +59,7 @@ export default function Records() {
           return <div key={r.id} className="record-share-row"><button className="rec" onClick={() => nav('/stats?ex=' + r.id)}
             aria-label={(ex ? nameFor(ex) : r.id) + ': ' + fmtNum(r.best.w) + ' ' + unit + ' × ' + r.best.r}>
             <div className="rec-h">
-              <span className="rec-n capitalize">{ex ? nameFor(ex) : r.id}</span>
+              <span className="rec-n">{ex ? nameFor(ex) : r.id}</span>
               <Icon name="chevronRight" className="chev" />
             </div>
             <div className="rec-main">

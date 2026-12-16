@@ -5,7 +5,7 @@
 // block management page (views/trainer/BlockLibrary.jsx) reuses it full-width.
 import { useEffect, useMemo, useState } from 'react'
 import { useUI } from '../../store/useUI.js'
-import { t, nameFor } from '../../lib/i18n.js'
+import { cap, t, nameFor } from '../../lib/i18n.js'
 import { EXIDX } from '../../lib/exercises.js'
 import { useBlocks, recentBlocks, validate } from '../../lib/blocks-api.js'
 import { filterBlocks, blockTitle, blockSubtitle, FOCUS, FOCUS_LABEL, GOAL_LABEL, LEVEL_LABEL, TYPE_LABEL, GOALS, LEVELS, BLOCK_TYPES } from '../../lib/protocol/index.js'
@@ -82,7 +82,7 @@ export function BlockRow({ b, onPreview, onAdd, fav, onFav, selected, visibility
     <span className="cx-lc var num" title={t('Variant')}>{b.variant || '—'}</span>
     <span className="cx-lc exn num">{t('{0} ex.', b.exerciseCount ?? b.ex.length)}</span>
     <span className="cx-lc min num">~{b.estimatedMinutes} min</span>
-    <span className="cx-lc eq">{eq ? t(eq) : '—'}</span>
+    <span className="cx-lc eq">{eq ? cap(t(eq)) : '—'}</span>
     <span className="cx-lc src"><OfficialTag official={b.official} /></span>
     <span className="cx-lrow-meta num">{[t(GOAL_LABEL[b.goal] || ''), t(LEVEL_LABEL[b.level] || '') + (b.variant ? ' ' + b.variant : ''), t('{0} ex.', b.exerciseCount ?? b.ex.length), `~${b.estimatedMinutes} min`, eq && t(eq)].filter(Boolean).join(' · ')}</span>
     <div className="cx-lrow-acts">
@@ -121,13 +121,13 @@ export function BlockPreview({ b, onAdd, actions, close }) {
         return <li key={i} className={e.sg ? 'ss' : ''}>
           {ex ? <Thumb ex={ex} /> : <span className="cx-thumb-ph" />}
           <div className="grow">
-            <div className="cx-ex-name capitalize">{ss && <span className="cx-ss">{ss}</span>}{ex ? nameFor(ex) : e.id}</div>
+            <div className="cx-ex-name">{ss && <span className="cx-ss">{ss}</span>}{ex ? nameFor(ex) : e.id}</div>
             <Prescription e={e} />
           </div>
         </li>
       })}
     </ol>
-    {(b.equipment || []).length > 0 && <div className="cx-preview-eq"><Icon name="dumbbell" />{b.equipment.map(eq => t(eq)).join(' · ')}</div>}
+    {(b.equipment || []).length > 0 && <div className="cx-preview-eq"><Icon name="dumbbell" />{cap(b.equipment.map(eq => t(eq)).join(' · '))}</div>}
     <ProtocolReport v={v} dense />
     <div className="cx-preview-acts">
       {actions}

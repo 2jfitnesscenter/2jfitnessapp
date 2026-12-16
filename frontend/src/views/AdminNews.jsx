@@ -14,7 +14,7 @@ import Icon from '../components/Icon.jsx'
 import { NewsCard } from '../components/NewsBlock.jsx'
 
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) })
-const STATUS = { live: ['Live', 'var(--green)'], scheduled: ['Scheduled', 'var(--blue)'], expired: ['Expired', 'var(--orange)'], inactive: ['Off', 'var(--label-2)'] }
+const STATUS = { live: ['Published', 'var(--green)'], scheduled: ['Scheduled', 'var(--blue)'], expired: ['Expired', 'var(--orange)'], inactive: ['Off', 'var(--label-2)'] }
 
 // Create / edit one notice. The live preview is the real card members see on Home.
 function NewsEditor({ item, onSaved, close }) {

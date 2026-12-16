@@ -157,7 +157,7 @@ export default function TrainerRoutineBuilder() {
         }}>
           <Thumb ex={ex} />
           <div className="grow">
-            <div className="tt capitalize">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
+            <div className="tt">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
             <div className="ss">{exLine(e, S.unit)}{e.dropset && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Dropset')}</span>}</div>
             {e.note && <div className="ss">{e.note}</div>}
             <SharedExerciseNote exerciseId={e.id} memberId={memberId} />

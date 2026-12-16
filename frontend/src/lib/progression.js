@@ -23,7 +23,7 @@ import { bestTestedOneRM, pctForReps } from './onerm.js'
 import { realizableToward, stepWeight } from './equipment.js'
 import { effortStats, effortSignal } from './autoreg.js'
 import { activeDeload } from './fatigue.js'
-import { todayISO } from './format.js'
+import { todayISO, fmtNum } from './format.js'
 import { countsForProgression } from './workout-policy.js'
 
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'pct1rm', 'time']
@@ -396,9 +396,19 @@ function regulate(S, cfg, routine, p) {
 }
 const GRIND_LABEL = 9
 
+// The trainer's "go up" (their one-minute review, S.coachRaise): the weight the next session of this exercise starts from. Their decision comes before the automatic one,
+// and it is spent once the exercise has been trained after it. A %1RM prescription keeps its own numbers.
+function coachRaised(S, cfg, p) {
+  const raise = S.coachRaise?.[cfg.id]
+  if (!(raise?.w > 0) || p.policy === 'pct1rm' || modeOf(cfg) !== 'reps') return p
+  const last = sessionsFor(S, cfg.id, cfg).at(-1)
+  if (!last || last.d > raise.d || last.weight >= raise.w) return p
+  return { ...p, kind: 'up', weight: raise.w, reps: undefined, auto: 'coach', why: ['Your trainer has raised this weight to {0} {1}.', fmtNum(raise.w), S.unit || 'kg'] }
+}
+
 // Preserve observed ramp/backoff positions; explicit %1RM remains its own prescription.
 export function nextPrescription(S, cfg, routine) {
-  const p = regulate(S, cfg, routine, policyPrescription(S, cfg, routine))
+  const p = coachRaised(S, cfg, regulate(S, cfg, routine, policyPrescription(S, cfg, routine)))
   if (p.weight == null || p.policy === 'pct1rm' || modeOf(cfg) !== 'reps') return p
   const latest = sessionsFor(S, cfg.id, cfg).filter(s => s.mode === 'reps').at(-1)
   if (!latest?.weights?.length || latest.weights.every(w => w === latest.weight)) return p

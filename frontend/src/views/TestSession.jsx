@@ -57,7 +57,7 @@ function TestRow({ test }) {
     const ex = exOr(test.exId)
     return <div className="item">
       <Thumb ex={ex} />
-      <div className="grow"><div className="tt capitalize">{nameFor(ex)}</div>
+      <div className="grow"><div className="tt">{nameFor(ex)}</div>
         <div className="ss">{t('{0} × {1} — est. 1RM {2} kg', fmtNum(test.w), test.r, fmtNum(test.est1RM))}</div></div>
     </div>
   }
@@ -86,7 +86,7 @@ function OneRMForm({ S, onSave }) {
   }
   return <div className="card" style={{ marginBottom: 14 }}>
     {ex ? <div className="row" style={{ marginBottom: 12 }}>
-      <Thumb ex={ex} /><div className="grow"><div className="tt capitalize">{nameFor(ex)}</div></div>
+      <Thumb ex={ex} /><div className="grow"><div className="tt">{nameFor(ex)}</div></div>
       <Button size="sm" onClick={() => exercisePicker(setEx)}>{t('Change')}</Button>
     </div> : <>
       <Button icon="magnifier" onClick={() => exercisePicker(setEx)}>{t('Pick an exercise')}</Button>

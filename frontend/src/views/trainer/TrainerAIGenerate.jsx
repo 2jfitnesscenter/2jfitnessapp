@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.js'
-import { t } from '../../lib/i18n.js'
+import { cap, t } from '../../lib/i18n.js'
 import { DAYN } from '../../lib/format.js'
 import { EXDB } from '../../lib/exercises.js'
 import { requestMemberPlan, discardMemberPlan, useTrainerAIStatus, TRAINER_AI_ERRORS } from '../../lib/trainer-ai-api.js'
@@ -142,8 +142,8 @@ export default function TrainerAIGenerate() {
 
       <h4 className="sec">{t('Equipment (optional — leave empty for the whole library)')}</h4>
       <div className="row" style={{ flexWrap: 'wrap', gap: 7, marginBottom: 14 }}>
-        {EQUIPMENT.map(e => <button key={e} className={'chip' + (brief.equipment.includes(e) ? ' on' : '')} style={{ textTransform: 'capitalize' }}
-          onClick={() => set({ equipment: brief.equipment.includes(e) ? brief.equipment.filter(x => x !== e) : [...brief.equipment, e] })}>{t(e)}</button>)}
+        {EQUIPMENT.map(e => <button key={e} className={'chip' + (brief.equipment.includes(e) ? ' on' : '')}
+          onClick={() => set({ equipment: brief.equipment.includes(e) ? brief.equipment.filter(x => x !== e) : [...brief.equipment, e] })}>{cap(t(e))}</button>)}
       </div>
 
       <h4 className="sec">{t('Anything to work around?')}</h4>

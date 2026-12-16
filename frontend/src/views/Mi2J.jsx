@@ -146,7 +146,7 @@ export default function Mi2J() {
         <div className="v3-recs">
           {records.slice(0, 3).map((r, i) => <button key={r.id} className={'v3-rec' + (i === 0 ? ' top' : '')} onClick={() => nav('/records')}>
             <span className="v3-rec-ic"><Icon name="trophy" /></span>
-            <span className="v3-rec-main"><span className="v3-rec-n capitalize">{EXIDX[r.id] ? nameFor(EXIDX[r.id]) : r.id}</span>
+            <span className="v3-rec-main"><span className="v3-rec-n">{EXIDX[r.id] ? nameFor(EXIDX[r.id]) : r.id}</span>
               <span className="v3-rec-d">{fmtDate(r.best.d)}{r.previous ? ' · ' + t('before {0}', fmtNum(r.previous.w) + ' ' + S.unit) : ''}</span></span>
             <span className="v3-rec-v">{fmtNum(r.best.w)}<small> {S.unit} × {r.best.r}</small></span>
           </button>)}

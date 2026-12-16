@@ -11,7 +11,7 @@
 // "Change exercise" action, which is a session-specific feature living in Bunker.jsx itself,
 // not here.
 import { useEffect, useState } from 'react'
-import { t, nameFor, instrFor } from '../lib/i18n.js'
+import { cap, t, nameFor, instrFor } from '../lib/i18n.js'
 import { allExercises, imgSrc, gifSrc } from '../lib/exercises.js'
 import { fmtNum } from '../lib/format.js'
 import { MUSCLE_GROUPS, isInMuscleGroup } from '../lib/muscles.js'
@@ -52,8 +52,8 @@ export function ExerciseSearchList({ onPick, excludeId, excludeIds }) {
       {filtered.map(ex => (
         <button key={ex.id} className="bk-tool-exrow" onClick={() => onPick(ex)}>
           <Thumb ex={ex} />
-          <span className="bk-tool-exname capitalize">{nameFor(ex)}</span>
-          <span className="bk-tool-exmeta capitalize">{t(ex.tg || ex.bp)}</span>
+          <span className="bk-tool-exname">{nameFor(ex)}</span>
+          <span className="bk-tool-exmeta">{cap(t(ex.tg || ex.bp))}</span>
         </button>
       ))}
       {!filtered.length && <div className="bk-tool-empty">{t('No exercises found.')}</div>}
@@ -66,12 +66,12 @@ function LibraryDetail({ ex, onBack }) {
   const steps = instrFor(ex)
   return <>
     <button className="bk-tool-back" onClick={onBack}><Icon name="chevronLeft" />{t('Back to search')}</button>
-    <h3 className="bk-tool-exdetail-title capitalize">{nameFor(ex)}</h3>
+    <h3 className="bk-tool-exdetail-title">{nameFor(ex)}</h3>
     {(ex.gif ? gifSrc(ex) : imgSrc(ex)) && <img className="bk-tool-media" src={ex.gif ? gifSrc(ex) : imgSrc(ex)} alt={nameFor(ex)} loading="lazy" />}
     <div className="bk-tool-chips">
-      {ex.tg && <span className="bk-tool-tag capitalize">{t(ex.tg)}</span>}
-      {ex.bp && ex.bp !== ex.tg && <span className="bk-tool-tag capitalize">{t(ex.bp)}</span>}
-      {ex.eq && <span className="bk-tool-tag capitalize">{t(ex.eq)}</span>}
+      {ex.tg && <span className="bk-tool-tag">{cap(t(ex.tg))}</span>}
+      {ex.bp && ex.bp !== ex.tg && <span className="bk-tool-tag">{cap(t(ex.bp))}</span>}
+      {ex.eq && <span className="bk-tool-tag">{cap(t(ex.eq))}</span>}
     </div>
     <h4 className="bk-tool-subhead">{t('Technique')}</h4>
     {steps.length ? <ol className="bk-tool-steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>

@@ -182,6 +182,9 @@ export const GOAL_KEYS = ['hypertrophy', 'toning', 'fatloss', 'power', 'plyometr
 const LENS = { fatloss: 'body', hypertrophy: 'performance', power: 'performance', plyometrics: 'performance', toning: 'performance', longevity: 'health', padel: 'performance', basketball: 'performance', examfitness: 'performance' };
 export const PRIORITIES = ['normal', 'high'];
 
+// Something to follow: routines, programs, a Premium program or an oposiciones plan.
+const planned = S => (S?.routines || []).length > 0 || (S?.programs || []).length > 0 || !!premiumOf(S) || !!oppositionOf(S);
+
 /** The staff's own reading of the goal (additive, on the roster) when set; otherwise the member's. */
 export function goalOf(S, f) {
   const g = f?.goalPlan;
@@ -245,7 +248,7 @@ export function signalsFor({ S, u, today, structure = null }) {
   const goal = goalOf(S, f);
   const age = created ? daysBetween(created, today) : null;
   const young = age != null && age < T.NEW_MEMBER_GRACE;
-  const hasPlan = (S?.routines || []).length > 0 || (S?.programs || []).length > 0;
+  const hasPlan = planned(S);
 
   if (!adh.lastWorkout) {
     if (!young && age != null && hasPlan) out.push(signal('no_workouts_yet', age >= T.ABSENCE_PRIORITY ? 'priority' : 'review', 'workouts', { daysSinceJoined: age }, [age]));
@@ -383,7 +386,7 @@ export function memberView({ S, u, today, structure = null }) {
     review: { next, reviewIn: next ? daysBetween(today, next) : null, cycles: cycles.filter(c => c.status !== 'idle'), measurement: f ? { next: measurementNext(f), last: f.reviews?.length ? f.reviews[f.reviews.length - 1].d : null } : null },
     fatigue: { level: fat.level, points: fat.points, signals: fat.signals.map(x => x.code) },
     checkin: shared ? { shared: true, count: rec.length, avg: { energy: avg('energy'), sleep: avg('sleep'), fatigue: avg('fatigue') }, highFatigue14: rec.filter(c => c.fatigue >= 4).length, pain14: Object.entries(zones).map(([zone, n]) => ({ zone, n })).sort((a, b) => b.n - a.n) } : { shared: false },
-    hasPlan: (S?.routines || []).length > 0 || (S?.programs || []).length > 0,
+    hasPlan: planned(S),
     premium: premiumOf(S),
     opposition: oppositionOf(S),
     created, joinedDays: created ? daysBetween(created, today) : null,

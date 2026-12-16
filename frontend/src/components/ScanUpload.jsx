@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
+import { scanAvailable } from '../lib/ai-available.js'
 import { t } from '../lib/i18n.js'
 import { resizeImageFile, scanMeasurements } from '../lib/media.js'
 import { scanAfterExplicitConsent } from '../lib/scan-consent.js'
@@ -27,6 +29,7 @@ export default function ScanUpload({ onResult, scanFn = scanMeasurements, label,
   const [busy, setBusy] = useState(false)
   const [pendingFile, setPendingFile] = useState(null)
   const [phase, setPhase] = useState(null)   // what the server is doing: reading | retrying | verifying
+  const ready = useStore(s => scanAvailable(s.config))   // no scanner connected in this gym: the form stays, the button does not
   const [slow, setSlow] = useState(false)    // it has been a while: say so instead of looking frozen
 
   const onFile = e => {
@@ -59,6 +62,7 @@ export default function ScanUpload({ onResult, scanFn = scanMeasurements, label,
     }
   }
 
+  if (!ready) return null
   return <>
     {/* No `capture` attribute on purpose — that forces iOS straight into the camera and skips
         its own picker, so there was never a way to import an existing photo or PDF (issue: iOS

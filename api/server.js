@@ -20,6 +20,8 @@ import { dropScanJobsFor } from './lib/scan-jobs.js';
 import * as aiMetrics from './lib/ai-metrics.js';
 import * as trainerJobs from './coach/trainer-jobs.js';
 import { auxAIRoutes } from './lib/aux-ai-routes.js';
+import * as auxConfig from './lib/aux-ai-config.js';
+import * as trainerAI from './coach/trainer-ai.js';
 import { matchImportExercises } from './lib/import-exercise-match.js';
 import { readState, writeState, setStateWriteHook } from './lib/state-store.js';
 import { openSync, mutate, directReceipt, saveDirect, trainerReceipt, saveTrainer } from './lib/sync.js';
@@ -1155,8 +1157,10 @@ const routes = {
   // the app it was before the feature existed.
   'GET /api/config': async (req, res) => {
     const coach = coachConfig.publicConfig();
+    // The gym's other two AIs, each with its own credential: named only when connected, so no button offers what would answer "not configured".
+    const ai = { scan: !!auxConfig.publicConfig(), trainer: !!trainerAI.publicConfig() };
     json(res, 200, {
-      invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}),
+      invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}), ...(ai.scan || ai.trainer ? { ai } : {}),
       gymProfile: { availableEquipment: gymProfileConfig.load() },
       // Gym-wide, like the equipment: the admin's library corrections and the catalogue revision, so
       // every device (and its offline copy) learns about an edit the next time it asks.
@@ -1944,7 +1948,7 @@ const routes = {
       // Basic profile — set at registration or edited here, read by the AI Coach too
       // (api/coach/payload.js). birthDate stays a date, never a stored age.
       birthDate: S.birthDate || null,
-      body: S.body === 'female' ? 'female' : 'male',
+      body: ['female', 'male'].includes(S.body) ? S.body : null,   // null = the member never said
       height: Number.isFinite(S.height) && S.height > 0 ? S.height : null,
       // Muscle priorities (frontend/src/lib/muscle-priority.js slugs) — feed both the quick PPL plan
       // (starter.js's buildPlan, mirrored below) and the AI Coach's exercise selection.
@@ -1995,7 +1999,7 @@ const routes = {
     if (body.birthDate !== undefined) {
       S.birthDate = body.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(body.birthDate) ? body.birthDate : null;
     }
-    if (body.body !== undefined) S.body = body.body === 'female' ? 'female' : 'male';
+    if (body.body !== undefined) S.body = ['female', 'male'].includes(body.body) ? body.body : null;
     if (body.height !== undefined) {
       const h = Math.round(Number(body.height));
       S.height = h > 0 && h <= 250 ? h : null;

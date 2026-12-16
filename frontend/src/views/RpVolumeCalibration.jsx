@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { MUSCLE_GROUPS, muscleOptsOf } from '../lib/muscles.js'
-import { LEVELS, RP_VOLUME_DEFAULTS, landmarksFor, clampLandmark, weeklyGroupVolume } from '../lib/rp-volume.js'
+import { LEVELS, RP_VOLUME_DEFAULTS, landmarksFor, clampLandmark, weeklyGroupVolume, canCalibrateVolume } from '../lib/rp-volume.js'
 import { confirmSheet } from '../sheets.jsx'
 import RpVolumeBar from '../components/RpVolumeBar.jsx'
 import { Button } from '../components/ui.jsx'
@@ -45,6 +45,7 @@ function LandmarkStepper({ label, value, onDec, onInc }) {
 export default function RpVolumeCalibration() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
   const update = useStore(s => s.update)
   const level = LEVELS.includes(S.trainingLevel) ? S.trainingLevel : 'intermediate'
   const volume = weeklyGroupVolume(S, muscleOptsOf(S))
@@ -63,6 +64,7 @@ export default function RpVolumeCalibration() {
     onConfirm: () => update(s => { s.rpVolumeOverrides = {} }),
   })
 
+  if (!canCalibrateVolume(S, user)) return <Navigate to="/settings/training" replace />
   return <div className="narrow">
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>

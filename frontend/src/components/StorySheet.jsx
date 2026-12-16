@@ -14,7 +14,7 @@ import { Button, Segmented, Switch } from './ui.jsx'
 /* 2J Story sheet: pick week or month, see the card, share / save it with the app's existing image export (capturePng,
    sharePng). Weight is OFF by default and only offered when the member's own weigh-ins exist and weight tracking is enabled
    (admin ∧ member); Health data is never part of the story. */
-export function StorySheet({ initialPeriod = 'month', close }) {
+export function StorySheet({ initialPeriod = 'month', month = null, close }) {
   const S = useStore(s => s.S)
   const toast = useUI(s => s.toast)
   const [period, setPeriod] = useState(initialPeriod)
@@ -22,7 +22,7 @@ export function StorySheet({ initialPeriod = 'month', close }) {
   const [busy, setBusy] = useState(false)
   const ref = useRef(null)
   const [fit, setFit] = useState({ k: 1, h: null })
-  const story = useMemo(() => buildStory(S, period, { includeBody: body }), [S.workouts, S.bodyweight, S.badges, S.unit, period, body])
+  const story = useMemo(() => buildStory(S, period, { includeBody: body, month }), [S.workouts, S.bodyweight, S.badges, S.unit, period, body, month])
   // The whole card is always visible in the preview: scaled down (on the wrapper, never the card, so the exported PNG is untouched).
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return
@@ -40,7 +40,7 @@ export function StorySheet({ initialPeriod = 'month', close }) {
   return <div className="v3-story-sheet">
     <header className="row between"><div><h3>{t('2J Story')}</h3><div className="small muted">{t('A picture of your training, ready to share')}</div></div>
       <button className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></header>
-    <Segmented value={period} onChange={setPeriod} options={[{ value: 'week', label: t('Week') }, { value: 'month', label: t('Month') }]} />
+    {!month && <Segmented value={period} onChange={setPeriod} options={[{ value: 'week', label: t('Week') }, { value: 'month', label: t('Month') }]} />}
     {story.empty
       ? <div className="v3-story-none"><Icon name="figureStrength" /><p>{t(period === 'week' ? 'No workouts yet this week' : 'No workouts yet this month')}</p></div>
       : <div className="v3-story-preview" style={fit.h ? { height: fit.h } : undefined}><div className="v3-story-fit" style={{ transform: `scale(${fit.k})` }}><StoryCard story={story} ref={ref} /></div></div>}
@@ -58,4 +58,4 @@ export function StorySheet({ initialPeriod = 'month', close }) {
   </div>
 }
 
-export const openStory = (initialPeriod = 'month') => useUI.getState().openSheet(close => <StorySheet initialPeriod={initialPeriod} close={close} />)
+export const openStory = (initialPeriod = 'month', month = null) => useUI.getState().openSheet(close => <StorySheet initialPeriod={initialPeriod} month={month} close={close} />)

@@ -186,7 +186,6 @@ function routineForWorkout(S, workout) {
   return (S.routines || []).find(r => r.id === workout?.routineId) || (workout?.entries?.length ? { ex: workout.entries } : null)
 }
 function overlaps(a, b) { return [...a].some(x => b.has(x)) }
-function dateDistance(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000) }
 
 /** Derived suggestion from the existing effective week/dayPlan and workouts; no stored planner state. */
 export function weekReorderSuggestion(S, today) {
@@ -213,9 +212,6 @@ export function weekReorderSuggestion(S, today) {
     const routine = (S.routines || []).find(r => r.id === effectiveId)
     if (routine) missed.push({ date, routineId: routine.id, routine })
   }
-  const missedSession = missed[0]
-  if (!missedSession) return null
-  const groups = majorGroups(missedSession.routine)
   const planned = date => {
     const wid = workoutByDate.get(date)?.[0]
     if (wid) return routineForWorkout(S, wid)
@@ -223,18 +219,18 @@ export function weekReorderSuggestion(S, today) {
     const id = effectiveRoutineId(S, date)
     return (S.routines || []).find(r => r.id === id) || null
   }
-  const candidates = []
-  for (let date = today; date <= addDays(today, 7); date = addDays(date, 1)) {
-    if (S.dayPlan?.[date] !== undefined || completed.has(date) || effectiveRoutineId(S, date) ||
-        (S.active && S.active.d === date)) continue
-    const previous = planned(addDays(date, -1)), next = planned(addDays(date, 1))
-    const conflict = [previous, next].some((r, i) => r && overlaps(groups, majorGroups(r)) &&
-      Math.abs(dateDistance(i === 0 ? addDays(date, -1) : addDays(date, 1), date)) < 2)
-    if (conflict) continue
-    candidates.push({ date, reason: 'open_recovery_safe', routineId: missedSession.routineId })
+  // A week after the missed day its own turn comes round again: moving it further would only pile sessions up.
+  const movable = missed.filter(m => today < addDays(m.date, 7))
+  if (!movable.length) return null
+  for (const session of movable) {
+    const groups = majorGroups(session.routine)
+    for (let date = today; date < addDays(session.date, 7); date = addDays(date, 1)) {
+      if (S.dayPlan?.[date] !== undefined || completed.has(date) || effectiveRoutineId(S, date)) continue
+      const conflict = [planned(addDays(date, -1)), planned(addDays(date, 1))].some(r => r && overlaps(groups, majorGroups(r)))
+      if (!conflict) return { ...session, target: date, reason: 'open_recovery_safe', expressAvailable: false }
+    }
   }
-  if (candidates.length) return { ...missedSession, target: candidates[0].date, reason: 'open_recovery_safe', expressAvailable: false }
-  return { ...missedSession, target: today, reason: 'no_recovery_safe_gap', expressAvailable: true }
+  return { ...movable[0], target: today, reason: 'no_recovery_safe_gap', expressAvailable: true }
 }
 
 export function applyWeekReorder(dayPlan, suggestion) {

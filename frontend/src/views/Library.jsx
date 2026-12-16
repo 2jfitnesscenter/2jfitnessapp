@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import GymProfile, { GymCompatibility, GymFilterChip, GymFilterHidden, useGymFilter } from '../components/GymProfile.jsx'
 import { gymExerciseList, compatibleWithGym } from '../lib/gym-profiles.js'
 import { useStore } from '../store/useStore.js'
-import { t, nameFor } from '../lib/i18n.js'
+import { cap, t, nameFor } from '../lib/i18n.js'
 import { exerciseBrowserSheet, exerciseDetailSheet, exerciseFamilySheet } from '../sheets.jsx'
 import { Button, ChipSelect } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -29,8 +29,8 @@ function ExerciseRow({ ex, fav, habitual }) {
   return <div className={'item v3-ex' + (deprecated ? ' deprecated' : '')} onClick={() => exerciseDetailSheet(ex)}>
     <Thumb ex={ex} />
     <div className="grow">
-      <div className="tt capitalize">{nameFor(ex)}</div>
-      <div className="ss capitalize">{parts.join(' · ')}</div>
+      <div className="tt">{nameFor(ex)}</div>
+      <div className="ss">{cap(parts.join(' · '))}</div>
       <div className="v3-ex-tags">
         {variant && <span className="v3-chip">{variant}</span>}
         {isRecommended(ex.id) && <span className="lib-2j">2J</span>}
@@ -126,7 +126,7 @@ export default function Library() {
       <h4 className="sec" style={{ margin: '0 0 4px' }}>Fusiones</h4>
       <div className="small dim" style={{ marginBottom: 8 }}>Une dos ejercicios de tu biblioteca. Tus entrenos pasados no cambian, y cada fusión se puede deshacer.</div>
       {activeMerges(S).map(({ from, to }) => <div className="item" key={from}>
-        <div className="grow"><div className="tt capitalize">{nameFor(exOr(from))} → {nameFor(exOr(to))}</div></div>
+        <div className="grow"><div className="tt">{nameFor(exOr(from))} → {nameFor(exOr(to))}</div></div>
         <Button size="sm" variant="tinted" icon="xmark" onClick={() => update(s => { unmergeExercise(s, from) })}>Deshacer fusión</Button>
       </div>)}
       <Button variant="plain" icon="exercises" onClick={() => exerciseMergeSheet()}>Fusionar ejercicios…</Button>

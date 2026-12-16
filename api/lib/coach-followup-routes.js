@@ -5,9 +5,12 @@
 //   trainer    → every member in the centre, independent of organizational trainer assignment
 //   member     → none of it (403)
 // `assignedTrainers` remains organizational metadata and does not grant or restrict access.
-// The roster entry holds the staff data (followUp.goalPlan, followUp.flag, the encrypted notes/events). Nothing is written to the member's synced state.
+// The roster entry holds the staff data (followUp.goalPlan, followUp.flag, the encrypted notes/events). Only the quick review writes to the member's synced state: the
+// review marks and, when the trainer raises, the starting weights of the next session (lib/quick-review.js).
 import crypto from 'node:crypto';
-import { sanitizeFollowUp, templateKeys } from './followup.js';
+import { sanitizeFollowUp, templateKeys, addReview } from './followup.js';
+import { quickReview, checkRaises, applyReview, CHOICES } from './quick-review.js';
+import { directReceipt, saveDirect } from './sync.js';
 import { routineReviews } from './routine-review.js';
 import { memberView, overviewRow, unreadableRow, bucketRows, sanitizeGoal, aiFacts, cleanStructure } from './coach-followup.js';
 import { emptyPrivate, normalizePrivate, pushEvent, addNote, deleteNote, timeline, DECISION_KINDS } from './coach-followup-private.js';
@@ -93,6 +96,42 @@ export function coachFollowUpRoutes(d) {
         trainers: isAdmin(staff) ? { assigned: (u.assignedTrainers || []).filter(id => nm[id]), options: Object.entries(nm).filter(([id]) => !isAdmin(db.users.find(x => x.id === id))).map(([id, name]) => ({ id, name })) } : null,
         ai: { available: ai.available() },
       });
+    },
+
+    /* ------------------------------ the one-minute review ------------------------------ */
+    'GET /api/trainer/followup/quick-review': async (req, res) => {
+      const a = access(req, res); if (!a) return;
+      let S = null;
+      try { S = readState(a.u.id); } catch { return json(res, 503, { error: 'el estado de este socio no se puede leer' }); }
+      if (!S) return json(res, 200, { member: { id: a.u.id, name: a.u.name }, review: null, sync: null });
+      json(res, 200, { member: { id: a.u.id, name: a.u.name, avatar: a.u.avatar || null }, review: quickReview({ S, u: a.u, today: todayISO() }), sync: S._sync ? { revision: S._sync.revision, generation: S._sync.generation } : null });
+    },
+    // body: { id, choice: keep|raise|change, raises?: [{ id, w }], note? } + the usual revision/operationId of the staff writes on a member's state.
+    'POST /api/trainer/followup/quick-review': async (req, res) => {
+      const body = await readBody(req);
+      const a = access(req, res, { id: body.id, write: true }); if (!a) return;
+      if (!CHOICES.includes(body.choice)) return json(res, 400, { error: 'decisión no válida' });
+      const S = readState(a.u.id);
+      if (!S) return json(res, 400, { error: 'este socio nunca ha sincronizado' });
+      const replay = directReceipt(S, body, 'quick-review');
+      if (replay) return json(res, 200, replay);
+      const today = todayISO();
+      let raises = {};
+      if (body.choice === 'raise') {
+        const r = checkRaises(quickReview({ S, u: a.u, today }), body.raises);
+        if (r.error) return json(res, 400, { error: r.error });
+        raises = r.value;
+      }
+      applyReview(S, { choice: body.choice, raises, today, by: a.staff.id });
+      S._ts = Date.now();
+      saveDirect(a.u.id, S, body, 'quick-review', { ok: true, raised: Object.keys(raises).length });
+      // With an active follow-up the review also counts there, with its reason in the private history. A note that cannot be read is left alone.
+      if (a.u.followUp) {
+        a.u.followUp = addReview(a.u.followUp, today, a.staff.id);
+        const pr = readPriv(a.u);
+        if (pr.priv) writePriv(a.u, pushEvent(pr.priv, { kind: 'review_' + body.choice, by: a.staff.id, text: typeof body.note === 'string' ? body.note.trim() : '' })); else saveDb();
+      }
+      json(res, 200, { ok: true, raised: Object.keys(raises).length, sync: { revision: S._sync.revision, generation: S._sync.generation } });
     },
 
     /* ------------------------------ writes (roster only) ------------------------------ */

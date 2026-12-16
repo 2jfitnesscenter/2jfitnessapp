@@ -5,11 +5,14 @@
 // PRIVACY: weight / composition appear only if the member explicitly includes them (includeBody). Health, recovery, WHOOP data,
 // restrictions, private notes and provider ids are never read here.
 import { periodSummary } from './progress-v3.js'
+import { monthSummary } from './month-summary.js'
 import { describeEvent } from '../components/Mi2JEvents.jsx'
 
 const STAT_PRIORITY = ['minutes', 'volume', 'sets', 'prs', 'streak']
 
-export function buildStory(S, period, { includeBody = false } = {}) {
+/** `month` ('2026-11'): the card of that whole month, with its records and the weeks trained, instead of the period that is running. */
+export function buildStory(S, period, { includeBody = false, month = null } = {}) {
+  if (month) return monthStory(S, month, includeBody)
   const p = periodSummary(S, period)
   if (p.empty) return { period, range: p.range, empty: true }
   const pool = {
@@ -29,5 +32,22 @@ export function buildStory(S, period, { includeBody = false } = {}) {
     stats, muscles: p.muscles, highlight, program: program ? program.name : null,
     body: includeBody && p.weight ? { delta: p.weight.delta, unit: S.unit } : null,
     canIncludeBody: !!p.weight,
+  }
+}
+
+function monthStory(S, ym, includeBody) {
+  const m = monthSummary(S, ym)
+  const range = { from: m.from, to: m.to }
+  if (m.empty) return { period: 'month', range, empty: true }
+  return {
+    period: 'month', range, empty: false, hero: { value: m.workouts, prev: m.prevWorkouts },
+    stats: [
+      { key: 'weeks', v: `${m.weeksTrained}/${m.weeks}` },
+      m.minutes > 0 && { key: 'minutes', v: m.minutes, unit: 'min' },
+      m.volume > 0 && { key: 'volume', v: Math.round(m.volume), unit: S.unit },
+      m.records.length > 0 && { key: 'prs', v: m.records.length, gold: true },
+    ].filter(Boolean),
+    records: m.records.slice(0, 3), unit: S.unit, muscles: m.muscles, highlight: null, program: null,
+    body: includeBody && m.weight ? { delta: m.weight.delta, unit: S.unit } : null, canIncludeBody: !!m.weight,
   }
 }

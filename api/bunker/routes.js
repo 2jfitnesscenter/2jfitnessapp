@@ -170,6 +170,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
       routines: S.routines || [],
       customEx: S.customEx || [],
       exWeights: S.exWeights || {},
+      coachRaise: S.coachRaise || {},   // the trainer's "go up" (lib/quick-review.js) applies wherever the next session starts
       // A deliberate 1RM test (Actions → Start a test session) — read by the 'pct1rm'
       // progression policy (lib/progression.js's bestTestedOneRM). Without it, an exercise
       // using that policy would look on the kiosk like it had never been tested, even when it

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.js'
+import { useStore } from '../../store/useStore.js'
+import { scanAvailable, trainerAiAvailable } from '../../lib/ai-available.js'
 import { t } from '../../lib/i18n.js'
 import { glyphOf } from '../../lib/glyphs.js'
 import { RoutineSummaryLine, ProgramSummaryLine } from '../../components/PlanSummaryLine.jsx'
@@ -49,6 +51,8 @@ export default function TrainerClientPlan() {
     <button className="btn plain danger" onClick={() => { close(); remove(r) }}><Icon name="trash" />{t('Delete routine')}</button>
   </div>)
 
+  const config = useStore(s => s.config)
+
   if (!plan) return <div id="trainer-app" />
 
   const grouped = new Set((plan.programs || []).flatMap(p => p.routineIds || []))
@@ -65,11 +69,12 @@ export default function TrainerClientPlan() {
 
     {cy?.routineCycles?.length > 0 && <RoutineCycles id={memberId} cycles={cy.routineCycles} sync={cy.sync} setData={setCy} reload={loadCycles} plan={plan} />}
 
-    <div className="row" style={{ gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+    <div className="tr-acts">
       <Button icon="plus" onClick={() => nav('/trainer/' + memberId + '/build/r/new')}>{t('New routine')}</Button>
       <Button icon="plus" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/build/p/new')}>{t('New program')}</Button>
-      <Button icon="sparkles" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/ai')}>{t('Generate with AI')}</Button>
-      <Button icon="scan" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/scan')}>{t('Scan a routine')}</Button>
+      {trainerAiAvailable(config) && <Button icon="sparkles" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/ai')}>{t('Generate with AI')}</Button>}
+      {scanAvailable(config) && <Button icon="scan" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/scan')}>{t('Scan a routine')}</Button>}
+      <Button icon="checkCircle" variant="tinted" onClick={() => nav('/trainer/' + memberId + '/review')}>{t('One-minute review')}</Button>
       <Button icon="list" variant="plain" onClick={() => nav('/trainer/blocks')}>{t('Block library')}</Button>
     </div>
 

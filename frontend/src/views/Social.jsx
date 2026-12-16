@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, nameFor } from '../lib/i18n.js'
+import { cap, t, nameFor } from '../lib/i18n.js'
 import { dateSortValue, fmtDate, fmtNum, uid, exCount, routineCount } from '../lib/format.js'
 import { setLabel, modeOf, exLine, bestWeightFor, lastBW } from '../lib/history.js'
 import { exOr, extractCustomDefs, mergeCustomDefs } from '../lib/exercises.js'
@@ -124,7 +124,7 @@ function RoutineCard({ post, onOpen }) {
     <span className="lrow-i"><Icon name={glyphOf(post.emoji)} /></span>
     <div className="grow">
       <div className="tt">{post.name}</div>
-      <div className="ss capitalize row" style={{ gap: 4 }}>{post.authorName} · {exCount(post.ex.length)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
+      <div className="ss row" style={{ gap: 4 }}><span className="capitalize">{post.authorName}</span> · {exCount(post.ex.length)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
     </div>
     {post.ratingCount ? <span className="tag acc"><Icon name="starFill" />{fmtNum(post.avgStars)} ({post.ratingCount})</span> : <span className="tag">{t('No ratings yet')}</span>}
     <Icon name="chevronRight" className="chev" />
@@ -141,7 +141,7 @@ function ProgramCard({ post, onOpen }) {
       {!img && <span className="lrow-i"><Icon name={glyphOf(post.emoji)} /></span>}
       <div className="grow">
         <div className="tt">{post.name}</div>
-        <div className="ss capitalize row" style={{ gap: 4 }}>{post.authorName} · {routineCount(post.routines.length)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
+        <div className="ss row" style={{ gap: 4 }}><span className="capitalize">{post.authorName}</span> · {routineCount(post.routines.length)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
       </div>
       {post.ratingCount ? <span className="tag acc"><Icon name="starFill" />{fmtNum(post.avgStars)} ({post.ratingCount})</span> : <span className="tag">{t('No ratings yet')}</span>}
       <Icon name="chevronRight" className="chev" />
@@ -333,7 +333,7 @@ function RoutineDetailSheet({ post: initial, onChanged, close }) {
         const ex = resolveEx(e.id)
         return <div key={i} className="item">
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{nameFor(ex)}</div>
+          <div className="grow"><div className="tt">{nameFor(ex)}</div>
             <div className="ss">{exLine(e, S.unit)}</div></div>
         </div>
       })}
@@ -427,7 +427,7 @@ function RoutineExercisesSheet({ routine, unit }) {
         const ex = resolveEx(e.id)
         return <div key={i} className="item">
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{nameFor(ex)}</div><div className="ss">{exLine(e, unit)}</div></div>
+          <div className="grow"><div className="tt">{nameFor(ex)}</div><div className="ss">{exLine(e, unit)}</div></div>
         </div>
       })}
     </div>
@@ -473,8 +473,8 @@ function WallDetailSheet({ post: initial, onChanged, close }) {
     <div className="row" style={{ gap: 10, marginBottom: 10 }}>
       <Thumb ex={exOr(post.exId)} />
       <div className="grow">
-        <div className="tt capitalize">{post.exName}</div>
-        <div className="ss capitalize row" style={{ gap: 4 }}>{post.authorName} · {setLabel(post.exId, post.value, { mode: post.mode })} · {fmtDate(post.sourceDate, true)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
+        <div className="tt">{post.exName}</div>
+        <div className="ss row" style={{ gap: 4 }}><span className="capitalize">{post.authorName}</span> · {setLabel(post.exId, post.value, { mode: post.mode })} · {fmtDate(post.sourceDate, true)}{post.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
       </div>
     </div>
     <Button icon="upload" style={{ width: '100%', marginBottom: 10 }} onClick={() => openSheet(close2 => <SocialShareSheet data={socialCardPayload('record', { title: post.exName, metric: setLabel(post.exId, post.value, { mode: post.mode }), subtitle: t('Personal record shared by {0}', post.authorName), date: fmtDate(post.sourceDate, true) })} shareTarget={isOwn ? { kind: 'record', targetId: post.id } : null} close={close2} />, { kind: 'center' })}>{t('Share')}</Button>
@@ -565,7 +565,7 @@ function TopicDetailSheet({ topic: initial, onChanged, close }) {
 
   return <>
     <h3>{topic.title}</h3>
-    <div className="ss capitalize row" style={{ gap: 4, margin: '2px 0 12px' }}>{topic.authorName}{topic.authorKind === 'trainer' && <StaffBadge size={11} />} · {fmtDate(topic.createdAt, true)}</div>
+    <div className="ss row" style={{ gap: 4, margin: '2px 0 12px' }}><span className="capitalize">{topic.authorName}</span>{topic.authorKind === 'trainer' && <StaffBadge size={11} />} · {fmtDate(topic.createdAt, true)}</div>
     <div className="small" style={{ margin: '0 0 14px', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{topic.text}</div>
     <h4 className="sec">{t('Comments')}</h4>
     <div className="list" style={{ gap: 0, marginBottom: 10 }}>
@@ -654,7 +654,7 @@ function BoardDetailSheet({ post: initial, onChanged, close }) {
 
   return <>
     <h3>{post.title}</h3>
-    <div className="ss capitalize row" style={{ gap: 4, margin: '2px 0 12px' }}>{post.authorName}<StaffBadge size={11} /> · {fmtDate(post.createdAt, true)}</div>
+    <div className="ss row" style={{ gap: 4, margin: '2px 0 12px' }}><span className="capitalize">{post.authorName}</span><StaffBadge size={11} /> · {fmtDate(post.createdAt, true)}</div>
     <div className="small" style={{ margin: '0 0 14px', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{post.text}</div>
 
     {canModerate(user) && <div className="row between" style={{ margin: '0 0 14px', padding: '10px 12px', borderRadius: 10, background: 'var(--fill)' }}>
@@ -844,7 +844,7 @@ function ExerciseGoalSheet({ exId, exName, current, close }) {
   const save = () => { update(s => { s.exGoals = s.exGoals || {}; s.exGoals[exId] = v }); close() }
   const remove = () => { update(s => { if (s.exGoals) delete s.exGoals[exId] }); close() }
   return <>
-    <h3 className="capitalize">Meta: {exName}</h3>
+    <h3>Meta: {exName}</h3>
     {current > 0 && <div className="dim small" style={{ marginBottom: 12 }}>Tu mejor marca ahora mismo: {fmtNum(current)} {S.unit}</div>}
     <Stepper label={`Objetivo (${S.unit})`} value={v} step={2.5} onChange={setV} />
     <div style={{ height: 14 }} />
@@ -908,7 +908,7 @@ function GoalsSection({ goals, loadGoals }) {
         return <div key={exId} className="item" onClick={() => openSheet(close => <ExerciseGoalSheet exId={exId} exName={nameFor(ex)} current={current} close={close} />)}>
           <span className="lrow-i" style={{ '--tint': 'var(--acc)' }}><Icon name="target" /></span>
           <div className="grow">
-            <div className="tt capitalize">{nameFor(ex)}</div>
+            <div className="tt">{nameFor(ex)}</div>
             <div className="ss">{`Objetivo ${fmtNum(target)} ${S.unit} · actual ${fmtNum(current)} ${S.unit}`}</div>
           </div>
           <Button size="sm" variant={mine.has(exId) ? 'primary' : 'tinted'} disabled={busyKey === exId}
@@ -925,7 +925,7 @@ function GoalsSection({ goals, loadGoals }) {
         return <div key={g.id} className="item" style={{ cursor: 'default' }}>
           <span className="lrow-i" style={{ '--tint': 'var(--acc)' }}><Icon name="target" /></span>
           <div className="grow">
-            <div className="tt capitalize row" style={{ gap: 4 }}>{g.kind === 'bodyweight' ? 'Peso corporal' : g.exName}{g.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
+            <div className="tt row" style={{ gap: 4 }}>{g.kind === 'bodyweight' ? 'Peso corporal' : cap(g.exName)}{g.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
             <div className="ss">{g.userName} · {fmtNum(g.current)} / {fmtNum(g.target)} {g.unit}{pct >= 100 ? ' · ¡conseguida!' : ''}</div>
           </div>
         </div>
@@ -1065,7 +1065,7 @@ export default function Social() {
           <span className="lrow-i"><Icon name="list" /></span>
           <div className="grow">
             <div className="tt row" style={{ gap: 4 }}>{tp.title}{tp.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
-            <div className="ss capitalize">{tp.authorName} · {(tp.comments || []).length} {t('comments')} · {fmtDate(tp.createdAt, true)}</div>
+            <div className="ss"><span className="capitalize">{tp.authorName}</span> · {(tp.comments || []).length} {t('comments')} · {fmtDate(tp.createdAt, true)}</div>
           </div>
           <Icon name="chevronRight" className="chev" />
         </div>)}</div> :
@@ -1104,7 +1104,7 @@ export default function Social() {
           <span className="lrow-i" style={{ '--tint': 'var(--acc)' }}><Icon name="medal" /></span>
           <div className="grow">
             <div className="tt row" style={{ gap: 4 }}>{p.title}<StaffBadge size={11} /></div>
-            <div className="ss capitalize">{p.authorName} · {fmtDate(p.createdAt, true)}{p.commentsEnabled ? ` · ${(p.comments || []).length} ${t('comments')}` : ''}</div>
+            <div className="ss"><span className="capitalize">{p.authorName}</span> · {fmtDate(p.createdAt, true)}{p.commentsEnabled ? ` · ${(p.comments || []).length} ${t('comments')}` : ''}</div>
           </div>
           <Icon name="chevronRight" className="chev" />
         </div>)}</div> :
@@ -1123,8 +1123,8 @@ export default function Social() {
         wall.length ? <div className="list" style={{ marginBottom: 18 }}>{wall.map(p => <div key={p.id} className="item v2-mark" onClick={() => openWallDetail(p)}>
           <Thumb ex={exOr(p.exId)} />
           <div className="grow">
-            <div className="tt capitalize">{p.exName}</div>
-            <div className="ss capitalize row" style={{ gap: 4 }}>{p.authorName} · {setLabel(p.exId, p.value, { mode: p.mode })} · {fmtDate(p.sourceDate, true)}{p.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
+            <div className="tt">{p.exName}</div>
+            <div className="ss row" style={{ gap: 4 }}><span className="capitalize">{p.authorName}</span> · {setLabel(p.exId, p.value, { mode: p.mode })} · {fmtDate(p.sourceDate, true)}{p.authorKind === 'trainer' && <StaffBadge size={11} />}</div>
             {p.note && <div className="ss dim">“{p.note}”</div>}
           </div>
           <Icon name={p.public ? 'globe' : 'lock'} style={{ width: 16, height: 16, opacity: .5, flexShrink: 0 }} />
@@ -1165,7 +1165,7 @@ function WallPublishSheet({ S, onPublished, close }) {
       {trained.map(id => {
         const ex = exOr(id)
         return <div key={id} className="item" onClick={() => { setExId(id); setStep('set') }}>
-          <div className="grow"><div className="tt capitalize">{nameFor(ex)}</div></div>
+          <div className="grow"><div className="tt">{nameFor(ex)}</div></div>
           <Icon name="chevronRight" className="chev" />
         </div>
       })}
@@ -1184,7 +1184,7 @@ function WallPublishSheet({ S, onPublished, close }) {
     candidates.reverse()
     return <>
       <h3>{t('Pick a set')}</h3>
-      <div className="muted small capitalize" style={{ margin: '4px 0 10px' }}>{nameFor(exOr(exId))}</div>
+      <div className="muted small" style={{ margin: '4px 0 10px' }}>{nameFor(exOr(exId))}</div>
       <div className="list">
         {candidates.map((c, i) => <div key={i} className="item" onClick={() => { setChosen(c); setStep('note') }}>
           <div className="grow"><div className="tt">{setLabel(exId, c.s, { mode: c.mode })}</div><div className="ss">{fmtDate(c.d, true)}</div></div>
@@ -1205,7 +1205,7 @@ function WallPublishSheet({ S, onPublished, close }) {
   }
   return <>
     <h3>{t('Add a note (optional)')}</h3>
-    <div className="muted small capitalize" style={{ margin: '4px 0 10px' }}>{nameFor(exOr(exId))} · {setLabel(exId, chosen.s, { mode: chosen.mode })}</div>
+    <div className="muted small" style={{ margin: '4px 0 10px' }}>{nameFor(exOr(exId))} · {setLabel(exId, chosen.s, { mode: chosen.mode })}</div>
     <TextArea value={note} onChange={e => setNote(e.target.value)} maxLength={140} rows={3} placeholder={t('e.g. “Bar felt light today”')} />
     <div style={{ height: 14 }} />
     <div className="dim small" style={{ marginBottom: 6 }}>{t('Visibility')}</div>

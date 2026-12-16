@@ -53,7 +53,7 @@ export function ExerciseMergeSheet({ close }) {
     </div>
     <div className="list">
       {list.map(e => <button key={e.id} className="item" onClick={() => (from ? setTo(e) : setFrom(e))}>
-        <div className="grow"><div className="tt capitalize">{nameFor(e)}</div></div>
+        <div className="grow"><div className="tt">{nameFor(e)}</div></div>
       </button>)}
       {list.length === 0 && <div className="small dim">Ningún ejercicio coincide con la búsqueda.</div>}
     </div>

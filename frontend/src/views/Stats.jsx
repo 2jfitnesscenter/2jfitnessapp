@@ -21,11 +21,12 @@ import FollowUpCard from '../components/FollowUpCard.jsx'
 import ProgressCover from '../components/ProgressCover.jsx'
 import CardioTestsProgress from '../components/CardioTestsProgress.jsx'
 import { openStory } from '../components/StorySheet.jsx'
+import { openMonthSummary } from '../components/MonthSummary.jsx'
 import { useFollowUp } from '../lib/followup-view.js'
 import MuscleDetailCard from '../components/MuscleDetailCard.jsx'
 import { muscleDetail } from '../lib/health-v2.js'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME, MUSCLE_GROUPS, muscleOptsOf } from '../lib/muscles.js'
-import { weeklyGroupVolume, landmarksFor, zoneForVolume, ZONE_META, LEVELS } from '../lib/rp-volume.js'
+import { weeklyGroupVolume, landmarksFor, zoneForVolume, ZONE_META, LEVELS, canCalibrateVolume } from '../lib/rp-volume.js'
 import { e1rmSeries, best1RM } from '../lib/onerm.js'
 import {
   hasEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
@@ -129,13 +130,14 @@ function MuscleBalance({ S }) {
 // not a read — the same two destinations Settings' own "Calibrate per muscle" row and the
 // analytics screen's own gear both lead to.
 function RpVolumeCard({ S, nav }) {
+  const user = useStore(s => s.user)
   const volume = weeklyGroupVolume(S, muscleOptsOf(S))
   const level = LEVELS.includes(S.trainingLevel) ? S.trainingLevel : 'intermediate'
   return <div className="card tappable" style={{ cursor: 'pointer' }} onClick={() => nav('/stats/rp-volume')}>
     <div className="row between" style={{ marginBottom: 8 }}>
       <h2 style={{ margin: 0 }}>{t('Weekly volume zones')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t(level[0].toUpperCase() + level.slice(1))}</span></h2>
-      <button className="iconbtn" aria-label={t('Calibrate volume zones')}
-        onClick={e => { e.stopPropagation(); nav('/settings/rp-volume') }}><Icon name="gear" /></button>
+      {canCalibrateVolume(S, user) && <button className="iconbtn" aria-label={t('Calibrate volume zones')}
+        onClick={e => { e.stopPropagation(); nav('/settings/rp-volume') }}><Icon name="gear" /></button>}
     </div>
     {MUSCLE_GROUPS.map(g => {
       const lm = landmarksFor(S, g.key)
@@ -428,7 +430,7 @@ export default function Stats() {
     <div className="hdr"><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
       <button className="iconbtn" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
 
-    <ProgressCover S={S} onStory={openStory} />
+    <ProgressCover S={S} onStory={openStory} onMonth={() => openMonthSummary()} />
 
     {editing && <section className="pz-panel" aria-label={t('Personalise Progress')}>
       <h2>{t('Personalise Progress')}</h2>

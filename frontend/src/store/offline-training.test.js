@@ -174,3 +174,26 @@ test('an older journal draft never rolls back sets logged after it', async () =>
   expect(remote.routines[0].name).toBe('Pierna A')
   expect(store.getState().S.active.entries[0].sets[1]).toMatchObject({ w: 110, done: true })
 })
+
+test('signing out keeps this account\'s copy on the phone unless the member asks to remove it', async () => {
+  memory.set('cx_lib_view:u1', 'grid'); memory.set('gym_sync_v2:u2', '{"operations":[]}'); memory.set('cx_lib_view:u2', 'rows')
+  const mine = () => [...memory.keys()].filter(k => k.split(':').includes('u1'))
+  expect(await store.getState().signOut()).toBe('done')
+  expect(store.getState().user).toBeNull()
+  expect(mine()).toContain('gym_sync_v2:u1')
+  memory.set('gym_user', JSON.stringify({ id: 'u1' })); await restart()
+  expect(await store.getState().signOut({ forget: true })).toBe('done')
+  expect(mine()).toEqual([])
+  expect(JSON.stringify([...memory.values()])).not.toContain('Pierna')
+  expect(memory.has('gym_sync_v2:u2') && memory.has('cx_lib_view:u2')).toBe(true)   // someone else's account on the same phone
+})
+
+test('what never reached the server is not removed without asking', async () => {
+  offline = true
+  store.getState().update(s => { s.workouts = [...s.workouts, { id: 'w9', d: '2026-09-24', entries: [] }] })
+  expect(await store.getState().signOut({ forget: true })).toBe('pending')
+  expect(store.getState().user).toEqual({ id: 'u1' })
+  expect(journal()).toHaveLength(1)
+  expect(await store.getState().signOut({ forget: true, force: true })).toBe('done')
+  expect(memory.has('gym_sync_v2:u1')).toBe(false)
+})

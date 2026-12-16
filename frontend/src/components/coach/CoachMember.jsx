@@ -99,7 +99,8 @@ function Summary({ d, id, nav, reload, admin }) {
     {active.length ? <ul className="cf-sigs">{active.map(s => <li key={s.id + (s.evidence?.zone || '')} className={s.severity}><b>{cf.signalText(s)}</b><small>{cf.actionText(s)}</small></li>)}</ul>
       : <p className="cf-why calm">{t('No signals to review right now.')}</p>}
     <div className="cf-acts wrap">
-      <Button size="sm" variant="primary" icon="clipboard" onClick={() => nav('/trainer/' + id)}>{t('Open plan')}</Button>
+      {!member.disabled && <Button size="sm" variant="primary" icon="checkCircle" onClick={() => nav('/trainer/' + id + '/review')}>{t('One-minute review')}</Button>}
+      <Button size="sm" variant="tinted" icon="clipboard" onClick={() => nav('/trainer/' + id)}>{t('Open plan')}</Button>
       {d.ai.available && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/trainer/' + id + '/ai')}>{t('Create proposal')}</Button>}
       {followUp ? <>
         <Button size="sm" variant="tinted" icon="target" onClick={() => openSheet(close => <GoalSheet id={id} goal={goal} onSaved={reload} close={close} />)}>{t('Edit goal')}</Button>

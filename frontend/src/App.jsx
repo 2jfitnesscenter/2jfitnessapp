@@ -6,7 +6,7 @@ import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { ACCENTS, LIQUID_GLASS, todayISO } from './lib/format.js'
 import { checkGymReminder } from './lib/gym-reminder.js'
-import { setLang, useLang, t } from './lib/i18n.js'
+import { setLang, getLang, useLang, t } from './lib/i18n.js'
 import { setNav } from './lib/nav.js'
 import { useWakeLock } from './lib/wakelock.js'
 import Icon from './components/Icon.jsx'
@@ -100,6 +100,7 @@ import TrainerClients from './views/trainer/TrainerClients.jsx'
 import { TrainerFollowBoard, TrainerFollowMember } from './views/trainer/TrainerFollowUp.jsx'
 import Center from './views/Center.jsx'
 import CoachMember from './components/coach/CoachMember.jsx'
+import QuickReview from './components/coach/QuickReview.jsx'
 import TrainerClientPlan from './views/trainer/TrainerClientPlan.jsx'
 import TrainerRoutineBuilder from './views/trainer/TrainerRoutineBuilder.jsx'
 import TrainerProgramBuilder from './views/trainer/TrainerProgramBuilder.jsx'
@@ -201,7 +202,7 @@ function Shell() {
     const id = setTimeout(() => { import('./lib/energy-reconcile.js').then(m => m.runEnergyReconcile({ getState: useStore.getState, update: useStore.getState().update })).catch(() => {}) }, 5000)
     return () => clearTimeout(id)
   }, [user?.id, ready])
-  useEffect(() => { document.documentElement.lang = S.lang || 'es' }, [langV, S.lang])
+  useEffect(() => { document.documentElement.lang = getLang() }, [langV, S.lang])
   // every tab/route change starts at the top of the page
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
@@ -254,6 +255,7 @@ function Shell() {
                 <Route path="/trainer/library-quality" element={user?.admin ? <LibraryQuality /> : <Navigate to="/trainer" replace />} />
                 <Route path="/trainer/:memberId/build/:kind/:id" element={<Constructor />} />
                 <Route path="/trainer/:memberId" element={<TrainerClientPlan />} />
+                <Route path="/trainer/:memberId/review" element={<QuickReview />} />
                 <Route path="/trainer/:memberId/ai" element={<TrainerAIGenerate />} />
                 <Route path="/trainer/:memberId/scan" element={<TrainerScanRoutine />} />
                 <Route path="/trainer/:memberId/r/:routineId" element={<TrainerRoutineBuilder />} />

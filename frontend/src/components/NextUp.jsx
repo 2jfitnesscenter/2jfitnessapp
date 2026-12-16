@@ -11,7 +11,7 @@ export default function NextUp({ next, images, onGo }) {
   const name = next.names.join(' + ')
   return <button type="button" className="v3-next" onClick={onGo} aria-label={t('Next up: {0}', name)}>
     {images && !next.superset && next.ex && <Thumb ex={next.ex} />}
-    <span className="v3-next-copy"><span className="v3-next-k">{t('Next up')}</span><span className="v3-next-n capitalize">{name}</span></span>
+    <span className="v3-next-copy"><span className="v3-next-k">{t('Next up')}</span><span className="v3-next-n">{name}</span></span>
     <span className="v3-next-meta">{next.superset ? <Icon name="link" /> : null}{setsLabel(next.sets)}</span>
     <Icon name="chevronRight" className="chev" />
   </button>

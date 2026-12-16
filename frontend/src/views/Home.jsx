@@ -23,12 +23,17 @@ import IntelligenceToday from '../components/IntelligenceToday.jsx'
 import NewsBlock from '../components/NewsBlock.jsx'
 import { uxOn, configurable } from '../lib/features.js'
 import { weekReorderSuggestion } from '../lib/session-adaptation.js'
-import { visibleHomeBlocks, homeLayoutOf, HOME_BLOCKS, isHomeOptional } from '../lib/home-blocks.js'
+import NoticeStack from '../components/NoticeStack.jsx'
+import { visibleHomeBlocks, homeLayoutOf, HOME_BLOCKS, HOME_NOTICES, isHomeOptional } from '../lib/home-blocks.js'
 import { setLayout, restoreLayout, guideSeen, markGuideSeen } from '../lib/ux-layout.js'
 import LayoutEditor from '../components/LayoutEditor.jsx'
 import PersonalizeGuide from '../components/PersonalizeGuide.jsx'
 import PremiumHomeCard from '../components/PremiumHomeCard.jsx'
 import GymProfile from '../components/GymProfile.jsx'
+import FirstDays from '../components/FirstDays.jsx'
+import { firstDays } from '../lib/first-days.js'
+import { premiumState } from '../lib/premium.js'
+import { MonthNotice, openMonthSummary } from '../components/MonthSummary.jsx'
 
 // A job in flight or a proposal waiting is the only reason the Coach interrupts Home. When it
 // has nothing to say it renders nothing at all — and it only polls while Home is on screen.
@@ -126,7 +131,8 @@ export default function Home() {
     readiness: () => <ReadinessSection compact />,
     review: () => reviewNow && <RoutineReviewCard compact review={reviewNow} onView={() => nav(reviewNow.kind === 'program' ? '/train2j/program/' + (S.programs || []).find(p => p.id === reviewNow.programId)?.catalogId : '/plan/r/' + reviewNow.routineId)} />,
     followup: () => <FollowUpCard fu={followUp} S={S} nav={nav} compact />,
-    news: () => <><NewsBlock /><PersonalizeInvite nav={nav} /></>,
+    month: () => <MonthNotice />,
+    news: () => <NewsBlock />,
     week: () => <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
         <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 15 }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
@@ -157,12 +163,24 @@ export default function Home() {
     coach: () => coachOn && uxOn(S, 'coach') && <CoachCard nav={nav} />,
     intelligence: () => <IntelligenceToday key={user?.id || 'local'} S={S} user={user} max={1} compact showIntro />,
   }
+  const start = firstDays(S, user, todayISO())
+  const train = [{ label: t('Go to today’s workout'), onClick: onToday }]
+  const startActions = {
+    plan: [...(coachOn ? [{ label: t('Let the Coach build it'), onClick: () => nav(hasConsent(S) ? '/coach/intake' : '/coach') }] : []),
+      { label: t('Load starter plan (PPL)'), onClick: loadStarterPlan }, { label: t('Build my own plan'), onClick: () => nav('/plan') }],
+    first: train, three: train, five: train, eight: train, weight: [{ label: t('Write down my weight'), onClick: () => nav('/measurements') }], again: [{ label: t('Write down my weight'), onClick: () => nav('/measurements') }],
+    effort: [{ label: t('How is it measured?'), onClick: () => import('./Settings.jsx').then(m => m.effortHelpSheet()) }],
+  }
+  const shown = visibleHomeBlocks(S)
+  const notices = [...shown.filter(id => HOME_NOTICES.includes(id)).map(id => ({ id, node: blocks[id]() })), { id: 'personalise', node: <PersonalizeInvite nav={nav} /> }]
+  const stackAt = shown.find(id => HOME_NOTICES.includes(id))
   return <div className="narrow">
     <GymProfile compact />
     <div className="pz-row"><button type="button" className={'pz-btn' + (editing ? ' on' : '')} onClick={() => (editing ? setEditing(false) : startEditing())} aria-pressed={editing}><Icon name="pencil" />{t('Personalise')}</button></div>
     <HomeHero S={S} user={user} routine={routine} doneToday={doneToday} rescheduled={todayOvr}
       week={{ done: wThisWeek, planned: plannedPerWeek, streak }} onToday={onToday} onWeek={() => calendarSheet()} now={today} />
 
+    {!editing && start && <FirstDays f={start} actions={startActions} onShare={() => openMonthSummary()} onHide={() => update(s => { s.firstDays = { hidden: true } })} />}
     {editing
       ? <section className="pz-panel" aria-label={t('Personalise Home')}>
         <h2>{t('Personalise Home')}</h2>
@@ -171,10 +189,11 @@ export default function Home() {
           isDefault={!S.ux?.home} onChange={l => update(s => { setLayout(s, 'home', l) })} onRestore={() => update(s => { restoreLayout(s, 'home') })} />
         <button type="button" className="btn primary pz-done" onClick={() => setEditing(false)}>{t('Done')}</button>
       </section>
-      : visibleHomeBlocks(S).map(id => <Fragment key={id}>{blocks[id]()}</Fragment>)}
+      : shown.filter(id => id === stackAt || !HOME_NOTICES.includes(id)).map(id => id === stackAt
+        ? <NoticeStack key="notices" items={notices} /> : <Fragment key={id}>{blocks[id]()}</Fragment>)}
     {guide && <PersonalizeGuide onClose={closeGuide} />}
 
-    {!S.routines.length && !S.active && (
+    {!S.routines.length && !S.active && !premiumState(S).active && start?.next?.id !== 'plan' && (
       <div className="card">
         <div className="row" style={{ gap: 10, marginBottom: 6 }}>
           <span className="lrow-i"><Icon name="sparkles" /></span>

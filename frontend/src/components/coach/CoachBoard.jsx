@@ -20,7 +20,7 @@ function Metric({ label, value, sub }) {
   return <div className="cf-m"><span className="k">{label}</span><span className="v">{value}</span>{sub && <span className="s">{sub}</span>}</div>
 }
 
-export function MemberCard({ r, open }) {
+export function MemberCard({ r, open, review }) {
   const lv = LEVEL[r.level] || LEVEL.normal
   const goal = goalName(r.goal)
   const a = r.adherence
@@ -45,6 +45,7 @@ export function MemberCard({ r, open }) {
     </div>
     <div className="cf-acts">
       {r.flagged && <Pill icon="flag" className="nocap">{t('Marked')}</Pill>}
+      {review && <Button size="sm" variant="tinted" icon="checkCircle" onClick={() => review(r.id)}>{t('Review')}</Button>}
       <Button size="sm" variant="primary" icon="chartLine" onClick={() => open(r.id)}>{t('View follow-up')}</Button>
     </div>
   </Surface>
@@ -54,7 +55,7 @@ export function MemberCard({ r, open }) {
 export const defaultTab = d => (d.counts.attention ? 'attention' : d.counts.upcoming ? 'upcoming' : 'stable')
 
 /** The tiles and the cards (pure: the data comes from the loader below, so it renders the same in tests). */
-export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => {}, open = () => {} }) {
+export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => {}, open = () => {}, review = null }) {
   const total = d.counts.attention + d.counts.upcoming + d.counts.stable
   const list = (() => {
     const rows = d[shown] || []
@@ -70,7 +71,7 @@ export function BoardBody({ d, shown, q = '', onTab = () => {}, onQuery = () => 
       {total === 0 ? <EmptyState icon="users" title={t('No members yet')}>
         <div className="muted small">{t('Members appear here once they join.')}</div></EmptyState>
         : list.length === 0 ? <EmptyState icon="checkCircle" title={t(shown === 'attention' ? 'Nobody needs attention' : shown === 'upcoming' ? 'No reviews in the next 7 days' : 'Nobody here yet')} />
-          : <div className="cf-grid">{list.map(r => <MemberCard key={r.id} r={r} open={open} />)}</div>}
+          : <div className="cf-grid">{list.map(r => <MemberCard key={r.id} r={r} open={open} review={review} />)}</div>}
   </>
 }
 
@@ -86,6 +87,6 @@ export default function CoachBoard({ base, back, title }) {
       {back && <button className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
       <div style={{ flex: 1, marginLeft: back ? 8 : 0 }}><h1>{title || t('Follow-up')}</h1><div className="sub">{t('Who needs attention today, and why')}</div></div>
     </div>
-    {!d ? <ListSkeleton rows={3} /> : <BoardBody d={d} shown={tab || defaultTab(d)} q={q} onTab={setTab} onQuery={setQ} open={id => nav(base + '/' + id)} />}
+    {!d ? <ListSkeleton rows={3} /> : <BoardBody d={d} shown={tab || defaultTab(d)} q={q} onTab={setTab} onQuery={setQ} open={id => nav(base + '/' + id)} review={id => nav('/trainer/' + id + '/review')} />}
   </div>
 }

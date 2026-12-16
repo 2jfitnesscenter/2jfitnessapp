@@ -116,7 +116,7 @@ function PrescriptionSheet({ e, ctx, onSave, onMore, close, guided }) {
   const auto = () => setC(x => ({ ...x, ...prescribe(classify(x.id, lookup), { goal: ctx.goal, level: ctx.level, role: x.role || null }) }))
   const ex = exOr(e.id)
   return <div className="cx-rxsheet">
-    <h3 className="capitalize">{nameFor(ex)}</h3>
+    <h3>{nameFor(ex)}</h3>
     <div className="cx-rxsheet-grid">
       <Stepper label={t('Sets')} value={sets} step={1} decimal={false} onChange={setSets} />
       {mode === 'reps' && <>
@@ -150,7 +150,7 @@ function PrescriptionSheet({ e, ctx, onSave, onMore, close, guided }) {
 function RowMenu({ e, close, onReplace, onNotes, onMore, onRemove, onVideo }) {
   const act = fn => () => { close(); fn() }
   return <div className="cx-menu">
-    <h3 className="capitalize">{nameFor(exOr(e.id))}</h3>
+    <h3>{nameFor(exOr(e.id))}</h3>
     <button onClick={act(onReplace)}><Icon name="shuffle" />{t('Replace exercise')}</button>
     <button onClick={act(onNotes)}><Icon name="clipboard" />{e.note ? t('Edit routine note') : t('Add a routine note')}</button>
     <button onClick={act(onMore)}><Icon name="gear" />{t('Mode, weight and progression')}</button>
@@ -344,7 +344,7 @@ export default function DayCanvas({ day, ctx, unit, sharedNotesFor, onChange, on
               <span className="cx-n num">{info ? <b className="cx-ss">{supersetLabel(info)}</b> : pos + 1}</span>
               <Thumb ex={ex} />
               <div className="cx-row-main">
-                <div className="cx-ex-name capitalize">{nameFor(ex)}</div>
+                <div className="cx-ex-name">{nameFor(ex)}</div>
                 <GymCompatibility ex={ex} />
                 {e.note && <div className="cx-row-note">{e.note}</div>}
                 {sharedNotesFor && <SharedExerciseNote exerciseId={e.id} memberId={sharedNotesFor} />}

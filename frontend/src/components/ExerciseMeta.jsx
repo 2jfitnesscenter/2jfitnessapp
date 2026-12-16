@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { t } from '../lib/i18n.js'
+import { cap, t } from '../lib/i18n.js'
 import { fmtSec } from '../lib/history.js'
 import { fmtNum } from '../lib/format.js'
 import Icon from './Icon.jsx'
@@ -17,8 +17,8 @@ export default function ExerciseMeta({ ex, cardio, target, rest, best, unit, las
   return <div className="v2-xm">
     {(cardio || ex.eq || muscle) && <div className="v2-xm-tags">
       {cardio && <Pill tone="acc" icon="figureRun">{t('Cardio')}</Pill>}
-      {ex.eq && <Pill icon="machine" className="capitalize">{t(ex.eq)}</Pill>}
-      {muscle && <Pill icon="target" className="capitalize">{t(muscle)}</Pill>}
+      {ex.eq && <Pill icon="machine">{cap(t(ex.eq))}</Pill>}
+      {muscle && <Pill icon="target">{cap(t(muscle))}</Pill>}
     </div>}
     <div className="v2-xm-facts">
       <div className="v2-xm-main"><Icon name="target" /><span>{main}</span></div>

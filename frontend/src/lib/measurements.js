@@ -191,8 +191,8 @@ const BODY_FAT_BANDS = {
 
 /** 'good' | 'warn' | 'bad', or null when sex/age aren't known well enough to classify. */
 export function bodyFatBand(pct, sex, age) {
-  if (!Number.isFinite(pct) || !Number.isFinite(age)) return null
-  const table = BODY_FAT_BANDS[sex === 'female' ? 'female' : 'male']
+  if (!Number.isFinite(pct) || !Number.isFinite(age) || !BODY_FAT_BANDS[sex]) return null
+  const table = BODY_FAT_BANDS[sex]
   const band = table.find(b => age <= b.maxAge)
   if (pct >= band.obese) return 'bad'
   if (pct < band.lo || pct > band.hi) return 'warn'

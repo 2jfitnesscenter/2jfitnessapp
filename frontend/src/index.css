@@ -183,11 +183,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
 .small{font-size:calc(13px * var(--text-scale,1));line-height:1.38}
 .accent{color:var(--acc)}
 .capitalize{text-transform:capitalize}
-/* exercise names and body-part/equipment terms arrive lowercase from the dataset,
-   so tags and chips capitalise by default. Anything that is a unit or a sentence opts
-   back out — blanket-capitalising turned "60 kg" into "60 Kg" and a whole hint into
-   Title Case. The compound selectors are needed: .tag/.chip come later in this file
-   and would otherwise win on source order. */
+/* Catalogue words arrive in lower case; lib/i18n.js `cap`/`nameFor` give them one capital letter. `.capitalize` is only for people's names. */
 .nocap,.tag.nocap,.chip.nocap{text-transform:none}
 
 /* dynamic viewport where supported (iOS Safari's collapsing toolbar makes 100vh taller than what is visible) */
@@ -551,7 +547,7 @@ h4.sec{
 .tag{
   display:inline-flex;align-items:center;gap:3px;background:var(--surface-2);
   color:var(--label-2);border-radius:6px;padding:3px 7px;font-size:calc(12px * var(--text-scale,1));
-  font-weight:500;text-transform:capitalize;
+  font-weight:500;
 }
 .tag.acc{background:var(--acc-soft);color:var(--acc)}
 .tag.good{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
@@ -566,7 +562,7 @@ h4.sec{
 .chips::-webkit-scrollbar{display:none}
 .chip{
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
-  font-size:calc(14px * var(--text-scale,1));font-weight:400;color:var(--label);text-transform:capitalize;
+  font-size:calc(14px * var(--text-scale,1));font-weight:400;color:var(--label);
   letter-spacing:-.006em;transition:background var(--fast),color var(--fast);
 }
 .chip:active{background:var(--surface-2)}
@@ -937,7 +933,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 .wview{min-width:0}
 .wview button{min-height:36px;padding-left:12px;padding-right:12px}
 .workout .setgroup-toggle{min-height:36px;padding:0 4px}
-.exname{font-weight:600;letter-spacing:-.02em;text-transform:capitalize;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.exname{font-weight:600;letter-spacing:-.02em;line-height:1.2;min-width:0;overflow-wrap:anywhere}
 
 /* trainer note vs. library tips — two different voices, two different looks */
 .cues{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
@@ -1055,7 +1051,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
   background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--sep);min-height:44px;text-align:left;
 }
 .ss-tab.on{box-shadow:inset 0 0 0 2px var(--ss-color,var(--acc))}
-.ss-tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px * var(--text-scale,1));font-weight:600;text-transform:capitalize}
+.ss-tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px * var(--text-scale,1));font-weight:600}
 .ss-tc{font-size:calc(12px * var(--text-scale,1));color:var(--label-2);font-variant-numeric:tabular-nums}
 
 /* the set-entry pad */
@@ -1064,7 +1060,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 .sp-title{display:flex;align-items:baseline;gap:8px;min-width:0}
 .sp-setno{font-size:calc(17px * var(--text-scale,1));font-weight:700;flex:none}
 .sp-setno.warm{color:var(--orange)}
-.sp-ex{color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize;font-size:calc(14px * var(--text-scale,1))}
+.sp-ex{color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(14px * var(--text-scale,1))}
 .sp-tabs{display:flex;gap:6px}
 .sp-tab{flex:1;min-width:0;border-radius:12px;background:var(--surface);padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px}
 .sp-tab.on{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
@@ -1129,7 +1125,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 .g-rest{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px 14px}
 .g-rest-t{font-size:calc(26px * var(--text-scale,1));font-weight:600;font-variant-numeric:tabular-nums}
 .g-rest .grow{flex:1;min-width:0}
-.g-rest-l{font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-rest-l{font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-rest .bar{height:4px;background:var(--surface-3);border-radius:99px;overflow:hidden}
 .g-rest .bar i{display:block;height:100%;background:var(--acc)}
 .g-rest-b{width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -1165,7 +1161,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
   display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;
   font-size:calc(12.5px * var(--text-scale,1));
 }
-.rpbar-name{font-weight:600;color:var(--label);text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpbar-name{font-weight:600;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rpbar-zone{font-weight:600;white-space:nowrap;flex:none}
 .rpbar{display:flex;flex-wrap:wrap;gap:2px}
 .rpbar-b{width:5px;height:14px;border-radius:2px;background:var(--zc);opacity:.25;flex:none;transition:opacity var(--fast)}
@@ -1304,7 +1300,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 #timer.rest.paused .bar i{background:var(--label-3)}
 #timer.rest .head .grow{flex:1;min-width:0}
 #timer.rest .head .lbl{
-  font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;text-transform:capitalize;
+  font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 /* work timer (issue #16): the same bar doing the opposite job — outlined and tinted so a
@@ -1313,7 +1309,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 #timer.working .t{color:var(--acc)}
 #timer.working .grow{flex:1;min-width:0}
 #timer.working .lbl{
-  font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;text-transform:capitalize;
+  font-size:calc(12px * var(--text-scale,1));color:var(--label-2);margin-bottom:5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
@@ -1892,7 +1888,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 .cx-preview-list li .grow{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .cx-preview-list .thumb{width:40px;height:40px;border-radius:10px;object-fit:cover}
 .cx-thumb-ph{width:40px;height:40px;border-radius:10px;background:var(--surface-2);flex:none}
-.cx-preview-eq{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--label-2);text-transform:capitalize}
+.cx-preview-eq{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--label-2)}
 .cx-preview-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent,var(--bg-el) 30%)}
 .cx-preview-acts .btn{width:auto;padding:10px 14px;font-size:14px}
 
@@ -2350,7 +2346,7 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
   padding:5px 8px;font-size:10.5px;
 }
 .sc-lift svg{width:11px;height:11px;color:var(--acc);flex:none}
-.sc-lift-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;text-transform:capitalize}
+.sc-lift-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .sc-lift-v{font-weight:700;color:var(--acc);flex:none}
 .sc-footer{
   margin-top:auto;padding-top:10px;display:flex;justify-content:center;align-items:center;gap:5px;
@@ -2509,7 +2505,7 @@ body:has(.sync-pill) #app{padding-top:8px}
 .today-row:active{background:var(--surface-3)}
 .today-row .lbl2{font-size:calc(11px * var(--text-scale,1));font-weight:500;letter-spacing:.03em;text-transform:uppercase;color:var(--label-3)}
 .today-row .ttl{
-  font-weight:500;font-size:calc(17px * var(--text-scale,1));line-height:1.25;text-transform:capitalize;
+  font-weight:500;font-size:calc(17px * var(--text-scale,1));line-height:1.25;
   letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;
 }
 
@@ -3766,3 +3762,7 @@ body:has(.sync-pill) #app{padding-top:8px}
 .sx-note-text span{white-space:pre-wrap;overflow-wrap:anywhere}
 .sx-note.editing textarea{width:100%;resize:vertical;font-size:14px}
 .sx-note-actions{display:flex;gap:6px;margin-top:6px}
+
+/* Trainer · a client's plan: the create buttons stack on a phone and keep their own width on a computer. */
+.tr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+@media (min-width:760px){.tr-acts .btn,.v3-cy .btn{width:auto;flex:none}}

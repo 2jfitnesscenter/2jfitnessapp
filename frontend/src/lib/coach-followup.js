@@ -3,6 +3,7 @@
 // Coach & Seguimiento PRO V3 (staff) — the client side of api/lib/coach-followup.js: thin API wrappers and the words. Everything the sheet shows is computed on the
 // server from the member's own data; this file only translates codes into sentences. Nothing here scores, judges or diagnoses.
 import { api } from './api.js'
+import { stateAction } from './state-action.js'
 import { t } from './i18n.js'
 import { PAIN_ZONE } from './checkin.js'
 
@@ -15,6 +16,8 @@ export const saveGoal = (id, goal) => post('goal', { id, ...goal })
 export const saveNote = (id, text, ref) => post('note', { id, text, ...(ref ? { ref } : {}) })
 export const removeNote = (id, noteId) => post('note/delete', { id, noteId })
 export const logDecision = (id, kind, text, ref) => post('decision', { id, kind, ...(text ? { text } : {}), ...(ref ? { ref } : {}) })
+export const fetchQuickReview = id => api('/api/trainer/followup/quick-review?id=' + encodeURIComponent(id))
+export const saveQuickReview = (id, payload, sync) => stateAction('/api/trainer/followup/quick-review', { id, ...payload }, sync)
 export const setFlag = (id, on) => post('flag', { id, on })
 export const analyze = (id, structure, lang) => post('analyze', { id, structure, lang })
 export const assignTrainers = (id, trainerIds) => api('/api/admin/user/trainers', { method: 'POST', body: JSON.stringify({ id, trainerIds }) })
@@ -49,6 +52,7 @@ export const EVENT_TEXT = {
   review_done: 'Review completed', measurement_review: 'Measurement review', plan_changed: 'Plan changed', goal_changed: 'Goal updated',
   review_rescheduled: 'Review date moved', recommendation_accepted: 'Recommendation accepted', recommendation_rejected: 'Recommendation dismissed',
   program_changed: 'Program changed', rescheduled: 'Sessions rescheduled', flag_set: 'Marked for follow-up', flag_cleared: 'Follow-up mark cleared', note_added: 'Note added',
+  review_keep: 'Review: keep the plan', review_raise: 'Review: raise the weights', review_change: 'Review: change the plan',
 }
 export const eventLabel = k => t(EVENT_TEXT[k] || k)
 

@@ -1041,7 +1041,7 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
 - **Para una release futura:** retarget de las guardas de la plantilla de runner (contadores de features/rutas/seeds), añadir `build-opposition-profiles --check` y
   `sync-opposition-model --check` al PrepareOnly; NO relajar guardas.
 
-## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; SIN commit, SIN deploy)
+## 12 bis. Revisión completa con simulación (2026-12-16, rama `fix/full-app-review` sobre `0cc14de`; con commit, SIN push ni deploy)
 
 - Progresión: tras un fallo o descarga se precargan las reps del plan; los fallos cuentan desde la última bajada de carga; peso corporal (tope 30) y tiempo siguen subiendo;
   `stepUp` evita que una carga fuera de la rejilla (22,5) suba dos escalones.
@@ -1054,6 +1054,22 @@ Base `origin/main` 6bc9552; producción `6c53aef` (no es ancestro de main a prop
   vuelve a descargar la cuenta; los `:opx:` pendientes se recuperan al volver a la nueva. **Release:** incluir el archivo nuevo en el manifiesto; las guardas SYNC no cambian.
 - **Pendiente de decisión:** «Mantener mis cambios» no une peso corporal ni medidas del otro dispositivo; la cookie de sesión dura 90 días fijos sin renovarse.
 - Otros: singulares en i18n (`COUNTS`), nombres accesibles de `Switch`, `check-locales` revisa también `t(x ? 'A' : 'B')`, lista de invitaciones viva.
+
+### Segunda tanda (2026-12-16, misma rama): cambios, retiradas y novedades pedidas por el propietario
+
+- **Retirado:** 10 idiomas (quedan es/en; `src/locales/*.js` y `src/instr/*.js` borrados), botones de IA sin IA conectada (`/api/config` → `ai: {scan, trainer}`, `lib/ai-available.js`),
+  ajuste manual de volumen salvo personal o `S.rpVolumeManual` (Ajustes → Entrenamiento).
+- **Cerrar sesión:** `SignOutSheet` + `lib/device-data.js`; opción de borrar los datos del móvil, que avisa si quedan cambios sin subir. Borrar la cuenta siempre limpia el móvil.
+- **Inicio:** `NoticeStack` (un aviso, el resto plegado; orden en `HOME_NOTICES`). **Administración:** grupos `AdminGroup`. Sexo `S.body` nace en `null` («Sin indicar»).
+- **Nombres de ejercicio:** solo la inicial en mayúscula, en `cap`/`nameFor` (i18n.js). **Recolocar semana:** nunca a más de 6 días de la sesión perdida.
+- **Máquina ocupada:** `busyAlternatives` (alternatives.js), `swapForBusy` (history.js), `busyMachineSheet`.
+- **Resumen mensual:** `lib/month-summary.js`, `components/MonthSummary.jsx`; bloque `month` de Inicio los primeros días del mes (`S.monthSeen`); se comparte con 2J Story.
+- **Primeros 30 días:** `lib/first-days.js`, `components/FirstDays.jsx`; se calcula con lo que el socio hace, solo se guarda `S.firstDays.hidden`.
+- **Revisión en un minuto (personal):** `/trainer/:memberId/review`, `GET|POST /api/trainer/followup/quick-review`, `api/lib/quick-review.js`. Las tres respuestas cierran los ciclos vivos
+  (`S.coachReview`). «Subir» escribe `S.coachRaise[id] = {w, from, d}`: peso de salida de la próxima sesión (`coachRaised` en progression.js); no toca rutina ni historial, se agota al
+  entrenar el ejercicio, no se aplica a %1RM ni a Premium/Oposiciones. Usa `directReceipt`/`saveDirect` (revisión + operationId).
+- Un programa Premium u Oposiciones cuenta como plan en el seguimiento (antes salía «sin rutina ni programa»).
+- **Release:** el manifiesto debe incluir los archivos nuevos y las bajas de `locales/` e `instr/`; no relajar guardas. Claves de estado nuevas clasificadas en `api/test/state-key-classes.mjs`.
 
 ## 13. Workflow con Claude (ahorro de contexto)
 

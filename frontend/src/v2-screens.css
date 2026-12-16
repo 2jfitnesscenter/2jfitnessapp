@@ -14,7 +14,7 @@
 .min0 { min-width: 0; }
 .v2-hero h1 { font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
   font-weight: 800; font-size: calc(27px * var(--text-scale,1)); line-height: 1.1; letter-spacing: -.02em; margin: 0; color: #fff; }
-.v2-hero .sub { color: rgba(255,255,255,.62); font-size: calc(14px * var(--text-scale,1)); margin-top: 5px; text-transform: capitalize; }
+.v2-hero .sub { color: rgba(255,255,255,.62); font-size: calc(14px * var(--text-scale,1)); margin-top: 5px; }
 .v2-hero .v2-eyebrow { color: rgba(255,255,255,.55); }
 .v2-hero-today { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px;
   background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08); }
@@ -80,7 +80,7 @@
 .v2-tl-name { font-size: calc(15.5px * var(--text-scale,1)); font-weight: 600; letter-spacing: -.01em; }
 .v2-tl-sub { font-size: calc(12.5px * var(--text-scale,1)); color: var(--label-2); font-variant-numeric: tabular-nums; }
 .v2-tl-ev { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; font-size: calc(13px * var(--text-scale,1)); background: var(--acc-soft); color: var(--acc); }
-.v2-tl-ev b { font-weight: 600; text-transform: capitalize; }
+.v2-tl-ev b { font-weight: 600; }
 .v2-tl-ev.gold { background: var(--v2-gold-soft); color: var(--v2-gold); }
 
 /* ---------------------------------------------------------- post-workout -- */
@@ -165,7 +165,7 @@
 /* ----------------------------------------------------- muscle detail card -- */
 .v2-md { margin-top: 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--label) 6%, transparent); animation: v2-rise var(--v2-med) var(--v2-ease) both; }
 .v2-md-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.v2-md-h b { font-size: calc(16px * var(--text-scale,1)); text-transform: capitalize; letter-spacing: -.01em; }
+.v2-md-h b { font-size: calc(16px * var(--text-scale,1)); letter-spacing: -.01em; }
 .v2-md-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .v2-md-empty { margin: 0; font-size: calc(13px * var(--text-scale,1)); color: var(--label-2); }
 @media (prefers-reduced-motion: reduce) { .v2-md { animation: none !important; } }

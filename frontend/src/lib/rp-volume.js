@@ -245,3 +245,8 @@ export function clampLandmark(lm, field, delta) {
   if (field === 'mrvMax' && next.mrvMax < next.mrvMin) return lm
   return next
 }
+
+/* Tuning the five thresholds of each muscle by hand is a tool for professionals: staff always have it, a member only after switching it on in their training settings
+   (someone who had already tuned a muscle keeps it on until they switch it off). Everyone else trains with the defaults of their level. */
+export const manualVolumeOn = S => S?.rpVolumeManual ?? Object.keys(S?.rpVolumeOverrides || {}).length > 0
+export const canCalibrateVolume = (S, user) => !!(user?.admin || user?.trainer) || manualVolumeOn(S)
