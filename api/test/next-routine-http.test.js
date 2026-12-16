@@ -26,6 +26,15 @@ test('only staff can see, approve or recover a routine', async () => {
   assert.equal((await read('trainer-a', '?id=admin')).status, 403, 'staff are not members');
 });
 
+test('the AI is for staff only and says so when it is not connected', async () => {
+  const rows = [{ key: 'r1:0', id: '0025', sets: 3, reps: 8 }];
+  for (const uid of ['a', 'b']) { assert.equal((await post(uid, PATH + '/ai', { id: 'a', rows })).status, 403); assert.equal((await read(uid, '/ai?id=a')).status, 403); }
+  const off = await post('trainer-a', PATH + '/ai', { id: 'a', rows });
+  assert.equal(off.status, 503); assert.equal(off.data.code, 'off');
+  assert.equal((await post('trainer-a', PATH + '/ai', { id: 'a', rows: [] })).status, 400);
+  assert.equal((await read('trainer-a', '/ai?id=a')).data.job, null);
+});
+
 test('approve once, refuse an old screen, then recover the routine that ended', async () => {
   await stateOf('a');      // opens the member's synced state, as their phone does
   const first = await read('trainer-a');

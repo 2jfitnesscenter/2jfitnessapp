@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { EXIDX } from './exercises.js'
 import { classify } from './protocol/index.js'
 import { isRecommended, isDeprecated, facets } from './library/index.js'
-import { isBasic, swapOptions, buildDraft, editRow, applyAi, toPayload, weightChoices } from './next-routine.js'
+import { isBasic, swapOptions, buildDraft, editRow, addRow, aiRows, applyAi, toPayload, weightChoices } from './next-routine.js'
 
 const BENCH = '0025', CURL = '0031', SQUAT = '0043', LEGPRESS = '0739'
 const cfg = (id, over) => ({ id, sets: 4, reps: 8, mode: 'reps', ...over })
@@ -133,5 +133,24 @@ describe('changes proposed by the AI', () => {
     const out = applyAi(rows, [{ key: rows[0].key, sets: 5, reps: 5, w: 65, why: 'Más fuerza' }, { key: rows[1].key, id: '0447', why: 'Variedad' }, { key: 'zz:9', sets: 1, why: 'x' }], x)
     expect([out[0].cfg.sets, out[0].cfg.reps, out[0].w, out[0].ai]).toEqual([5, 5, 65, 'Más fuerza'])
     expect([out[1].cfg.id, out[1].ai, out[1].w]).toEqual(['0447', 'Variedad', null])
+  })
+})
+
+describe('adding, and what the AI sees', () => {
+  const x = () => data([cfg(BENCH), cfg(CURL)], { [BENCH]: fact('steady', 60, 8), [CURL]: fact('up', 30, 8) })
+  it('an added exercise goes last in its routine, with sane sets, and can be taken out', () => {
+    const d = x(), rows = addRow(buildDraft(d), 'r1', SQUAT, d), row = rows.at(-1)
+    expect([row.cfg.id, row.cfg.sets, row.cfg.reps, row.action, row.reason]).toEqual([SQUAT, 3, 10, 'change', 'added'])
+    expect(toPayload(rows, d).routines[0].ex.map(e => e.id)).toEqual([BENCH, CURL, SQUAT])
+    expect(addRow(rows, 'r1', '0447', d).map(r => r.key)).toHaveLength(new Set(addRow(rows, 'r1', '0447', d).map(r => r.key)).size)
+    expect(editRow(rows, row.key, { restore: true }, d).at(-1).action).toBe('change')
+  })
+  it('rows travel with the replacements the app would accept', () => {
+    const d = x(), out = aiRows(editRow(buildDraft(d), 'r1:0', { remove: true }, d), d)
+    expect(out).toHaveLength(1); expect(out[0]).toMatchObject({ key: 'r1:1', id: CURL, sets: 4, reps: 8, action: 'keep' }); expect(out[0].options.length).toBeGreaterThan(2)
+  })
+  it('its weights land on one that exists, and it can take an exercise out', () => {
+    const d = x(), out = applyAi(buildDraft(d), [{ key: 'r1:0', w: 63, why: 'x' }, { key: 'r1:1', remove: true, why: 'Sobra' }], d)
+    expect(out[0].w).toBe(65); expect([out[1].removed, out[1].ai]).toEqual([true, 'Sobra'])
   })
 })

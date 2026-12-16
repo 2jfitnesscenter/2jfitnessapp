@@ -78,6 +78,7 @@ import { coachFollowUpRoutes, recordPrivateEvent, canAccessMember } from './lib/
 import { emptyPrivate, normalizePrivate, timeline as followupProfessionalTimeline } from './lib/coach-followup-private.js';
 import { followUpV2Routes } from './lib/followup-v2-routes.js';
 import * as followUpAI from './coach/followup-ai.js';
+import * as nextRoutineAI from './coach/next-routine-ai.js';
 import { encrypt as encryptAtRest, decrypt as decryptAtRest } from './lib/crypto.js';
 import { markReviewed, setCycleDates, markProgramReviewed, setProgramCycleDates, routineReviews } from './lib/routine-review.js';
 import { appendSecurityEvent, eventsFor, eventsForAdmin } from './lib/security-audit.js';
@@ -1123,7 +1124,7 @@ const routes = {
   ...assistedLink.routes,
   ...centerRoutes({ db, json, requireTrainer, isAdmin, isTrainer, readState, stateFingerprint, livePresence }),
   ...coachFollowUpRoutes(coachDeps),
-  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState }),
+  ...nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai: nextRoutineAI }),
   ...followUpV2Routes({ db, json, readBody, readSession, requireAdmin, requireTrainer, isAdmin, isTrainer, saveDb, readState, dataDir: DATA, followupPhotosDir,
     existingTimeline: (member, S) => {
       const encrypted = member.followUp?.privateNotesEncrypted;

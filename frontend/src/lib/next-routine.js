@@ -112,7 +112,7 @@ export function editRow(rows, key, patch, data) {
   if (i < 0) return rows
   let row = rows[i]
   if (patch.basic !== undefined) row = propose({ ...row, from: { ...row.from, role: patch.basic ? 'basic' : 'accessory' } }, data, usedIn(rows))
-  if (patch.restore) row = { ...row, cfg: row.from, w: null, action: 'keep', reason: 'restored', ai: null }
+  if (patch.restore) row = { ...row, cfg: row.from, w: null, ai: null, ...(row.added ? {} : { action: 'keep', reason: 'restored' }) }
   if (patch.swap) row = patch.swap === row.from.id ? { ...row, cfg: row.from, w: null, action: 'keep', reason: 'restored' } : { ...row, cfg: swapped(row.from, patch.swap), w: null, action: 'swap', reason: 'chosen' }
   const n = {}
   if (patch.sets !== undefined) n.sets = clamp(patch.sets, 1, 12)
@@ -125,12 +125,32 @@ export function editRow(rows, key, patch, data) {
   return patch.w !== undefined ? sameWeight(out, row) : out
 }
 
+/** An exercise that was not in the routine, at its end. */
+export function addRow(rows, routineId, id, data) {
+  const cfg = { id, sets: 3, reps: 10, mode: modeOf({ id }) === 'reps' ? 'reps' : modeOf({ id }), weight: 0 }
+  if (cfg.mode !== 'reps') { delete cfg.reps; cfg.sec = 30 }
+  const n = rows.reduce((m, r) => Math.max(m, Number(/:n(\d+)$/.exec(r.key)?.[1] || 0)), 0) + 1
+  const row = { key: routineId + ':n' + n, routineId, from: cfg, cfg, fact: data.facts[id] || { status: 'none', n: 0 }, restrictions: data.routines.find(r => r.id === routineId)?.meta?.restrictions || [],
+    basic: isBasic(id), w: rows.find(r => r.cfg.id === id)?.w || null, action: 'change', reason: 'added', added: true, edited: true, ai: null, removed: false }
+  const last = rows.findLastIndex(r => r.routineId === routineId)
+  return last < 0 ? [...rows, row] : [...rows.slice(0, last + 1), row, ...rows.slice(last + 1)]
+}
+
+/** The draft as the AI gets it: each row with the replacements the app itself would offer. */
+export const aiRows = (rows, data) => {
+  const used = usedIn(rows)
+  return rows.filter(r => !r.removed && modeOf(r.cfg) === 'reps').map(r => ({ key: r.key, id: r.cfg.id, sets: r.cfg.sets || 3, reps: r.cfg.reps, w: r.w, action: r.action,
+    options: swapOptions(r.cfg.id, data, { used, restrictions: r.restrictions, basic: isBasic(r.cfg.id, r.cfg), limit: 8 }) }))
+}
+const nearest = (list, w) => list.reduce((b, x) => (Math.abs(x - w) <= Math.abs(b - w) ? x : b), list[0] ?? w)
+
 /** Changes that came back from the AI (already checked by the server), each one with its reason. The trainer can correct them like any other. */
 export function applyAi(rows, changes, data) {
   let out = rows
   for (const c of changes) {
-    if (!out.some(r => r.key === c.key)) continue
-    const patch = { ...(c.id ? { swap: c.id } : {}), ...(c.sets ? { sets: c.sets } : {}), ...(c.reps ? { reps: c.reps } : {}), ...(c.w ? { w: c.w } : {}) }
+    const now = out.find(r => r.key === c.key)
+    if (!now) continue
+    const patch = { ...(c.id ? { swap: c.id } : {}), ...(c.sets ? { sets: c.sets } : {}), ...(c.reps ? { reps: c.reps } : {}), ...(c.w ? { w: nearest(weightChoices(data, { ...now, w: null }), c.w) } : {}), ...(c.remove ? { remove: true } : {}) }
     out = editRow(out, c.key, patch, data).map(r => (r.key === c.key ? { ...r, ai: c.why || '', action: r.action === 'keep' ? 'change' : r.action } : r))
   }
   return out

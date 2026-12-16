@@ -6151,4 +6151,6 @@ export default {
   'More strength': 'Más fuerza',
   'The AI is not available right now.': 'La IA no está disponible ahora mismo.',
   'Your trainer has set this exercise at {0} {1} in the new routine.': 'Tu entrenador ha puesto este ejercicio en {0} {1} en la rutina nueva.',
+  'Added by you.': 'Añadido por ti.',
+  'That exercise only exists in your account. Choose one from the library.': 'Ese ejercicio solo existe en tu cuenta. Elige uno de la biblioteca.',
 }

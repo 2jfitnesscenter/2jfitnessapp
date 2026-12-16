@@ -8,7 +8,7 @@ import { trainerReceipt, saveTrainer } from './sync.js';
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const revision = S => (S?._sync ? { revision: S._sync.revision, generation: S._sync.generation } : null);
 
-export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState }) {
+export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, isTrainer, readState, ai }) {
   function access(res, staff, id, write) {
     const u = memberFor(res, staff, String(id || ''), 'ese miembro no existe'); if (!u) return null;
     if (isTrainer(u)) { json(res, 403, { error: 'prohibido' }); return null; }
@@ -21,6 +21,25 @@ export function nextRoutineRoutes({ json, readBody, requireTrainer, memberFor, i
       const q = new URL(req.url, 'http://x').searchParams, u = access(res, staff, q.get('id')); if (!u) return;
       const S = readState(u.id);
       json(res, 200, { member: { id: u.id, name: u.name }, next: S ? nextRoutineFacts({ S, u, today: todayISO(), routineId: q.get('routineId') || undefined }) : { reason: 'no_routine' }, sync: revision(S) });
+    },
+    // Claude's corrections of the draft on the screen. Nothing is stored; the answer waits in memory for the trainer who asked.
+    'POST /api/trainer/next-routine/ai': async (req, res) => {
+      const staff = requireTrainer(req, res); if (!staff) return;
+      const body = await readBody(req), u = access(res, staff, body.id, true); if (!u) return;
+      const S = readState(u.id), data = S && nextRoutineFacts({ S, u, today: todayISO(), routineId: body.routineId || undefined });
+      if (!data || data.reason) return json(res, 400, { error: 'este plan no se puede renovar desde aquí' });
+      const { facts, keys } = ai.buildFacts({ data, rows: body.rows, request: body.request, member: u });
+      if (!facts.rows.length) return json(res, 400, { error: 'no hay ninguna rutina que mejorar' });
+      try { json(res, 202, ai.enqueue(staff.id, u.id, facts, body.lang === 'en' ? 'en' : 'es', keys)); }
+      catch (e) {
+        if (!['off', 'busy', 'cap', 'size'].includes(e.code)) throw e;
+        json(res, e.code === 'busy' ? 409 : e.code === 'cap' ? 429 : e.code === 'off' ? 503 : 400, { error: e.message, code: e.code });
+      }
+    },
+    'GET /api/trainer/next-routine/ai': async (req, res) => {
+      const staff = requireTrainer(req, res); if (!staff) return;
+      const u = access(res, staff, new URL(req.url, 'http://x').searchParams.get('id')); if (!u) return;
+      json(res, 200, ai.status(staff.id, u.id));
     },
     // body: { id, routineId?, routines: [{ id, name, ex }], starts: [{ id, w }], resets: [id], reason? }
     'POST /api/trainer/next-routine': async (req, res) => {

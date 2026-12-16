@@ -11,11 +11,11 @@ import { EXIDX } from '../../lib/exercises.js'
 import { modeOf } from '../../lib/history.js'
 import { trainerAiAvailable } from '../../lib/ai-available.js'
 import { fetchNextRoutine, saveNextRoutine, askNextRoutineAi, nextRoutineAiStatus } from '../../lib/trainer-api.js'
-import { buildDraft, editRow, applyAi, toPayload, weightChoices, swapOptions, isBasic } from '../../lib/next-routine.js'
+import { buildDraft, editRow, addRow, aiRows, applyAi, toPayload, weightChoices, swapOptions, isBasic } from '../../lib/next-routine.js'
 import Icon from '../../components/Icon.jsx'
 import { Surface, Skeleton } from '../../components/v2.jsx'
 import { Button, Segmented, Stepper, TextField, TextArea } from '../../components/ui.jsx'
-import { alternativesSheet, confirmSheet } from '../../sheets.jsx'
+import { alternativesSheet, exercisePicker, confirmSheet } from '../../sheets.jsx'
 import Topbar from './Topbar.jsx'
 import './next-routine.css'
 
@@ -25,7 +25,7 @@ const REASON = {
   reset: 'Stuck, and it is a basic: it stays, with less weight and other repetitions.', reset_reps: 'Stuck, and it is a basic: it stays, with other repetitions.',
   variant: 'Stuck two routines in a row: a close variant.', stalled: 'Stuck: another exercise for the same muscle.',
   steady: 'It is going well: it stays the same.', few: 'Too few sessions to decide: it stays the same.', none: 'Not trained in this stage: it stays the same.',
-  mode: 'Work by time: it stays the same.', no_option: 'Stuck, with no clear replacement: have a look at it.', restored: 'As it was.', chosen: 'Chosen by you.',
+  mode: 'Work by time: it stays the same.', no_option: 'Stuck, with no clear replacement: have a look at it.', restored: 'As it was.', added: 'Added by you.', chosen: 'Chosen by you.',
 }
 const SUMMARY = [['raise', '{0} go up'], ['reset', '{0} are adjusted'], ['swap', '{0} are replaced'], ['keep', '{0} stay the same']]
 const IDEAS = ['Shorter sessions', 'More variety', 'More legs', 'Easier on the shoulders', 'More strength']
@@ -41,7 +41,7 @@ export function Line({ row, data, onOpen }) {
     <Icon name={row.removed ? 'trash' : ICON[row.action]} />
     <span><span className="tt">{nameOf(cfg.id, data)}</span>{swap && <span className="old"> {t('instead of {0}', nameOf(from.id, data))}</span>}
       <span className="num">{before !== after && !swap ? <>{before} → <b>{after}</b></> : <b>{after}</b>}</span>
-      <span className="why">{row.removed ? t('It leaves the routine.') : row.ai || t(REASON[row.reason])}{swap && !row.ai && !row.w && !data.loads[cfg.id] ? ' ' + t('New for this member: they choose the first weight.') : ''}</span></span>
+      <span className="why">{row.removed ? (row.ai ? row.ai + ' ' : '') + t('It leaves the routine.') : row.ai || t(REASON[row.reason])}{swap && !row.ai && !row.w && !data.loads[cfg.id] ? ' ' + t('New for this member: they choose the first weight.') : ''}</span></span>
     <Icon name="chevronRight" className="chev" />
   </button>
 }
@@ -81,7 +81,7 @@ function EditSheet({ data, initial, rowKey, restrictions, onChange, close }) {
 
 const AI_ERROR = { cap: 'The daily AI limit has been reached.', off: 'The AI is not available right now.' }
 const AI_POLL = 2500, AI_LIMIT = 120000
-function AiBox({ memberId, routineId, rows, onApply }) {
+function AiBox({ memberId, routineId, rows, data, onApply }) {
   const toast = useUI(s => s.toast)
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [summary, setSummary] = useState('')
   const alive = useRef(true), latest = useRef(onApply)
@@ -90,7 +90,7 @@ function AiBox({ memberId, routineId, rows, onApply }) {
   const ask = async () => {
     setBusy(true); setSummary('')
     try {
-      const { id } = await askNextRoutineAi({ id: memberId, routineId, request: text, lang: getLang(), rows: rows.filter(r => !r.removed).map(r => ({ key: r.key, id: r.cfg.id, sets: r.cfg.sets, reps: r.cfg.reps, w: r.w, action: r.action })) })
+      const { id } = await askNextRoutineAi({ id: memberId, routineId, request: text, lang: getLang(), rows: aiRows(rows, data) })
       for (const until = Date.now() + AI_LIMIT; alive.current && Date.now() < until;) {
         await new Promise(r => setTimeout(r, AI_POLL))
         const s = await nextRoutineAiStatus(memberId, routineId)
@@ -112,7 +112,7 @@ function AiBox({ memberId, routineId, rows, onApply }) {
 }
 
 /** The screen from data already loaded, so it renders the same in tests. */
-export function NextBody({ member, data, rows, names, ai, onName, onOpen }) {
+export function NextBody({ member, data, rows, names, ai, onName, onOpen, onAdd }) {
   const live = rows.filter(r => !r.removed), count = a => live.filter(r => (r.action === 'change' ? 'reset' : r.action) === a).length
   return <>
     <p className="small dim" style={{ margin: '-10px 0 12px' }}>{member.name} · {data.from ? t('{0} sessions, from {1} to today', data.sessions, fmtDate(data.from)) : t('No sessions in this stage')}</p>
@@ -121,6 +121,7 @@ export function NextBody({ member, data, rows, names, ai, onName, onOpen }) {
     {data.routines.map(r => <section key={r.id} className="nr-r">
       <TextField aria-label={t('Routine name')} maxLength={60} value={names[r.id] ?? r.name} onChange={e => onName(r.id, e.target.value)} />
       <Surface className="nr-list">{rows.filter(x => x.routineId === r.id).map(x => <Line key={x.key} row={x} data={data} onOpen={() => onOpen(x)} />)}</Surface>
+      <Button variant="plain" icon="plus" onClick={() => onAdd(r.id)}>{t('Add exercise')}</Button>
     </section>)}
   </>
 }
@@ -166,7 +167,8 @@ export default function NextRoutine() {
         : data.reason ? <Surface className="nr-warn"><p>{t(data.reason === 'prescribed' ? 'This program already sets its weights week by week, so it is not changed from here.' : 'This member has no routine yet. Create the first one and, when the stage ends, the next one is prepared here.')}</p></Surface>
           : <>
             <NextBody member={d.member} data={data} rows={rows} names={names} onName={(id, v) => setNames(n => ({ ...n, [id]: v }))} onOpen={open}
-              ai={trainerAiAvailable(config) && <AiBox memberId={memberId} routineId={routineId} rows={rows} onApply={changes => setRows(r => applyAi(r, changes, data))} />} />
+              onAdd={id => exercisePicker(ex => (ex.custom && !data.customEx.some(x => x.id === ex.id) ? toast(t('That exercise only exists in your account. Choose one from the library.')) : setRows(n => addRow(n, id, ex.id, data))))}
+              ai={trainerAiAvailable(config) && <AiBox memberId={memberId} routineId={routineId} rows={rows} data={data} onApply={changes => setRows(r => applyAi(r, changes, data))} />} />
             <div className="nr-save">
               {policy && <Surface className="nr-warn"><p>{policy}</p><TextField maxLength={300} aria-label={t('Reason')} placeholder={t('Reason for saving it anyway')} value={reason} onChange={e => setReason(e.target.value)} /></Surface>}
               <p>{t('It replaces the current routine. The old one is kept with its dates and results, and you can recover it.')}</p>
