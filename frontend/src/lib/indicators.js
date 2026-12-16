@@ -6,19 +6,18 @@
 // They are visual, not diagnostic: `value` is a 0–1 arc ONLY when a real denominator exists (a plan; the muscle-load model),
 // otherwise null and the ring is a plain state ring with the figure — never an invented percentage and never a "readiness score".
 // `basis` is the plain-language statement of where the figure comes from, shown when the member opens the indicator.
-import { weekKey, todayISO } from './format.js'
-import { activeWeek } from './history.js'
+import { todayISO } from './format.js'
+import { weekProgress } from './history.js'
 import { recoveryOf, overallRecovery, recoveryColor } from './recovery.js'
 import { dailyActivity, getBridge, platformLabel } from './health-bridge.js'
 import { uxOn } from './features.js'
 
 export function trainingIndicator(S, iso = todayISO()) {
-  const done = (S.workouts || []).filter(w => weekKey(w.d) === weekKey(iso)).length
-  const planned = Object.values(activeWeek(S)).filter(Boolean).length
+  const { done, planned } = weekProgress(S, iso)
   if (!planned && !done) return null
   return { key: 'training', label: 'Training', icon: 'dumbbell', color: 'var(--acc)',
     value: planned ? Math.min(1, done / planned) : null, text: planned ? `${done}/${planned}` : String(done), done, planned,
-    basis: planned ? 'Sessions you logged this week out of the sessions your plan has for the week.' : 'Sessions you logged this week. You have no weekly plan, so there is no target to fill.' }
+    basis: planned ? 'Days you trained this week out of the days your plan has for the week.' : 'Days you trained this week. You have no weekly plan, so there is no target to fill.' }
 }
 
 export function activityIndicator(uid, now = Date.now()) {

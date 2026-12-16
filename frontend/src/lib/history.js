@@ -253,6 +253,13 @@ export function effectiveRoutine(S, iso) {
   const id = effectiveRoutineId(S, iso)
   return id ? S.routines.find(r => r.id === id) || null : null
 }
+// The week's figure as the calendar shows it: days trained out of days with a workout (date changes included). Two sessions on one day are one day.
+export function weekProgress(S, iso) {
+  const day = new Date(iso + 'T12:00:00'); day.setDate(day.getDate() - (day.getDay() + 6) % 7)
+  const days = Array.from({ length: 7 }, () => { const d = isoOf(day); day.setDate(day.getDate() + 1); return d })
+  const logged = (S.workouts || []).filter(w => days.includes(w.d))
+  return { done: new Set(logged.map(w => w.d)).size, sessions: logged.length, planned: days.filter(d => effectiveRoutineId(S, d)).length }
+}
 export function buildSets(S, cfg) {
   // Settings → Training → "Show previous results" — off means a fresh set starts at the
   // routine's own target only, not last time's/the tracked weight, so `prevAt` below always

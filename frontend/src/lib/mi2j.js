@@ -10,10 +10,10 @@ import { TIERS, DIVISIONS, RANK_GROUP_KEYS, RANK_GROUPS, RANK_LIFTS, allLiftRank
 import { BADGES, BADGE_BY_ID } from './badges-data.js'
 import { evaluateBadges } from './badges.js'
 import { estimate1RM, is1RMRecord } from './onerm.js'
-import { modeOf, lastBW, streakWeeks, activeWeek } from './history.js'
+import { modeOf, lastBW, streakWeeks, weekProgress } from './history.js'
 import { musclesOf } from './muscles.js'
 import { EXIDX } from './exercises.js'
-import { weekKey, todayISO } from './format.js'
+import { todayISO } from './format.js'
 import { countsForProgression } from './workout-policy.js'
 
 /* ------------------------------------------------------------------ ranks --- */
@@ -196,9 +196,7 @@ export const heroEvent = events => events.find(e => e.major) || null
 /* ------------------------------------------------------------------ home --- */
 
 export function weekSummary(S, iso = todayISO()) {
-  const wk = weekKey(iso)
-  const days = new Set((S.workouts || []).filter(w => weekKey(w.d) === wk).map(w => w.d))
-  return { done: days.size, sessions: (S.workouts || []).filter(w => weekKey(w.d) === wk).length, planned: Object.values(activeWeek(S)).filter(Boolean).length, streak: streakWeeks(S) }
+  return { ...weekProgress(S, iso), streak: streakWeeks(S) }
 }
 
 // The latest workout's most important event, if it is recent — Home's "last step forward".

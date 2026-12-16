@@ -1,6 +1,13 @@
 # Changelog
 
-### IA del entrenador, ajustes más cortos y organizar el plan del socio (2026-12-16)
+### Inicio sin conexión y semana de Inicio (2026-12-16, sin desplegar)
+
+- Sin conexión, la app arranca siempre: antes podía salir la última página suelta visitada (la política de privacidad).
+- Al actualizarse solo borra las cachés antiguas de la propia app, nunca las de otra app en la misma dirección.
+- «Tu semana» cuenta días entrenados sobre los días previstos en el calendario (con cambios de fecha) y añade las sesiones si hay más de una en un día; igual en Inicio, en el anillo y en el resumen final.
+- Los días del calendario de Inicio son botones con fecha y estado, para teclado y lector de pantalla.
+
+### IA del entrenador, ajustes más cortos y organizar el plan del socio (2026-12-16, desplegado en `043cb41`)
 
 - IA del panel del entrenador: modelo rápido por defecto (`sonnet`, con `haiku` de respaldo; manda el que elija el propietario) y esfuerzo bajo, petición sin relleno, límites de tiempo más cortos (6 min el borrador, antes 12; menos de 2 min las preguntas cortas). Los números fuera de la zona del protocolo 2J los corrige la app en vez de rechazar el plan entero; la reparación ve su respuesta completa; una respuesta inservible se pide una vez más. La pantalla aguanta cortes de conexión, muestra el tiempo y se puede cancelar.
 - Ajustes: una sola entrada para personalizar, para privacidad e IA y para eliminar la cuenta; en «Durante el entreno» queda a la vista lo que se usa y el resto va en «Más opciones». No se borra ninguna preferencia guardada.

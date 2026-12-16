@@ -13,6 +13,8 @@ export const CHANGELOG = [
   {
     version: null, date: null,
     items: [
+      'Opening the app without a connection always starts the app',
+      'Your week counts days trained, and its calendar works with the keyboard and screen readers',
       'For trainers: the AI answers much sooner and fails far less',
       'Shorter Settings: what you use first, the rest under More options',
       'For trainers: join routines in a program, join programs, and delete programs or several routines at once from the member’s plan',

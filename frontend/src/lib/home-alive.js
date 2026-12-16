@@ -3,6 +3,7 @@
 // Home Alive — what Home should lead with RIGHT NOW, derived from the plan and the log (no new data, no stored flags).
 import { effectiveRoutine } from './history.js'
 import { isoOf } from './format.js'
+import { t } from './i18n.js'
 import { postWorkoutEvents } from './mi2j.js'
 import { describeEvent } from '../components/Mi2JEvents.jsx'
 
@@ -35,3 +36,8 @@ export function recentRecord(S, now = Date.now(), hours = 36) {
   const d = describeEvent(ev, S.unit)
   return { w, title: d.title, value: d.result }
 }
+
+// "1 of 3 days · 2 workouts": the sessions are added only when they are not one per day.
+export const weekProgressText = week => week.planned
+  ? t('{0} of {1} days', week.done, week.planned) + (week.sessions > week.done ? ' · ' + t('{0} workouts', week.sessions) : '')
+  : t(week.sessions === 1 ? '{0} workout' : '{0} workouts', week.sessions)
