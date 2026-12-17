@@ -10,7 +10,7 @@ import { exerciseAtPlace, placeNow } from './gym-profiles.js'
 import { isUsable } from './gym-inventory.js'
 import { memberContext } from './train2j.js'
 import { exResolverOf } from './exercise-merge.js'
-import { lastEntryFor, modeOf, workingLoadEvidence } from './history.js'
+import { lastLoadEntryFor, modeOf, workingLoadEvidence } from './history.js'
 import { fitEntry } from './equipment.js'
 
 const lookup = id => EXIDX[id] || null
@@ -88,7 +88,7 @@ export const markSubs = (entries, subs) => (subs && Object.keys(subs).length ? e
  * time), on a load this place has: the number of the old machine means nothing on the new one. Remembers what it replaced; going back to the original forgets it.
  */
 export function swapLive(S, entry, newId, why = 'choice') {
-  const w = workingLoadEvidence(lastEntryFor(S, newId)?.sets).weight, from = entry.sub?.from || entry.id
+  const w = workingLoadEvidence(lastLoadEntryFor(S, newId)?.sets).weight, from = entry.sub?.from || entry.id
   const { plan: _p, rec: _r, sub: _s, ...rest } = entry
   return fitEntry(S, { ...rest, id: newId, ...(from !== newId ? { sub: { from, why } } : {}),
     sets: entry.sets.map(s => (s.done || s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w || 0 })) })

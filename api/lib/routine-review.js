@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { countsForProgression } from './workout-policy.js'
+import { countsForProgression, withoutPlaceLimited } from './workout-policy.js'
 // Routine review loop (Seguimiento V4): routine → real workouts → plateau detection → a review notice. Pure and deterministic — no AI, no I/O —
 // so the member's app and the server compute exactly the same thing (api/lib/routine-review.js mirrors its rules).
 // It NEVER edits a routine, a load or a program: it only says "this routine is worth a look", and why, from numbers the member already logged.
@@ -98,6 +98,7 @@ function exposures(sessions) {
       by.get(e.id).push({ d: w.d, entry: e, sets })
     }
   }
+  for (const [id, list] of by) by.set(id, withoutPlaceLimited(list))
   return by
 }
 

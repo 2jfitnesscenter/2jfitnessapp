@@ -3,6 +3,7 @@
 // The one-minute review (staff): what changed since the last time somebody looked at this member, and three answers: keep, raise or change. Pure and deterministic:
 // every figure is read from the member's own log. A raise is a starting weight for the next session of an exercise (S.coachRaise); it never edits a routine, a
 // program or the history, and it is spent as soon as that exercise is trained again.
+import { withoutPlaceLimited } from './workout-policy.js';
 import { adherence, memberView, sessionKind } from './coach-followup.js';
 import { routineReviews, markProgramReviewed, markReviewed, setCycleDates, setProgramCycleDates } from './routine-review.js';
 
@@ -41,9 +42,10 @@ function exposures(S, today) {
       if (!sets.length || e.target?.deload) continue;
       const planned = num(Number(e.target?.sets)), goal = num(Number(e.target?.reps)), rated = sets.map(effort).filter(x => x != null);
       if (!by.has(e.id)) by.set(e.id, []);
-      by.get(e.id).push({ d: w.d, top: best(sets), w: num(sets[0].w) || 0, full: (!planned || sets.length >= planned) && (!goal || sets.every(s => s.r >= goal)), rpe: rated.length ? Math.max(...rated) : null });
+      by.get(e.id).push({ d: w.d, entry: e, top: best(sets), w: num(sets[0].w) || 0, full: (!planned || sets.length >= planned) && (!goal || sets.every(s => s.r >= goal)), rpe: rated.length ? Math.max(...rated) : null });
     }
   }
+  for (const [id, list] of by) by.set(id, withoutPlaceLimited(list));
   return by;
 }
 

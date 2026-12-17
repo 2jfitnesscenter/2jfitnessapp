@@ -3,10 +3,12 @@ import * as M from './gym-profile-model.js'
 import { cleanInventory, compatibilityOf, needsOf, barLoads, plateStackFor } from './gym-inventory.js'
 import { exerciseAtPlace, placeNow, setCachedOfficialGymEquipment, setCachedOfficialGymInventory, unavailableAtGym, skippedHere } from './gym-profiles.js'
 import { EXDB, EXIDX, setUnavailableEquipment } from './exercises.js'
-import { fitEntry, fitLoad, loadGap, placeLoads, stepWeight } from './equipment.js'
+import { fitEntry, fitLoad, heldBack, loadGap, placeLoads, stepWeight } from './equipment.js'
 import { adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, markSubs, placeAlternatives, suggestSwaps, swapLive } from './routine-adapt.js'
 import { buildRoutineEntries, buildFreeEntry } from './progression.js'
 import { buildFinishedWorkout } from './workout-activity.js'
+import { withoutPlaceLimited } from './workout-policy.js'
+import { swapEntryExercise } from './history.js'
 import { placesInHistory, placeOfWorkout, placeTotals, subOfEntry, workoutsAt } from './place-history.js'
 import { facets } from './library/index.js'
 import { classify } from './protocol/index.js'
@@ -188,6 +190,56 @@ describe('which place counts, and for how long', () => {
   it('24 · Bunker always works with the centre’s inventory', () => {
     const S = at(member(), 'home'); S.active = { gym: M.pinSessionPlace(S) }
     expect(M.activeGymProfile(M.atOfficialGym(S)).id).toBe('2j'); expect(M.activeGymProfile(S).id).toBe('home')
+  })
+})
+
+describe('a place with less weight does not lower the plan anywhere else', () => {
+  const routine = prog => ({ id: 'r', name: 'A', prog, ex: [{ id: '0289', sets: 3, reps: 10, weight: 30 }] })
+  const next = (S, id, prog) => buildRoutineEntries(at(S, id), routine(prog))[0]
+  const load = e => e.sets.at(-1).w
+  const train = (S, d, id, { reps = 10, prog } = {}) => {
+    const e = next(S, id, prog), sets = e.sets.map(s => ({ ...s, r: reps, done: true }))
+    S.workouts.push(clone(buildFinishedWorkout({ id: d, d, start: 1, routineId: 'r', name: 'A', gym: M.pinSessionPlace(at(S, id)), entries: [{ ...e, sets }] }, 2)))
+  }
+  for (const prog of ['linear', 'double']) it(prog + ': 30 kg at 2J, 12 at the hotel, and back at 2J the plan goes on from where it was', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j', { prog }); train(S, '2026-12-03', '2j', { prog })
+    const before = load(next(S, '2j', prog))
+    expect(before).toBeGreaterThanOrEqual(30)
+    for (const d of ['2026-12-05', '2026-12-07', '2026-12-09']) train(S, d, 'hotel', { prog })
+    expect(S.workouts.slice(2).map(w => load(w.entries[0]))).toEqual([12, 12, 12])   // the log keeps what was lifted
+    expect(load(next(S, '2j', prog))).toBe(before)
+    expect(load(next(S, 'home', prog))).toBe(20)
+    expect(load(next(S, 'hotel', prog))).toBe(12)
+  })
+  it('the sessions at that place still count there: failing at 12 is judged on 12, not on the 30 of the centre', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j'); train(S, '2026-12-03', 'hotel')
+    for (const d of ['2026-12-05', '2026-12-07', '2026-12-09', '2026-12-11']) train(S, d, 'hotel', { reps: 4 })
+    expect(load(next(S, 'hotel'))).toBeLessThan(12)
+  })
+  it('lifting the planned load by hand counts, and workouts saved before this change are read as always', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j'); train(S, '2026-12-03', 'hotel')
+    const limited = S.workouts[1].entries[0]
+    expect(limited.cap).toMatchObject({ to: 12 })
+    expect(heldBack(at(S, '2j'), limited)).toBe(true)
+    expect(heldBack(at(S, 'hotel'), limited)).toBe(false)
+    expect(heldBack(at(S, '2j'), { ...limited, sets: [{ w: limited.cap.from, r: 8, done: true }] })).toBe(false)
+    const { cap: _c, ...old } = limited
+    expect(heldBack(at(S, '2j'), old)).toBe(false)
+  })
+  it('another exercise in the slot does not inherit the mark', () => {
+    const S = at(member(), 'hotel'), e = fitEntry(S, { id: '0289', target: {}, sets: [{ w: 30, r: 10, done: false }] })
+    expect(e.cap).toEqual({ from: 30, to: 12 })
+    expect(swapLive(S, e, LEG_EXT.id).cap).toBeUndefined()
+    expect(swapEntryExercise([e], 0, LEG_EXT.id)[0].cap).toBeUndefined()
+  })
+  it('staff reviews skip the limited sessions next to normal ones, and keep them when that is all there is', () => {
+    const c = { from: 30, to: 12 }, x = (d, cap) => ({ d, entry: { cap, sets: [{ w: 12, r: 10, done: true }] } })
+    const days = l => withoutPlaceLimited(l).map(y => y.d)
+    expect(days([x('2026-12-01'), x('2026-12-05', c), x('2026-12-09')])).toEqual(['2026-12-01', '2026-12-09'])
+    expect(days([x('2026-06-01'), x('2026-12-05', c)])).toEqual(['2026-06-01', '2026-12-05'])
   })
 })
 
