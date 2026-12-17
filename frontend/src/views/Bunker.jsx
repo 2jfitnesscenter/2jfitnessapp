@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t, nameFor } from '../lib/i18n.js'
 import { fmtNum, todayISO, uid, exCount } from '../lib/format.js'
-import { effectiveRoutine, modeOf, swapEntryExercise, supersetUnits, effortOf, stepEffort, setLabel } from '../lib/history.js'
+import { effectiveRoutine, modeOf, supersetUnits, effortOf, stepEffort, setLabel } from '../lib/history.js'
 import { buildRoutineEntries, buildFreeEntry } from '../lib/progression.js'
 import { EXIDX, imgSrc, gifSrc } from '../lib/exercises.js'
 import { supersetGroupInfo, supersetLabel } from '../lib/superset-colors.js'
@@ -28,6 +28,7 @@ import { TYPE_LABEL } from '../lib/protocol/index.js'
 import { drainPendingActive, retryPendingFinish, stagePendingFinish } from '../lib/bunker-persistence.js'
 import { alternativesSheet } from '../sheets.jsx'
 import { goToExercise } from '../lib/bunker-nav.js'
+import { swapInSession } from '../lib/routine-adapt.js'
 import { buildBunkerActive, BUNKER_PLACE, BunkerTodayPicker, BunkerOutline, BunkerStepper, BunkerSupersetSwitch, BunkerExerciseMedia, BunkerPanelGrid, BunkerCompactCard } from './BunkerRoutine.jsx'
 import { compactFacts, bunkerUnit } from '../lib/bunker-nav.js'
 
@@ -453,15 +454,16 @@ function BunkerTrainingPanel({ token, name, settings, hidden = false, compact = 
       }
     }
   }
-  // Same semantics as Workout.jsx's own replaceExercise (issue tracked in lib/history.js's
-  // swapEntryExercise doc comment): only the id changes. Whatever was already there for this
-  // slot — target, plan, sets, including any already marked done — carries over untouched, so a
-  // set logged before the swap stays exactly as logged, now just attributed to the new exercise.
+  // The same swap as the phone (lib/routine-adapt.js swapInSession): sets already done stay on the
+  // exercise they were done on, what is left takes the new one's own last weight.
   // Bunker has no routine to offer "keep this swap?" against (there's nothing to write it back
   // into — S.routines/dayPlan are never touched), so unlike the phone this never prompts.
   const doSwap = newEx => {
     touch()
-    sync({ ...active, entries: swapEntryExercise(active.entries, exIdx, newEx.id) })
+    if (newEx.id === active.entries[exIdx].id) return
+    const { entries, swaps, index } = swapInSession(sessionS(), active, exIdx, newEx.id, 'choice', { track: false })
+    sync({ ...active, entries, ...(active.swaps ? { swaps } : {}) }, index)
+    setExIdx(index)
   }
   // Add/remove are only offered on a routineId: null (Freestyle) session — a routine-based one
   // still only ever gets "Change exercise" (doSwap above), same as the phone: swapping what an

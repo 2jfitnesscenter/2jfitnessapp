@@ -10,16 +10,18 @@ import { exerciseAtPlace, placeNow } from './gym-profiles.js'
 import { isUsable } from './gym-inventory.js'
 import { memberContext } from './train2j.js'
 import { exResolverOf } from './exercise-merge.js'
-import { lastLoadEntryFor, modeOf, workingLoadEvidence } from './history.js'
+import { lastLoadEntryFor, modeOf, supersetUnits, workingLoadEvidence } from './history.js'
+import { buildRoutineEntries } from './progression.js'
 import { fitEntry } from './equipment.js'
 
 const lookup = id => EXIDX[id] || null
 const COMPOUND = /^compound/
 const NOT_STRENGTH = /^(jump|carry|cond-|mob|olympic|cardio)/
 
-/** How a list of exercises stands in the current place: counts and the ones that need a decision (partly compatible, out of service or not there). */
-export function checkRoutine(S, ex) {
-  const rows = (ex || []).map((cfg, index) => ({ index, id: cfg.id, ...(EXIDX[cfg.id] ? exerciseAtPlace(S, EXIDX[cfg.id]) : { state: 'unconfirmed', items: [] }) }))
+/** How a list of exercises stands in the current place: counts and the ones that need a decision (partly compatible, out of service or not there).
+ *  `only(index)`: the lines that are still to be decided, in a session under way. */
+export function checkRoutine(S, ex, only = null) {
+  const rows = (ex || []).map((cfg, index) => ({ index, id: cfg.id, ...(EXIDX[cfg.id] ? exerciseAtPlace(S, EXIDX[cfg.id]) : { state: 'unconfirmed', items: [] }) })).filter(r => !only || only(r.index))
   const count = s => rows.filter(r => r.state === s).length
   return { total: rows.length, ok: count('ok'), unconfirmed: count('unconfirmed'), partial: count('partial'), out: count('out'), missing: count('missing'), problems: rows.filter(r => !isUsable(r.state)) }
 }
@@ -55,8 +57,8 @@ export function placeAlternatives(S, exerciseId, { inSession = [], limit = 6 } =
 }
 
 /** The proposal for a whole session: one row per exercise that cannot be done as written, `to` = the suggested stand-in (null when the place has nothing that does the job). */
-export function suggestSwaps(S, ex) {
-  const { problems } = checkRoutine(S, ex), used = (ex || []).map(c => c.id)
+export function suggestSwaps(S, ex, only = null) {
+  const { problems } = checkRoutine(S, ex, only), used = (ex || []).map(c => c.id)
   return problems.map(p => {
     const options = placeAlternatives(S, p.id, { inSession: used })
     if (options[0]) used.push(options[0].ex.id)
@@ -92,6 +94,72 @@ export function swapLive(S, entry, newId, why = 'choice') {
   const { plan: _p, rec: _r, sub: _s, ...rest } = entry
   return fitEntry(S, { ...rest, id: newId, ...(from !== newId ? { sub: { from, why } } : {}),
     sets: entry.sets.map(s => (s.done || s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w || 0 })) })
+}
+
+const isWork = s => s.type !== 'warmup' && s.type !== 'drop'
+const withSets = (entry, sets) => ({ ...entry, sets, ...(entry.target?.sets ? { target: { ...entry.target, sets: Math.max(1, sets.filter(isWork).length) } } : {}) })
+/**
+ * The swap as the session sees it → { entries, swaps, cur }. Sets already done belong to the exercise they were done on: that one stays, finished with what it
+ * has, and only what is left becomes the new exercise (changing back right away joins them again). The done part goes before the whole superset, so the pair
+ * stays together. Guided blocks keep one line per exercise: their rounds are counted across it. `swaps` = { position: original id }, what the end of the
+ * workout offers to keep in the routine; `track: false` (the kiosk) only keeps it in step.
+ */
+export function swapInSession(S, active, idx, newId, why = 'choice', { track = true } = {}) {
+  const entries = [...active.entries], e = entries[idx], pos = Math.min(...(supersetUnits(entries).find(u => u.includes(idx)) || [idx])), before = entries[pos - 1]
+  const shift = (o, n) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [Number(k) >= pos ? Number(k) + n : k, v]))
+  const worked = e.sets.some(s => s.done && s.type !== 'warmup'), left = e.sets.filter(s => !s.done)
+  const guided = !!e.target?.blk && (active.guidedBlocks || []).some(b => b.iid === e.target.blk)
+  let swaps = { ...(active.swaps || {}) }, at = idx, cur = active.cur || 0
+  if (track && !(e.sub && !(idx in swaps))) {       // a stand-in picked because of the place is for today only: never offered as a change to the routine
+    if (!(idx in swaps)) swaps[idx] = e.id
+    if (swaps[idx] === newId) delete swaps[idx]
+  }
+  if (before?.kept && before.id === newId && !worked) {
+    const { kept: _k, ...own } = before, w = workingLoadEvidence(before.sets).weight
+    entries[idx] = withSets({ ...own, ...(e.sg ? { sg: e.sg } : {}) }, [...before.sets, ...left.map(s => (s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w || 0 }))])
+    entries.splice(pos - 1, 1)
+    swaps = shift(swaps, -1); at = idx - 1
+  } else if (worked && left.length && !guided) {
+    const { sg: _g, ...own } = e, { topW: _t, asked: _a, ...rest } = e
+    entries[idx] = swapLive(S, withSets(rest, left), newId, why)
+    entries.splice(pos, 0, { ...withSets(own, e.sets.filter(s => s.done)), kept: true })
+    swaps = shift(swaps, 1); at = idx + 1
+  } else entries[idx] = swapLive(S, e, newId, why)
+  if (cur >= pos) cur += at - idx
+  return { entries, swaps, cur, index: at }
+}
+
+const untouched = e => !e.sets.some(s => s.done)
+/**
+ * The session has just moved to another place (moveSession): what is done stays, what is left gets loads this place has — up again when the last place had held
+ * them down — and an exercise that was only standing in for one this place does have goes back to it, if it was not started.
+ */
+export function refitSession(S) {
+  const A = S.active
+  if (!A || A.past) return
+  const routine = (S.routines || []).find(r => r.id === A.routineId)
+  A.entries = A.entries.map(entry => {
+    const from = entry.sub?.why === 'place' ? entry.sub.from : null
+    if (from && untouched(entry) && EXIDX[from] && isUsable(exerciseAtPlace(S, EXIDX[from]).state) && !A.entries.some(e => e.id === from)) {
+      const cfg = routine?.ex.find(x => x.id === from), [own] = cfg ? buildRoutineEntries(S, { ...routine, ex: [cfg] }, { all: true }) : []
+      return own ? { ...own, ...(entry.sg ? { sg: entry.sg } : {}) } : swapLive(S, entry, from)
+    }
+    if (!entry.sets.some(s => !s.done)) return entry
+    const { cap, ...rest } = entry, up = w => (cap && w === cap.to ? cap.from : w)
+    const plan = cap && rest.plan?.weight === cap.to ? { plan: { ...rest.plan, weight: cap.from, why: null } } : {}
+    const out = fitEntry(S, { ...rest, ...plan, sets: entry.sets.map(s => (s.done || s.type === 'warmup' || !(s.w > 0) ? s : { ...s, w: up(s.w) })) })
+    return cap && !out.cap && !untouched(entry) ? { ...out, cap } : out       // what was already lifted was still held down by the first place
+  })
+}
+/** What a session under way still has to decide: its lines as a routine, and which of them are not started. */
+export const liveRoutine = A => ({ routine: { ...A, ex: A.entries.map(e => ({ ...(e.target || {}), id: e.id })) }, only: i => untouched(A.entries[i]) })
+export function adaptLive(S, picks) {
+  for (const [i, id] of Object.entries(picks)) {
+    const e = S.active?.entries[i]
+    if (!id || !e || !untouched(e)) continue
+    S.active.entries[i] = swapLive(S, e, id, 'place')
+    if (S.active.swaps) delete S.active.swaps[i]
+  }
 }
 
 /* "Keep it as it is, and do not ask again here": a device preference per routine and place, not training data. */

@@ -6528,6 +6528,7 @@ export default {
   'Saved on this phone, but it could not be synced': 'Guardado en este teléfono, pero no se ha podido sincronizar',
   'Your plan says {0} {2}; the nearest load at this place is {1} {2}.': 'Tu plan dice {0} {2}; la carga más cercana en este lugar es {1} {2}.',
   'Where you train': 'Dónde entrenas',
+  'Availability is checked against the place where this member trains.': 'La disponibilidad se comprueba con el lugar donde entrena este socio.',
   '1 workout': '1 entrenamiento',
   '{0} different exercises': '{0} ejercicios distintos',
 }

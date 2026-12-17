@@ -43,6 +43,7 @@ test('trainer member-plan exposes only sanitized active equipment context for st
   const r = await req('GET', '/api/trainer/member-plan?id=m1', 't1');
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.gym, { availableEquipment: ['bodyweight', 'dumbbell'] });
+  assert.equal(r.body.place.id, 'gym-member'); assert.equal('name' in r.body.place, false);
   assert.equal('workouts' in r.body, false);
   assert.equal('health' in r.body, false);
   assert.equal('gymProfiles' in r.body, false);

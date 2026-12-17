@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../../store/useStore.js'
 import { useUI } from '../../store/useUI.js'
@@ -17,6 +17,7 @@ import Icon from '../../components/Icon.jsx'
 import { glyphOf, DEFAULT_GLYPH } from '../../lib/glyphs.js'
 import { Button, SelectRow } from '../../components/ui.jsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../../lib/progression.js'
+import { stateAtPlace } from '../../lib/gym-profile-model.js'
 import { fetchMemberPlan, saveMemberRoutine } from '../../lib/trainer-api.js'
 import TrainingQualityPanel from '../../components/TrainingQualityPanel.jsx'
 import SharedExerciseNote from '../../components/SharedExerciseNote.jsx'
@@ -40,13 +41,14 @@ export default function TrainerRoutineBuilder() {
   const [r, setR] = useState(null)
   const [busy, setBusy] = useState(false)
   const [sync, setSync] = useState(null)
-  const [memberEquipment, setMemberEquipment] = useState(null)
+  const [memberEquipment, setMemberEquipment] = useState(null), [memberPlace, setMemberPlace] = useState(null)
+  const place = useMemo(() => (memberPlace ? stateAtPlace(S, memberPlace) : undefined), [S, memberPlace])
 
   useEffect(() => {
 
     fetchMemberPlan(memberId).then(plan => {
       setSync(plan.sync)
-      setMemberEquipment(plan.gym?.availableEquipment || null)
+      setMemberEquipment(plan.gym?.availableEquipment || null); setMemberPlace(plan.place || null)
       if (routineId === 'new') { setR(emptyRoutine()); return }
       const found = (plan.routines || []).find(x => x.id === routineId)
       if (!found) { toast(t('That routine no longer exists.')); nav('/trainer/' + memberId); return }
@@ -80,12 +82,12 @@ export default function TrainerRoutineBuilder() {
   })
 
   const menuActions = (ex, e, i) => ({
-    onReplace: () => alternativesSheet(ex, newEx => edit(x => { x[i] = { ...x[i], id: newEx.id } })),
+    onReplace: () => alternativesSheet(ex, newEx => edit(x => { x[i] = { ...x[i], id: newEx.id } }), false, place),
     onReplaceExclude: () => alternativesSheet(ex, newEx => {
       edit(x => { x[i] = { ...x[i], id: newEx.id } })
       excludeEx(ex.id)
       toast(t('{0} won’t be suggested again', nameFor(ex)))
-    }),
+    }, false, place),
     onProgression: () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => removeAt(i), r),
     onSuperset: () => e.sg ? leaveSuperset(i) : supersetPickerSheet(r, i, j => joinSuperset(i, j)),
     onDropsetToggle: () => edit(x => { x[i].dropset = !x[i].dropset }),
@@ -179,7 +181,7 @@ export default function TrainerRoutineBuilder() {
     </div>
 
     <div className="builder-side">
-      <ExercisePicker close={() => {}} onPick={ex => exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r)} />
+      <ExercisePicker context={place} close={() => {}} onPick={ex => exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r)} />
     </div>
     </div>
 

@@ -154,3 +154,28 @@ describe('who has never touched places, and other ways to start', () => {
     const typing = { availableEquipment: [], inventory: { items: { 'x-1': { name: 'Prensa ' } } } }; expect(named(typing)).toBe(typing)
   })
 })
+
+describe('closing a sheet from outside', () => {
+  it('Back and Escape respect a sheet with unsaved changes; the others close as always', () => {
+    const guard = { current: () => false }, { openSheet, dismissSheet } = ui.getState(), ids = () => ui.getState().sheets.map(s => s.id)
+    const plain = openSheet(() => null), dirty = openSheet(() => null, { kind: 'full', guard })
+    expect(dismissSheet(dirty.id)).toBe(false); expect(ids()).toEqual([plain.id, dirty.id])
+    guard.current = () => true
+    expect(dismissSheet(dirty.id)).toBe(true); expect(dismissSheet(plain.id)).toBe(true); expect(ids()).toEqual([])
+    const locked = openSheet(() => null, { locked: true }); expect(dismissSheet(locked.id)).toBe(false)
+  })
+})
+describe('moving the workout under way', () => {
+  it('offers stand-ins for what is not started, changes the session and leaves the routine alone', async () => {
+    await fresh({ gymProfiles: { ...clone(home), activeId: '2j' } })
+    sheets.startFlow('r1')
+    const M = await import('../lib/gym-profile-model.js'), before = clone(S().routines)
+    store.getState().update(s => { M.moveSession(s, 'home') })
+    P.adaptLiveSession()
+    const el = top(); expect(el.type).toBe(P.AdaptSheet)
+    expect(renderToStaticMarkup(el)).not.toContain('Change place')
+    const { suggestSwaps } = await import('../lib/routine-adapt.js'), [row] = suggestSwaps(S(), el.props.routine.ex, el.props.only)
+    expect(row.index).toBe(0); el.props.onGo({ 0: row.to })
+    expect(S().active.entries[0]).toMatchObject({ id: row.to, sub: { from: '0025', why: 'place' } }); expect(S().routines).toEqual(before)
+  })
+})

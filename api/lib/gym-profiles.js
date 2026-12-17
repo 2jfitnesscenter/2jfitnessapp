@@ -50,6 +50,17 @@ export const activeGymProfile = S => sessionGymProfile(S) || selectedGymProfile(
 export const planningGymProfile = S => { const profiles = gymProfilesOf(S); return profiles.find(p => p.id === S?.gymProfiles?.activeId) || profiles[0] }
 export const habitualGymProfile = S => placeById(S, S?.gymProfiles?.habitualId)
 export const temporaryPlace = (S, now = Date.now()) => { const x = tempOf(S, now), p = x && placeById(S, x.id); return p ? { profile: p, scope: x.scope } : null }
+/** That place for the staff who write this member's routines: what there is in it, never its name nor the names the member gave to their own machines. */
+export function placeForStaff(S) {
+  const p = planningGymProfile(S)
+  if (p.id === '2j') return { id: '2j' }
+  const inv = cleanInventory(S?.gymProfiles?.details?.[p.id])
+  const items = inv?.items && Object.fromEntries(Object.entries(inv.items).map(([id, i]) => [id, i.name ? { ...i, name: ITEM_BY_ID[i.as]?.label || 'Machine' } : i]))
+  return { id: 'gym-member', type: p.type, availableEquipment: p.availableEquipment, inventory: inv ? { ...inv, ...(items ? { items } : {}) } : null }
+}
+/** A state to ask about exercises at the place `placeForStaff` described, with everything else of `S` (the trainer's own lists and units). */
+export const stateAtPlace = (S, place) => ({ ...S, active: null, gymProfiles: !place || place.id === '2j' ? { activeId: '2j' }
+  : { activeId: place.id, custom: [{ id: place.id, name: 'Member', type: 'custom', availableEquipment: place.availableEquipment }], ...(place.inventory ? { details: { [place.id]: place.inventory } } : {}) } })
 /** The kiosk always works with the centre's own inventory, whatever the member picked on the phone. */
 export const atOfficialGym = S => ({ ...S, gymProfiles: { activeId: '2j' }, ...(S?.active?.gym ? { active: { ...S.active, gym: undefined } } : {}) })
 

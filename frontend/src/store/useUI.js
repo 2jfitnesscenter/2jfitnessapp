@@ -101,11 +101,19 @@ export const useUI = create((set, get) => {
   // `wide` only matters on desktop, where a sheet otherwise caps at the same 640px every mobile
   // sheet uses — a picker or a list meant to be scanned (the exercise library, say) benefits from
   // the extra width a phone screen could never have had anyway; a form-shaped sheet usually doesn't.
-  openSheet(render, { kind = 'sheet', locked = false, wide = false } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, wide = false, guard = null } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide }] }))
+    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, guard }] }))
     const close = () => get().closeSheet(id)
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => x.id === id ? { ...x, locked: v } : x) })) }
+  },
+  // Closing from outside the sheet (Back, Escape, backdrop, swipe). `guard.current`, when the sheet sets it, is asked first: false = it stays (it has unsaved
+  // changes and is already saying so). Returns whether it closed.
+  dismissSheet(id) {
+    const s = get().sheets.find(x => x.id === id)
+    if (!s || s.locked || s.guard?.current?.() === false) return false
+    get().closeSheet(id)
+    return true
   },
   closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
   closeAll() { set({ sheets: [] }) },

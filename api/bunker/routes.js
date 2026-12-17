@@ -22,6 +22,7 @@ import * as store from './store.js';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { readState, writeState } from '../lib/state-store.js';
+import { gymProfilesOf } from '../lib/gym-profiles.js';
 import { bestWeightFor, is1RMRecord } from './finish-helpers.js';
 import { bunkerClientIp, bunkerLimiters } from './rate-limit.js';
 import { completeGuidedProgramSession } from '../lib/guided-program-model.js';
@@ -103,7 +104,20 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
   };
   const publicName = uid => (users().find(u => u.id === uid) || {}).name || 'Socio';
   const activeRevision = S => S._sync?.activeRevision || 0;
+  // A session started on the phone may be pinned to a place of the member's own. Its name is private: the room screen gets the place without it, and what comes
+  // back from the kiosk gets the stored name again.
+  const forRoom = active => {
+    if (!active?.gym || active.gym.id === '2j') return active || null;
+    const { name: _name, ...gym } = active.gym;
+    return { ...active, gym };
+  };
+  const withPlaceName = (S, x) => {
+    if (!x?.gym?.id || x.gym.name) return x;
+    const name = S.active?.gym?.id === x.gym.id ? S.active.gym.name : gymProfilesOf(S).find(p => p.id === x.gym.id)?.name;
+    return name ? { ...x, gym: { ...x.gym, name } } : x;
+  };
   const replaceActive = (S, active) => {
+    active = withPlaceName(S, active);
     if (!S._sync) Object.defineProperty(S, '_sync', { value: { activeRevision: 0, receipts: {}, tombstones: { workouts: [], routines: [], programs: [] }, revision: 0, generation: 0, enabled: false }, writable: true, configurable: true });
     const stamped = stampWorkoutActivity(S.active, active);
     // Keep a valid client action timestamp; replaying an old queued edit must not
@@ -116,7 +130,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
   };
   const checkActiveRevision = (res, S, body) => {
     if ((!body.operationId || body.expectedActiveRevision === undefined) && S._sync?.enabled) {
-      json(res, 409, { error: 'actualiza la aplicación para continuar', code: 'SYNC_UPGRADE_REQUIRED', active: S.active || null, activeRevision: activeRevision(S) });
+      json(res, 409, { error: 'actualiza la aplicación para continuar', code: 'SYNC_UPGRADE_REQUIRED', active: forRoom(S.active), activeRevision: activeRevision(S) });
       return false;
     }
     if (body.expectedActiveRevision === undefined) return true;
@@ -124,7 +138,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
       json(res, 409, {
         error: body.expectedActiveRevision === undefined ? 'actualiza la aplicación para continuar' : 'la sesión cambió en otro dispositivo',
         code: body.expectedActiveRevision === undefined ? 'SYNC_UPGRADE_REQUIRED' : 'ACTIVE_CONFLICT',
-        active: S.active || null,
+        active: forRoom(S.active),
         activeRevision: activeRevision(S),
       });
       return false;
@@ -185,7 +199,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
       // Only what "last time" needs: the watch/strap cardio data (Fitness V1 `fitness`, legacy
       // Apple `hrZones`) is health data and never reaches the shared gym screen; neither does the name of a place of their own.
       recentWorkouts: (S.workouts || []).slice(-40).map(({ fitness, hrZones, gym, ...w }) => w),
-      active: S.active || null,
+      active: forRoom(S.active),
       activeRevision: activeRevision(S),
       restEndsAt: room?.restEndsAt || null,
       restSec: room?.restSec || null,
@@ -200,6 +214,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
   };
 
   const finishWorkout = async (req, res, mobileTimeout = false, internal = null) => {
+      const seen = active => (mobileTimeout ? active || null : forRoom(active));      // the member's own phone sees its own place
       const uid = internal?.uid || (mobileTimeout ? readSession(req)?.id : await readKioskMember(req, res));
       if (uid === false) return;
       if (!uid) return json(res, 401, { error: 'sesión de bunker no válida' });
@@ -209,6 +224,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
       if (!w || !w.d || !Array.isArray(w.entries)) return json(res, 400, { error: 'entreno no válido' });
       const S = readState(uid) || {};
       S.exWeights = S.exWeights || {};
+      if (w.gym) w.gym = withPlaceName(S, w).gym;
 
       // v1.3.1 (A4 fix) — idempotent by workout id: a retried finish (double-tap, a client that
       // never saw the first response and retries once back online) must never create a second
@@ -231,7 +247,7 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
 
       // A queued finish belongs to one workout, never to a replacement handed off meanwhile.
       if (S.active && S.active.id !== w.id) {
-        return json(res, 409, { error: 'la sesión activa cambió; tus series pendientes no se han descartado', active: S.active, activeRevision: activeRevision(S) });
+        return json(res, 409, { error: 'la sesión activa cambió; tus series pendientes no se han descartado', active: seen(S.active), activeRevision: activeRevision(S) });
       }
 
       if (automatic) {
@@ -239,12 +255,12 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
         const now = Date.now();
         if (!candidate || candidate.id !== w.id || !workoutInactive(candidate, now)
           || (S.active && !workoutInactive(S.active, now))) {
-          return json(res, 409, { code: 'WORKOUT_NOT_INACTIVE', active: S.active || null, activeRevision: activeRevision(S) });
+          return json(res, 409, { code: 'WORKOUT_NOT_INACTIVE', active: seen(S.active), activeRevision: activeRevision(S) });
         }
         if (S._sync?.tombstones.workouts.includes(w.id)) return json(res, 409, { code: 'WORKOUT_COMPLETED' });
         if ((!mobileTimeout && body.expectedActiveRevision !== activeRevision(S))
           || (mobileTimeout && S.active && workoutActivityKey(S.active) !== workoutActivityKey(candidate))) {
-          return json(res, 409, { code: 'ACTIVE_CONFLICT', active: S.active || null, activeRevision: activeRevision(S) });
+          return json(res, 409, { code: 'ACTIVE_CONFLICT', active: seen(S.active), activeRevision: activeRevision(S) });
         }
         Object.assign(w, inactivityFinishMetadata(candidate, now));
         delete w._inactivityRevision;

@@ -28,7 +28,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import { zoneOfSet } from '../lib/training-zones.js'
 import { isOverloadSet, isPotentialPR, recommendationFor, acceptRecommendation, keepPlan } from '../lib/overload.js'
 import { dumbbellSnapFor, fitEntry } from '../lib/equipment.js'
-import { swapLive } from '../lib/routine-adapt.js'
+import { swapInSession } from '../lib/routine-adapt.js'
 import { FEELINGS, FEELING_LABEL, feedbackIndex, nextSetSuggestion, setFeeling, acceptSuggestion, keepPlannedLoad } from '../lib/set-feedback.js'
 import { musclesOf, muscleOptsOf, MUSCLE_GROUPS } from '../lib/muscles.js'
 import { weeklyGroupVolumeFinished, weeklyGroupVolumeActive, primaryGroupOf, landmarksFor } from '../lib/rp-volume.js'
@@ -636,19 +636,11 @@ function ActiveWorkout() {
   const openSetType = (idx, i) => setTypeSheet(A.entries[idx].sets[i].type, type => setType(idx, i, type), () => removeSetAt(idx, i))
 
   // Swap one exercise for another mid-session without touching the routine — target and sets
-  // carry over (what is left takes the new exercise's own last weight, lib/routine-adapt.js swapLive); `active.swaps` remembers the ORIGINAL id per slot so finishWorkout can offer
+  // carry over (sets already done stay on the old exercise; what is left takes the new one's own last weight, lib/routine-adapt.js swapInSession); `active.swaps` remembers the ORIGINAL id per slot so finishWorkout can offer
   // to make the change stick in the routine.
   const swapTo = (idx, newEx, why) => {
     if (newEx.id === A.entries[idx].id) return
-    update(s => {
-      const e = s.active.entries[idx]
-      // A stand-in picked because of the place is for today only: it is never offered as a change to the routine.
-      const ofToday = !!e.sub && !(idx in (s.active.swaps || {}))       // this slot already holds a stand-in of that kind, however many times it changes
-      const swaps = ofToday ? {} : (s.active.swaps ||= {})
-      if (!(idx in swaps)) swaps[idx] = e.id
-      else if (swaps[idx] === newEx.id) delete swaps[idx]
-      s.active.entries[idx] = swapLive(s, e, newEx.id, why)
-    })
+    update(s => { const { entries, swaps, cur } = swapInSession(s, s.active, idx, newEx.id, why); Object.assign(s.active, { entries, swaps, cur }) })
     useUI.getState().toast(t('Replaced with {0}', nameFor(newEx)))
   }
   const replaceExercise = idx => alternativesSheet(exOr(A.entries[idx].id), newEx => swapTo(idx, newEx, 'choice'))
