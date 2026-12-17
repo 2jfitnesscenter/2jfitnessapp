@@ -1,6 +1,6 @@
 # Changelog
 
-### Centros de entrenamiento: correcciones (2026-12-17, sin desplegar)
+### Centros de entrenamiento: correcciones (2026-12-17, desplegado en `302535b`)
 
 - Entrenar en un sitio con poco peso ya no baja el plan en los demás: tras una semana de hotel con mancuernas de 12 kg, en 2J se sigue desde los 30.
 - Al mover un entreno a otro lugar, lo pendiente toma las cargas de ese lugar y se ofrece cambiar lo que allí no se puede hacer. Lo hecho no se toca.
