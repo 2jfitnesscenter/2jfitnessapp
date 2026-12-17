@@ -1,5 +1,10 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { placeNow } from './gym-profiles.js'
+import { barLoads, loadItemOf, stepInList, stepInRange } from './gym-inventory.js'
+import { equipmentIdOf } from './protocol/movements.js'
+import { facets } from './library/index.js'
+import { EXIDX } from './exercises.js'
 // What's actually on the floor at 2J Fitness Center, used to make the weight +/- stepper in a
 // workout jump to a number you can really load, instead of a generic step that lands on 57.5 kg
 // on a rack that only has dumbbells in 2.5 kg jumps. See Settings → Training for the toggle.
@@ -84,10 +89,74 @@ export function stepOwnedDumbbell(owned, current, dir) {
   return cur
 }
 
-// Snapper for a dumbbell exercise when the member has an owned rack; null otherwise so callers
-// keep their existing rounding (warm-up ramp, back-off) untouched.
+/* ---- The loads of the place ----
+   A place can say what it has (lib/gym-inventory.js): pairs of dumbbells, a machine's range, bars and how many plates of each. When it does, that is what the
+   −/+ buttons, the suggestions and the calculator use there, and only there. A place that says nothing keeps the general settings below (the 2J rack, "my
+   dumbbells", the custom steps): nothing changes for anybody until they fill a place in.
+   Everything here takes the exercise itself (its machine may have its own range) or, as before, just its equipment string. */
+const eqOf = x => (x && typeof x === 'object' ? x.eq : x)
+const BAR_OF_EQ = { 'ez barbell': 'zBar', 'smith machine': 'smith', barbell: 'olympic', 'olympic barbell': 'olympic' }
+const BAR_KG = { olympic: 20, technique: 10, smith: 15, shortOlympic: 15, zBar: 8, roman: 10, swiss: 10, safety: 32, none: 0 }
+/** The bar an exercise is done with (the member's last choice, else the one its equipment names) and what it weighs at this place. */
+export function barAt(S, ex, barId) {
+  const id = barId || (S.barByExercise || {})[ex?.id] || BAR_OF_EQ[eqOf(ex)] || 'olympic'
+  return { id, w: placeNow(S).inv?.bars?.[id] ?? (S.unit === 'lb' ? 45 : BAR_KG[id] ?? 20) }
+}
+/** { loads } (a closed list), { min, max, step } (a range), { step } (a plain step) or null when the place does not say. */
+export function placeLoads(S, x) {
+  const { inv } = placeNow(S)
+  if (!inv) return null
+  const cls = equipmentClassOf(eqOf(x)), ex = x && typeof x === 'object' ? x : { id: '', eq: x, n: '' }
+  const own = cls === 'dumbbell' && placeNow(S).profile.id === '2j' ? ownedDumbbellList(S) : null   // "only the pairs I tick" at the centre is the member's own choice
+  if (own) return { loads: own }
+  const item = loadItemOf(ex, { ...facets(ex), equipment: equipmentIdOf(ex) }, placeNow(S).profile.availableEquipment, inv)
+  if (item?.loads) return { loads: item.loads }
+  if (item && (item.max != null || item.min != null)) return { min: item.min ?? 0, max: item.max ?? Infinity, step: item.step || inv.inc?.machineOther || 5 }
+  if (cls === 'barbell' && inv.plates) return { loads: barLoads(barAt(S, ex).w, inv.plates) }
+  const step = item?.step || inv.inc?.[cls === 'machine' ? 'machineOther' : cls]
+  return step ? { step } : null
+}
+/** The load of this place nearest to `w` without passing it (its lightest one when all are heavier). `w` itself when the place sets no limits. */
+export function fitLoad(S, x, w) {
+  const r = placeLoads(S, x)
+  if (!r || !(w > 0)) return w
+  if (r.loads) return r.loads.filter(l => l <= w + 1e-9).at(-1) ?? r.loads[0] ?? w
+  if (r.max == null) return w
+  if (w <= r.min) return r.min
+  return Math.min(r.max, Math.round((r.min + Math.floor((w - r.min) / r.step + 1e-9) * r.step) * 100) / 100)
+}
+/** For the hand-typed load this place does not have: its nearest real ones, { below, above } (either can be null). null = the load is fine. */
+export function loadGap(S, x, w) {
+  const r = placeLoads(S, x)
+  if (!r || !(w > 0) || (!r.loads && r.max == null)) return null
+  const below = fitLoad(S, x, w), up = stepWeight(S, x, below, 1)
+  if (Math.abs(below - w) < 1e-9) return null
+  return below > w ? { below: null, above: below } : { below, above: up > w ? up : null }
+}
+
+/**
+ * A freshly built entry (nothing logged yet) adapted to the loads of this place: last time's 14 kg from the centre becomes the hotel's 12. Only what is still to
+ * do changes, never above what the place has; the plan says why when its number moves. A place without limits returns the entry untouched.
+ */
+export function fitEntry(S, entry) {
+  const ex = EXIDX[entry.id], r = ex && placeLoads(S, ex)
+  if (!r || (!r.loads && r.max == null)) return entry
+  let moved = false
+  const fit = w => { const v = fitLoad(S, ex, w); if (v !== w) moved = true; return v }
+  const sets = entry.sets.map(s => (s.done || !(s.w > 0) ? s : { ...s, w: fit(s.w) }))
+  if (!moved) return entry
+  const p = entry.plan, w = p?.weight > 0 ? fitLoad(S, ex, p.weight) : p?.weight
+  return { ...entry, sets, ...(p && w !== p.weight ? { plan: { ...p, weight: w, ...(p.weights ? { weights: p.weights.map(x => fitLoad(S, ex, x)) } : {}),
+    why: ['Your plan says {0} {2}; the nearest load at this place is {1} {2}.', p.weight, w, S.unit || 'kg'] } } : {}) }
+}
+
+// Snapper for the loads the app fills in by itself (warm-up, back-off, pyramid): the place's own loads, else the member's own dumbbells; null otherwise so
+// callers keep their existing rounding untouched.
 export function dumbbellSnapFor(S, eq) {
-  if (equipmentClassOf(eq) !== 'dumbbell') return null
+  const here = placeLoads(S, eq)
+  if (here?.loads) return load => snapToOwnedDumbbell(here.loads, load)
+  if (here?.max != null) return load => fitLoad(S, eq, load)
+  if (equipmentClassOf(eqOf(eq)) !== 'dumbbell') return null
   const owned = ownedDumbbellList(S)
   return owned ? load => snapToOwnedDumbbell(owned, load) : null
 }
@@ -130,7 +199,10 @@ export function realizableToward(S, eq, from, target) {
 // The one function Workout.jsx's weight stepper actually calls — dispatches to the right rule
 // for this exercise's equipment, reading the two settings from Settings → Training
 // (use2JRoomEquipment, customIncrements) off the profile passed in.
-export function stepWeight(S, eq, current, dir) {
+export function stepWeight(S, x, current, dir) {
+  const here = placeLoads(S, x)
+  if (here) return here.loads ? stepInList(here.loads, current, dir) : here.max != null ? stepInRange(here, current, dir) : stepFlat(current, dir, here.step)
+  const eq = eqOf(x)
   const cls = equipmentClassOf(eq)
   if (cls === 'dumbbell') {
     const owned = ownedDumbbellList(S)

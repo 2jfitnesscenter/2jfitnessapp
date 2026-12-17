@@ -43,7 +43,12 @@ import { parsePlan, mergePlan, printPlan } from './lib/plan-share.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, oneRMTests, bestTestedOneRM } from './lib/onerm.js'
 import { ZONES, suggestedWeightForZone } from './lib/training-zones.js'
 import { busyAlternatives, busyLabel, getReplacementGroups, QUICK_FILTERS, matchesQuickFilter } from './lib/alternatives.js'
-import { gymExerciseList } from './lib/gym-profiles.js'
+import { gymExerciseList, placeNow, skippedHere } from './lib/gym-profiles.js'
+import { barLoads, stepInList } from './lib/gym-inventory.js'
+import { atOfficialGym, gymProfilesOf, pinSessionPlace } from './lib/gym-profile-model.js'
+import { placeOfWorkout, subOfEntry } from './lib/place-history.js'
+import { markSubs } from './lib/routine-adapt.js'
+import { placeGate } from './components/PlaceAdapt.jsx'
 import GymProfile, { GymCompatibility, GymFilterChip, GymFilterHidden, useGymFilter } from './components/GymProfile.jsx'
 import { EX_DRAG_TYPE } from './components/constructor/drag.js'
 import { searchExercises, prioritize, scopeList, facets, movementLabel, equipmentLabel, variantLabel, isRecommended, isDeprecated, familiesOf,
@@ -1055,7 +1060,7 @@ export const exercisePicker = onPick => ui().openSheet(close => <ExercisePicker 
 function AlternativesPicker({ current, onPick, close, room = false, context }) {
   const stored = useStore(s => s.S)
   const base = context || stored
-  const st = room ? { ...base, gymProfiles: { activeId: '2j' } } : base
+  const st = room ? atOfficialGym(base) : base
   const [scope, setScope] = useState('recommended')
   const [filter, setFilter] = useState(null)
   const [q, setQ] = useState('')
@@ -1828,6 +1833,7 @@ function WorkoutDetail({ w: w0, close }) {
     <h3>{w.name}</h3>
     {w.finishReason === 'inactivity_timeout' && <div className="muted small">{t('Automatically finished after inactivity')}</div>}
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...durPart(w.end - w.start), fmtVol(w.vol, st.unit), ...(w.bw ? [fmtNum(w.bw) + ' ' + st.unit] : [])].join(' · ')}</div>
+    <div className="muted small place-of-workout"><Icon name="mapPin" />{placeOfWorkout(w)}</div>
     {/* Cardio data from a real source (Health V2 / Fitness V1), apart from the strength log. A
         workout with only the legacy Apple-Health HR summary shows it through the same view. */}
     {fitnessOf(w) ? <FitnessSummary w={w} /> : w.hrZones && <HRZoneBar hrZones={w.hrZones} />}
@@ -1856,11 +1862,12 @@ function WorkoutDetail({ w: w0, close }) {
       <div className="row"><Button variant="primary" onClick={saveEdit}>{t('Save changes')}</Button><Button variant="ghost" onClick={() => { setEditing(false); setDraft(null) }}>{t('Cancel')}</Button></div>
     </div>}
     {w.entries.map((e, i) => {
-      const ex = EXIDX[e.id]
+      const ex = EXIDX[e.id], sub = subOfEntry(e)
       return <div key={i} className="row" style={{ marginBottom: 12, alignItems: 'flex-start' }}>
         {ex && <Thumb ex={ex} />}
         <div className="grow"><div className="tt" style={{ fontWeight: 600 }}>{ex ? nameFor(ex) : (e.n || e.id)} {w.prs && w.prs.includes(e.id) && <span className="pr"><Icon name="trophy" />PR</span>}</div>
-          <div className="ss">{e.sets.filter(s => s.done).map(s => setLabel(e.id, s, e.target)).join('  ·  ') || t('no sets')}</div></div>
+          <div className="ss">{e.sets.filter(s => s.done).map(s => setLabel(e.id, s, e.target)).join('  ·  ') || t('no sets')}</div>
+          {sub && <div className="ss sub-line"><Icon name="shuffle" />{t('Instead of {0}: {1}', EXIDX[sub.from] ? nameFor(EXIDX[sub.from]) : sub.from, sub.why)}</div>}</div>
       </div>
     })}
     {!editing && <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
@@ -1951,7 +1958,7 @@ export function WorkoutRow({ w, onClick }) {
   return <div className="item" onClick={onClick}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>
-      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), setsLabel(setsDone(w)), fmtVol(w.vol, st.unit)].join(' · ')}</div></div>
+      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), setsLabel(setsDone(w)), fmtVol(w.vol, st.unit), ...(w.gym?.id && w.gym.id !== '2j' ? [placeOfWorkout(w)] : [])].join(' · ')}</div></div>
     {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{w.prs.length} PR</span>}
     <Icon name="chevronRight" className="chev" />
   </div>
@@ -1994,6 +2001,10 @@ export function startFlow(routineId, options = {}) {
   // A brand-new member sees the visual training guide once, right before the first real
   // workout (lib/workout-prefs.js) — then the normal flow continues exactly where it would have.
   if (shouldShowWorkoutGuide(S())) { openWorkoutGuide({ onDone: () => startFlow(routineId, options) }); return }
+  if (!options.placed) {
+    placeGate(options.sessionRoutine || S().routines.find(x => x.id === routineId) || null, place => startFlow(routineId, { ...options, ...place, placed: true }), { keepId: routineId })
+    return
+  }
   // The check-in is worth interrupting for when the weight curve is going stale, not every
   // single time — once there's a weigh-in within the last 15 days, walk straight into the
   // workout with whatever weight is already on file.
@@ -2008,7 +2019,7 @@ export function beginWorkout(routineId, bw, options = {}) {
   // not just "not offered for new picks" (buildRoutineEntries does this filtering + the
   // prescription-per-exercise work, shared with beginPastWorkout below and the Bunker kiosk).
   const sessionRoutine = options.sessionRoutine || r
-  const built = buildRoutineEntries(st, sessionRoutine)
+  const built = markSubs(buildRoutineEntries(st, sessionRoutine, { all: options.all }), options.subs)
   const warmups = shortenExpressWarmups(built, options.sessionPlan)
   const entries = warmups.entries
   const skipped = (sessionRoutine ? sessionRoutine.ex.length : 0) - built.length
@@ -2018,7 +2029,7 @@ export function beginWorkout(routineId, bw, options = {}) {
   const movedFrom = options.rescheduledFrom || movedFromForDate(st, todayISO(), routineId)
   const sessionPlan = options.sessionPlan ? { ...options.sessionPlan, shortenedWarmups: warmups.shortenedWarmups } : null
   update(s => {
-    s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId, name: r ? r.name : t('Freestyle'), bw: bw || null, cur: 0, entries,
+    s.active = { id: uid(), d: todayISO(), start: Date.now(), gym: pinSessionPlace(s), routineId, name: r ? r.name : t('Freestyle'), bw: bw || null, cur: 0, entries,
       ...(guidedBlocks.length ? { guidedBlocks } : {}),
       ...(sessionPlan ? { sessionPlan } : {}),
       ...(movedFrom ? { rescheduledFrom: movedFrom } : {}) }
@@ -2031,7 +2042,7 @@ export function beginWorkout(routineId, bw, options = {}) {
    Same path as beginWorkout (buildRoutineEntries, guided blocks, Workout V2 and the guided runner):
    nothing about the member's program, week, dayPlan or routines changes. `src2j` remembers which
    official routine this was, so the finished workout (real history) can say so. */
-export function startOfficialRoutine(r, programContext = null) {
+export function startOfficialRoutine(r, programContext = null, place = null) {
   const st = S()
   if (st.active) {
     confirmSheet({ title: t('You have a workout in progress'), message: t('Finish or discard it before starting another one.'),
@@ -2039,17 +2050,18 @@ export function startOfficialRoutine(r, programContext = null) {
     return
   }
   if (shouldShowWorkoutGuide(st)) { openWorkoutGuide({ onDone: () => startOfficialRoutine(r, programContext) }); return }
-  if (hasRecentWeighIn(st)) { beginOfficialWorkout(r, null, programContext); return }
-  bwSheet({ required: true, onDone: bw => beginOfficialWorkout(r, bw, programContext) })
+  if (!place) { placeGate(routineSnapshot(r, t), next => startOfficialRoutine(r, programContext, next), { keepId: 'official:' + r.id }); return }
+  if (hasRecentWeighIn(st)) { beginOfficialWorkout(r, null, programContext, place); return }
+  bwSheet({ required: true, onDone: bw => beginOfficialWorkout(r, bw, programContext, place) })
 }
-export function beginOfficialWorkout(r, bw, programContext = null) {
+export function beginOfficialWorkout(r, bw, programContext = null, place = null) {
   const st = S()
-  const snap = routineSnapshot(r, t)
-  const entries = buildRoutineEntries(st, snap)
+  const snap = place?.sessionRoutine || routineSnapshot(r, t)
+  const entries = markSubs(buildRoutineEntries(st, snap, { all: place?.all }), place?.subs)
   const skipped = snap.ex.length - entries.length
   const guidedBlocks = guidedBlocksOf(snap)
   update(s => {
-    s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId: null, name: snap.name, bw: bw || null, cur: 0, entries,
+    s.active = { id: uid(), d: todayISO(), start: Date.now(), gym: pinSessionPlace(s), routineId: null, name: snap.name, bw: bw || null, cur: 0, entries,
       ...(guidedBlocks.length ? { guidedBlocks } : {}),
       src2j: { id: r.id, name: r.name, category: r.category, v: r.seedVersion || null, ...(programContext ? { program: { ...programContext } } : {}) } }
   })
@@ -2060,7 +2072,7 @@ export function beginOfficialWorkout(r, bw, programContext = null) {
 /* ---- Premium Training Programs: the next session of the running program, started as a normal workout ----
    Same path as every other session (Workout V2, finish payload, history); `premium` carries where it came from so the
    program moves on by itself when it is saved, and nothing about the member's routines, plan or past workouts changes. */
-export function startPremiumSession() {
+export function startPremiumSession(place = null) {
   const st = S()
   if (st.active) {
     confirmSheet({ title: t('You have a workout in progress'), message: t('Finish or discard it before starting another one.'),
@@ -2072,16 +2084,18 @@ export function startPremiumSession() {
   if (view.inst.status === 'paused') { toast(t('Resume the program to train')); return }
   if (view.missing.length) { toast(t('Set your Training Max first')); nav('/premium/active'); return }
   if (shouldShowWorkoutGuide(st)) { openWorkoutGuide({ onDone: () => startPremiumSession() }); return }
-  if (hasRecentWeighIn(st)) { beginPremiumWorkout(null); return }
-  bwSheet({ required: true, onDone: bw => beginPremiumWorkout(bw) })
+  // A Premium method is its exercises: it is never adapted on its own. The member sees what is missing and decides (each exercise can still be changed inside).
+  if (!place?.placed) { placeGate({ ex: view.plan.blocks.filter(b => b.kind !== 'blocked' && b.exercise).map(b => ({ id: b.exercise })) }, next => startPremiumSession(next), { fixed: true, keepId: 'premium:' + view.inst.id }); return }
+  if (hasRecentWeighIn(st)) { beginPremiumWorkout(null, place); return }
+  bwSheet({ required: true, onDone: bw => beginPremiumWorkout(bw, place) })
 }
-export function beginPremiumWorkout(bw) {
+export function beginPremiumWorkout(bw, place = null) {
   const st = S()
   const view = runningView(st)
   if (!view?.plan) return
-  const entries = premiumEntries(st, view.plan, { unit: view.inst.methodState.unit, warmups: st.warmupEnabled !== false })
+  const entries = premiumEntries(st, view.plan, { unit: view.inst.methodState.unit, warmups: st.warmupEnabled !== false, all: !!place?.all })
   update(s => {
-    s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId: null, name: premiumProgramName(view.inst) + ' · ' + premiumScheduleText(view.plan.title), bw: bw || null, cur: 0, entries,
+    s.active = { id: uid(), d: todayISO(), start: Date.now(), gym: pinSessionPlace(s), routineId: null, name: premiumProgramName(view.inst) + ' · ' + premiumScheduleText(view.plan.title), bw: bw || null, cur: 0, entries,
       premium: originOf(view.inst, view.plan) }
   })
   useUI.getState().stopRest()
@@ -2094,14 +2108,16 @@ export function beginPremiumWorkout(bw) {
 // always asks for TODAY's weight, the wrong question for a backdated session. `end` is
 // precomputed from the chosen start time + duration, since doFinishWorkout can no longer just
 // stamp Date.now() as the end of a session that didn't just happen.
-export function beginPastWorkout(routineId, iso, time, durMin) {
+export function beginPastWorkout(routineId, iso, time, durMin, placeId = '') {
   const st = S()
   const r = routineId ? st.routines.find(x => x.id === routineId) : null
-  const entries = buildRoutineEntries(st, r)
+  // A log of the past keeps every exercise and every weight as they were: where it was done is what the member says, or nothing.
+  const entries = buildRoutineEntries({ ...st, gymProfiles: undefined }, r, { all: true, fit: false })
+  const place = gymProfilesOf(st).find(p => p.id === placeId)
   const start = new Date(iso + 'T' + (time || '12:00') + ':00').getTime()
   const end = start + Math.max(5, Number(durMin) || 45) * 60000
   update(s => {
-    s.active = { id: uid(), d: iso, start, end, past: true, routineId, name: r ? r.name : t('Freestyle'), bw: null, cur: 0, entries }
+    s.active = { id: uid(), d: iso, start, end, past: true, ...(place ? { gym: { id: place.id, name: place.name, type: place.type } } : {}), routineId, name: r ? r.name : t('Freestyle'), bw: null, cur: 0, entries }
   })
   nav('/workout')
 }
@@ -2111,11 +2127,12 @@ function PastWorkoutSheet({ presetDate, close }) {
   const [time, setTime] = useState('18:00')
   const [dur, setDur] = useState(45)
   const [routineId, setRoutineId] = useState('')
+  const [placeId, setPlaceId] = useState('')
   const routineOpts = [{ value: '', label: t('From scratch (pick exercises)') }, ...st.routines.map(r => ({ value: r.id, label: r.name }))]
   const go = () => {
     if (!iso || iso > todayISO()) { toast(t('Pick a date that isn’t in the future')); return }
     close()
-    beginPastWorkout(routineId || null, iso, time, dur)
+    beginPastWorkout(routineId || null, iso, time, dur, placeId)
   }
   return <>
     <h3>{t('Log a past workout')}</h3>
@@ -2135,6 +2152,7 @@ function PastWorkoutSheet({ presetDate, close }) {
       </div>
     </div>
     <SelectRow title={t('Routine')} value={routineId} options={routineOpts} onChange={setRoutineId} sheetTitle={t('Routine')} />
+    <SelectRow title={t('Training place')} value={placeId} options={[{ value: '', label: t('Not recorded') }, ...gymProfilesOf(st).map(p => ({ value: p.id, label: t(p.name) }))]} onChange={setPlaceId} sheetTitle={t('Training place')} />
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={go}>{t('Continue')}</Button>
   </>
@@ -2219,13 +2237,14 @@ export const setTypeSheet = (current, onPick, onDelete) => ui().openSheet(close 
 // always shows the matched option's full label as the row's value ("Olympic bar (20kg)"), but
 // the "Starting weight" row wants the name and the weight as two separate columns instead, so
 // it opens this directly rather than going through SelectRow.
-function barTypeSheet(value, onChange) {
+function barTypeSheet(value, onChange, bars) {
   ui().openSheet(close => <>
     <h3>{t('Bar type')}</h3>
     <div className="sect-b">
       {BARBELL_TYPES.map(b => (
         <button key={b.id} className="lrow tap" onClick={() => { close(); onChange(b.id) }}>
           <span className="lrow-m"><span className="lrow-t">{t(b.label)}</span></span>
+          {bars?.[b.id] != null && bars[b.id] !== b.kg && <span className="lrow-v">{t('Here: {0}', fmtNum(bars[b.id]) + ' ' + (useStore.getState().S.unit || 'kg'))}</span>}
           {b.id === value && <Icon name="check" className="lrow-k" />}
         </button>
       ))}
@@ -2245,8 +2264,13 @@ function PlatesSheet({ weight: initWeight, unit, barId: initBarId, onApply, onBa
   // The bar-type picker and the available-plates editor only apply to kg — none of the named
   // bars has an established pound convention worth inventing, and BarbellPlates' lb set has no
   // "what's on your rack" editor either, so an lb profile keeps its plain 45lb/full-set default.
-  const barW = unit === 'lb' ? undefined : (BARBELL_TYPES.find(b => b.id === barId)?.kg ?? 20)
-  const available = unit === 'lb' ? null : (st.availablePlates || DEFAULT_AVAILABLE_KG)
+  // A place that says what it has (its bars, and how many plates of each) is what the calculator works with there; otherwise, the general list below.
+  const { profile: place, inv } = placeNow(st)
+  const stock = inv?.plates || null
+  const barW = inv?.bars?.[barId] ?? (unit === 'lb' ? undefined : (BARBELL_TYPES.find(b => b.id === barId)?.kg ?? 20))
+  const available = stock || (unit === 'lb' ? null : (st.availablePlates || DEFAULT_AVAILABLE_KG))
+  const reachable = stock ? barLoads(barW ?? 45, stock) : null
+  const step = dir => setWeight(w => reachable ? stepInList(reachable, w, dir) : Math.max(0, Math.round((w + dir * 2.5) * 100) / 100))
   const result = (minChange && weight !== initWeight)
     ? plateBreakdownMinChange(initWeight, weight, unit, barW, available)
     : plateBreakdown(weight, unit, barW, available)
@@ -2265,10 +2289,10 @@ function PlatesSheet({ weight: initWeight, unit, barId: initBarId, onApply, onBa
   return <div className="platessheet">
     <div className="ps-head">
       <button className="iconbtn ps-step" aria-label={t('Decrease')}
-        onClick={() => setWeight(w => Math.max(0, Math.round((w - 2.5) * 100) / 100))}><Icon name="minus" /></button>
+        onClick={() => step(-1)}><Icon name="minus" /></button>
       <span className="ps-w"><NumberField value={weight} onChange={v => setWeight(v ?? 0)} />{unit}</span>
       <button className="iconbtn ps-step" aria-label={t('Increase')}
-        onClick={() => setWeight(w => Math.round((w + 2.5) * 100) / 100)}><Icon name="plus" /></button>
+        onClick={() => step(1)}><Icon name="plus" /></button>
     </div>
     <div className="ps-sub">{perSide > 0 ? t('{0} {1} per side', fmtNum(perSide), unit) : t('Bar only')}</div>
 
@@ -2278,6 +2302,10 @@ function PlatesSheet({ weight: initWeight, unit, barId: initBarId, onApply, onBa
     {exact
       ? <div className="ps-exact"><Icon name="checkCircle" />{t('Exact weight')}</div>
       : <div className="ps-exact warn"><Icon name="info" />{t('Closest with these plates: {0} {1} ({2} {1} short)', fmtNum(weight - leftover), unit, fmtNum(leftover))}</div>}
+    {!exact && reachable && (() => {
+      const near = [reachable.filter(w => w < weight).at(-1), reachable.find(w => w > weight)].filter(w => w != null)
+      return <div className="ps-near"><span>{t('Loads you can build here:')}</span>{near.map(w => <button key={w} className="chip" onClick={() => setWeight(w)}>{w.toLocaleString(dateLocale(), { maximumFractionDigits: 2 })} {unit}</button>)}</div>
+    })()}
 
     <div className="ps-row-head">
       <h4 className="sec" style={{ margin: 0 }}>{t('Per side')}</h4>
@@ -2292,7 +2320,17 @@ function PlatesSheet({ weight: initWeight, unit, barId: initBarId, onApply, onBa
         </div>)}</div>
       : <div className="dim small">{t('Bar only — no plates needed.')}</div>}
 
-    {available && <>
+    {stock && <>
+      <h4 className="sec">{t('Plates at {0}', t(place.name))}</h4>
+      <div className="ps-palette">{Object.entries(stock).map(([w, q]) => [Number(w), q]).sort((a, b) => a[0] - b[0]).map(([w, q]) => {
+        const p = KG_PLATES.find(x => x.w === w)
+        return <span key={w} className={'ps-plate' + (q < 2 ? ' off' : '')}>
+          <span className="ps-plate-c" style={{ background: p?.color || 'var(--label3)', borderColor: p?.outline ? 'var(--sep)' : 'transparent' }} />
+          <span className="ps-plate-l">{w.toLocaleString(dateLocale(), { maximumFractionDigits: 2 })} × {q}</span>
+        </span>
+      })}</div>
+    </>}
+    {available && !stock && <>
       <div className="ps-row-head">
         <h4 className="sec" style={{ margin: 0 }}>{t('Available weights')}</h4>
         <button className="ps-editbtn" onClick={() => setEditingPlates(v => !v)}>{editingPlates ? t('Done') : t('Edit')}</button>
@@ -2314,7 +2352,7 @@ function PlatesSheet({ weight: initWeight, unit, barId: initBarId, onApply, onBa
     {unit !== 'lb' && <>
       <h4 className="sec">{t('Starting weight')}</h4>
       <Row icon="barbell" title={barShortLabel} value={fmtNum(barW) + ' ' + unit} accessory="chevron"
-        onClick={() => barTypeSheet(barId, setBarId)} />
+        onClick={() => barTypeSheet(barId, setBarId, inv?.bars)} />
     </>}
 
     {onApply && <Button variant="primary" style={{ marginTop: 18, width: '100%' }}
@@ -2747,7 +2785,7 @@ async function doFinishWorkout({ automatic = false, excludeFromProgression = fal
     // `target` (what the session prescribed) is kept alongside the sets: without it a
     // finished workout cannot say whether it hit its reps, and a timed session reads back
     // as "0 reps". It is what the progression engine works from.
-    entries: A.entries.map(e => ({ id: e.id, sets: e.sets, topW: e.topW || null, target: e.target || null })).filter(e => e.sets.some(s => s.done)),
+    entries: A.entries.map(e => ({ id: e.id, sets: e.sets, topW: e.topW || null, target: e.target || null, ...(e.sub ? { sub: e.sub } : {}) })).filter(e => e.sets.some(s => s.done)),
     prs,
     ...(excludeFromProgression ? { excludeFromProgression: true } : {})
   }

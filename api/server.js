@@ -68,7 +68,7 @@ import { createLimiter, LIMITS } from './lib/social-limits.js';
 import { makeCanRead } from './chat/routes.js';
 import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
-import { cleanEquipment, setOfficialGymEquipment, gymEquipmentContext } from './lib/gym-profiles.js';
+import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, officialGymInventory, gymEquipmentContext } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
 import { VERSION_CAP } from './lib/next-routine.js';
 import { nextRoutineRoutes } from './lib/next-routine-routes.js';
@@ -161,6 +161,7 @@ fs.mkdirSync(DATA, { recursive: true });
 // may refuse the chmod, and that is not a reason to refuse to boot.
 try { fs.chmodSync(DATA, 0o700); } catch { /* host filesystem says no — carry on */ }
 setOfficialGymEquipment(gymProfileConfig.load());
+setOfficialGymInventory(gymProfileConfig.loadInventory());
 // Entrena con 2J Admin: the library admin refuses to mark as a duplicate an exercise that active
 // official content still uses (the stores that know are wired here, so neither imports the other).
 libraryAdmin.setUsageProbe(id => guidedStore.exerciseUsage().has(id));
@@ -1213,6 +1214,7 @@ const routes = {
     json(res, 200, {
       invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}), ...(ai.scan || ai.trainer ? { ai } : {}),
       gymProfile: { availableEquipment: gymProfileConfig.load() },
+      gymInventory: officialGymInventory() || undefined,      // machines, loads and outages of the centre, once an admin has filled them in
       // Gym-wide, like the equipment: the admin's library corrections and the catalogue revision, so
       // every device (and its offline copy) learns about an edit the next time it asks.
       libraryOverlay: libraryAdmin.publicOverlay(), guidedRev: guidedStore.contentRev(),
@@ -1239,11 +1241,20 @@ const routes = {
     const body = await readBody(req);
     if (!Array.isArray(body.availableEquipment) || body.availableEquipment.length > EQUIPMENT.length || body.availableEquipment.some(id => typeof id !== 'string' || !EQUIPMENT.some(e => e.id === id)))
       return json(res, 400, { error: 'equipamiento no válido' });
+    if (body.inventory != null && (typeof body.inventory !== 'object' || Array.isArray(body.inventory)))
+      return json(res, 400, { error: 'inventario no válido' });
     const availableEquipment = cleanEquipment(body.availableEquipment);
     try {
-      gymProfileConfig.save(availableEquipment);
+      const previous = gymProfileConfig.loadInventory();
+      let inventory = previous;
+      if ('inventory' in body) {
+        const next = cleanInventory(body.inventory);
+        inventory = next && { ...next, rev: (previous?.rev || 0) + 1 };
+        gymProfileConfig.saveWithInventory(availableEquipment, inventory);
+      } else gymProfileConfig.save(availableEquipment);
       setOfficialGymEquipment(availableEquipment);
-      json(res, 200, { ok: true, availableEquipment });
+      setOfficialGymInventory(inventory);
+      json(res, 200, { ok: true, availableEquipment, ...(inventory ? { inventory } : {}) });
     } catch {
       json(res, 500, { error: 'no se pudo guardar el equipamiento oficial' });
     }
@@ -2023,7 +2034,8 @@ const routes = {
       ),
       routines: (S.routines || []).map(r => ({ id: r.id, name: r.name, emoji: r.emoji, count: (r.ex || []).length })),
       bodyweight: bw,
-      workouts: (S.workouts || []).slice().reverse()   // newest first for display
+      // Newest first for display. Where a member trains outside the centre is theirs: staff see the kind of place, never the name they gave it.
+      workouts: (S.workouts || []).map(w => (w?.gym && !['2j', 'home', 'hotel'].includes(w.gym.id) ? { ...w, gym: { id: 'private', type: w.gym.type === 'other' ? 'other' : 'custom' } } : w)).reverse()
     });
   },
 

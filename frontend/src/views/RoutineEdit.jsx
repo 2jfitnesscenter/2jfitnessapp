@@ -5,7 +5,8 @@ import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { dayPlanRoutineId, parseMovedDay } from '../lib/day-plan.js'
 import { useUI } from '../store/useUI.js'
-import { exOr, isUnavailable } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.js'
+import { unavailableAtGym } from '../lib/gym-profiles.js'
 import { uid, fmtDate } from '../lib/format.js'
 import { t, nameFor } from '../lib/i18n.js'
 import { supersetUnits, cleanupSg, exLine } from '../lib/history.js'
@@ -161,7 +162,7 @@ export default function RoutineEdit() {
           <Thumb ex={ex} />
           <div className="grow">
             <div className="tt">{info && <span className="ss-badge">{supersetLabel(info)}</span>}{nameFor(ex)}</div>
-            <div className="ss">{isUnavailable(ex) ? <span style={{ color: 'var(--orange)' }}>{t('Not currently offered — skipped when you start this workout')}</span> : exLine(e, S.unit)}
+            <div className="ss">{unavailableAtGym(S, ex) ? <span style={{ color: 'var(--orange)' }}>{t('Not currently offered — skipped when you start this workout')}</span> : exLine(e, S.unit)}
               {e.dropset && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Dropset')}</span>}
               {e.backoff && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Back-off')}</span>}
               {e.pyramid && <span className="tag acc" style={{ marginLeft: 6 }}>{t('Pyramid')}</span>}</div>

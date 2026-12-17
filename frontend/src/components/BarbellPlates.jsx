@@ -5,6 +5,7 @@
 // standalone entry, both open sheets.jsx's platesSheet) rather than as an inline row icon — at
 // row size the drawing read as noise more than information. Hand-drawn SVG, same convention as
 // RecoveryRing/LineChart — no charting library.
+import { plateStackFor } from '../lib/gym-inventory.js'
 const BAR_WEIGHT = { kg: 20, lb: 45 }
 // Every bar type the calculator's picker offers (platesSheet) — `kg` is what actually feeds
 // plateBreakdown; a lb profile just keeps the single BAR_WEIGHT.lb default below, since none of
@@ -57,7 +58,18 @@ export const DEFAULT_AVAILABLE_KG = KG_PLATES.filter(p => p.w !== 1.25).map(p =>
 // exactly reachable with this plate set should say so, not just quietly round down. `available`
 // (a list of allowed plate weights, unit-matched) narrows the set to what the lifter actually has
 // — omit it for the full set, same as before this existed.
+// A place that has counted its plates passes { weight: how many } instead of a list: pairs run out, and the greedy order is no longer enough (with 2 × 15
+// and 4 × 10, 20 a side is 10 + 10, not 15 and nothing), so the stack comes from the exact search in lib/gym-inventory.js.
+const isStock = available => !!available && !Array.isArray(available)
+const plateOf = (w, unit) => {
+  const all = unit === 'lb' ? LB_PLATES : KG_PLATES
+  return all.find(p => p.w === w) || { ...all.reduce((a, b) => (Math.abs(b.w - w) < Math.abs(a.w - w) ? b : a)), w }
+}
 function plateStack(perSide, unit, available) {
+  if (isStock(available)) {
+    const stack = plateStackFor(perSide, available).map(w => plateOf(w, unit))
+    return { stack, left: Math.max(0, Math.round((perSide - stack.reduce((s, p) => s + p.w, 0)) * 100) / 100) }
+  }
   const all = unit === 'lb' ? LB_PLATES : KG_PLATES
   const plates = available ? all.filter(p => available.includes(p.w)) : all
   const stack = []
@@ -104,10 +116,12 @@ export function plateBreakdownMinChange(fromWeight, toWeight, unit, barW, availa
     working.sort((a, b) => a.w - b.w)
     sum -= working.shift().w
   }
-  const pool = (unit === 'lb' ? LB_PLATES : KG_PLATES)
-    .filter(p => !available || available.includes(p.w))
+  const stock = isStock(available)
+  const pool = (stock ? Object.keys(available).map(w => plateOf(Number(w), unit)) : (unit === 'lb' ? LB_PLATES : KG_PLATES).filter(p => !available || available.includes(p.w)))
     .sort((a, b) => b.w - a.w)
-  for (const p of pool) { while (sum + p.w <= to.perSide + eps) { working.push(p); sum += p.w } }
+  const left = p => !stock || working.filter(x => x.w === p.w).length < Math.floor(available[p.w] / 2)
+  for (const p of pool) { while (sum + p.w <= to.perSide + eps && left(p)) { working.push(p); sum += p.w } }
+  if (stock && sum < to.perSide - eps) return to   // limited plates: what is already on the bar can block the target, the full breakdown never does
   working.sort((a, b) => b.w - a.w)
   const achieved = Math.round((to.barW + 2 * sum) * 100) / 100
   return { barW: to.barW, perSide: sum, plates: working, leftover: Math.round((toWeight - achieved) * 100) / 100, achieved }

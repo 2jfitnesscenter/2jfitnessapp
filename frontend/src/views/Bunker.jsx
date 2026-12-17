@@ -28,7 +28,7 @@ import { TYPE_LABEL } from '../lib/protocol/index.js'
 import { drainPendingActive, retryPendingFinish, stagePendingFinish } from '../lib/bunker-persistence.js'
 import { alternativesSheet } from '../sheets.jsx'
 import { goToExercise } from '../lib/bunker-nav.js'
-import { buildBunkerActive, BunkerTodayPicker, BunkerOutline, BunkerStepper, BunkerSupersetSwitch, BunkerExerciseMedia, BunkerPanelGrid, BunkerCompactCard } from './BunkerRoutine.jsx'
+import { buildBunkerActive, BUNKER_PLACE, BunkerTodayPicker, BunkerOutline, BunkerStepper, BunkerSupersetSwitch, BunkerExerciseMedia, BunkerPanelGrid, BunkerCompactCard } from './BunkerRoutine.jsx'
 import { compactFacts, bunkerUnit } from '../lib/bunker-nav.js'
 
 const BOARD_POLL_MS = 4000
@@ -395,7 +395,7 @@ function BunkerTrainingPanel({ token, name, settings, hidden = false, compact = 
   // from the kiosk: no routine, entries start empty, exercises get added one at a time below.
   const startFreeTraining = () => {
     touch()
-    sync({ id: uid(), d: todayISO(), start: Date.now(), routineId: null, name: t('Freestyle'), bw: null, cur: 0, entries: [] })
+    sync({ id: uid(), d: todayISO(), start: Date.now(), gym: BUNKER_PLACE, routineId: null, name: t('Freestyle'), bw: null, cur: 0, entries: [] })
     armIdle(idleMs)
   }
 

@@ -88,7 +88,7 @@ export function intelligenceSignals(S, options = {}) {
     const weight = workingLoadEvidence(current.sets).weight
     if (S.enableProgressiveOverloadCoach !== false && history.length >= 2 && weight > 0 && reached(current) && reached(prior) &&
       workingLoadEvidence(prior.sets).weight === weight) {
-      const next = stepWeight(S, ex.eq, weight, 1)
+      const next = stepWeight(S, ex, weight, 1)
       if (next > weight) add('PROGRESSION_READY', exerciseId, { exerciseId, weight, next, max, min, sessions: 2, evidenceAt: current.date }, 'high')
     } else if (history.length >= 2 && failed(current) && failed(prior))
       add('LOAD_TOO_HIGH', exerciseId, { exerciseId, sessions: 2, evidenceAt: current.date }, 'medium')
@@ -114,7 +114,9 @@ export function intelligenceSignals(S, options = {}) {
   const today = isoOf(new Date(now))
   if (!program && planned && !S.active && !workouts.some(w => w.d === today))
     add('NEXT_SESSION', planned.id, { routineId: planned.id, routineName: planned.name }, 'high')
-  const incompatible = (planned?.ex || []).find(e => EXIDX[e.id] && !compatibleWithGym(S, EXIDX[e.id]))
+  // With a workout under way what counts is what is really in it: an exercise already swapped for this place is not proposed again.
+  const inPlay = S.active?.entries?.length ? S.active.entries : planned?.ex || []
+  const incompatible = inPlay.find(e => EXIDX[e.id] && !compatibleWithGym(S, EXIDX[e.id]))
   if (incompatible) {
     // Equipment compatibility alone cannot prove a swap respects a declared restriction.
     const replacement = ctx.user.restrictions.length ? null : getReplacementGroups(S, incompatible.id).recommended.find(r => compatibleWithGym(S, r.ex))

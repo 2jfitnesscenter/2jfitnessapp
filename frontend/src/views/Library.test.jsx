@@ -116,10 +116,10 @@ describe('Plan > Exercises: what the centre has', () => {
   it('the place sheet lets the member set the equipment of home/hotel/own places from anywhere, never the official 2J inventory', async () => {
     await boot({ gymProfiles: { activeId: 'hotel' } })
     const hotel = renderToStaticMarkup((C => <C />)((await import('../components/GymProfile.jsx')).GymProfileSheet))   // not "editable": the entry point of Library, pickers and Train with 2J
-    expect(hotel).toContain('Save equipment'); expect(hotel).toContain('Mark what this place has')
+    expect(hotel).toContain('Changes are saved as you make them.'); expect(hotel).toContain('Mark what this place has')
     await boot()
     const centre = renderToStaticMarkup((C => <C />)((await import('../components/GymProfile.jsx')).GymProfileSheet))
-    expect(centre).not.toContain('Save equipment'); expect(centre).not.toContain('Edit official equipment')
+    expect(centre).not.toContain('Changes are saved as you make them.'); expect(centre).not.toContain('Save equipment'); expect(centre).not.toContain('Edit official equipment')
   })
   it('Train with 2J leaves out only the workouts that mostly need equipment the place lacks', async () => {
     await boot()

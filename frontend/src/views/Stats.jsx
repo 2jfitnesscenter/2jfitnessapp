@@ -1,3 +1,4 @@
+import PlaceStats from '../components/PlaceStats.jsx'
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -362,10 +363,11 @@ export default function Stats() {
       <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} /></div>
     </div>}
     </>,
-    activity: <div className="card">
+    activity: <><div className="card">
       <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>
       <Heatmap S={S} onDay={iso => { const ws = S.workouts.filter(w => w.d === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso) }} />
-    </div>,
+    </div>
+    <PlaceStats S={S} onOpen={key => nav('/history', { state: { place: key } })} /></>,
     muscles: <>
     {S.workouts.length > 0 && <MuscleBalance S={S} />}
     {S.enableRpVolumeZones && uxOn(S, 'volume') && <RpVolumeCard S={S} nav={nav} />}

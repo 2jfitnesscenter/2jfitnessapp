@@ -107,3 +107,18 @@ describe('demo seed — effort', () => {
     expect(flat(b)).toBe(flat(S))
   })
 })
+
+describe('demo seed — places', () => {
+  it('has the centre, a home, a hotel and another gym, and a routine that needs adapting at home but not at the centre', async () => {
+    const { gymProfilesOf, selectGymProfile, inventoryOf } = await import('./gym-profile-model.js'), { checkRoutine, suggestSwaps } = await import('./routine-adapt.js')
+    const at = id => { const c = JSON.parse(JSON.stringify(S)); selectGymProfile(c, id); return c }
+    expect(gymProfilesOf(S).map(p => p.id)).toEqual(['2j', 'home', 'hotel', 'gym-demo'])
+    for (const id of ['home', 'hotel', 'gym-demo']) expect(inventoryOf(S, gymProfilesOf(S).find(p => p.id === id)).items).toBeTruthy()
+    expect(checkRoutine(at('2j'), S.routines[0].ex).problems).toEqual([])
+    const rows = suggestSwaps(at('home'), S.routines[0].ex)
+    expect(rows.length).toBeGreaterThan(0); expect(rows.some(r => r.to)).toBe(true)
+  })
+  it('keeps some old workouts without a place, as a real history has', () => {
+    expect(S.workouts.some(w => !w.gym)).toBe(true); expect(new Set(S.workouts.map(w => w.gym?.id)).size).toBe(3)
+  })
+})

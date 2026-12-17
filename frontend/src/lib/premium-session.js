@@ -8,10 +8,10 @@ import { warmupSets } from './history.js'
 
 const isMain = b => b.role === 'main'
 
-export function premiumEntries(S, plan, { unit = 'kg', warmups = true } = {}) {
+export function premiumEntries(S, plan, { unit = 'kg', warmups = true, all = false } = {}) {
   const cfgBlocks = plan.blocks.filter(b => b.kind === 'cfg' || b.kind === 'conditioning')
   const routine = { id: 'premium', name: plan.title, ex: cfgBlocks.map(b => b.kind === 'cfg' ? b.cfg : conditioningCfg(b)) }
-  const built = buildRoutineEntries(S, routine)
+  const built = buildRoutineEntries(S, routine, { all })
   const byId = new Map()
   for (const e of built) { const q = byId.get(e.id) || []; q.push(e); byId.set(e.id, q) }
   const out = []

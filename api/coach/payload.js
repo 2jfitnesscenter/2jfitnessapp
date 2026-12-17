@@ -21,7 +21,7 @@ import { protocolContext, protocolPayload, readUnavailableEq } from './protocol-
 import { activeProgramContext } from '../lib/guided-store.js';
 import { premiumOf, premiumFacts } from '../lib/premium-context.js';
 import { oppositionOf, oppositionFacts } from '../lib/opposition-context.js';
-import { gymEquipmentContext } from '../lib/gym-profiles.js';
+import { gymEquipmentContext, hasPlaceChoice } from '../lib/gym-profiles.js';
 import { countsForProgression } from '../lib/workout-policy.js';
 import { equipmentIdOf } from '../lib/protocol/movements.js';
 import * as libraryAdmin from '../lib/library-admin.js';
@@ -209,7 +209,7 @@ export function librarySlice(S, equipment) {
   const chosen = base.length ? base : visible;
   const gym = gymEquipmentContext(S);
   const ranked = [...chosen.filter(e => e.rec), ...chosen.filter(e => !e.rec)]
-    .sort((a, b) => S.gymProfiles ? Number(gym.availableEquipment.includes(equipmentIdOf(b))) - Number(gym.availableEquipment.includes(equipmentIdOf(a))) : 0);
+    .sort((a, b) => hasPlaceChoice(S) ? Number(gym.availableEquipment.includes(equipmentIdOf(b))) - Number(gym.availableEquipment.includes(equipmentIdOf(a))) : 0);
   return [...customs, ...ranked].map(withGroup);
 }
 // What the model actually receives: a compact, deterministic candidate list (see library-slice.js), not the whole
@@ -217,7 +217,7 @@ export function librarySlice(S, equipment) {
 const PRIORITY_GROUP = { quads: 'quadriceps', glutes: 'gluteal', hamstrings: 'hamstring', calves: 'calves', chest: 'chest', back: 'back', shoulders: 'deltoids', biceps: 'biceps', triceps: 'triceps', abs: 'abs' };
 export function libraryForAI(S, equipment, ctx = {}) {
   const pool = librarySlice(S, equipment);
-  const gym = S.gymProfiles ? gymEquipmentContext(S).availableEquipment : null;
+  const gym = hasPlaceChoice(S) ? gymEquipmentContext(S).availableEquipment : null;
   const priorityGroups = (Array.isArray(S.priorityMuscles) ? S.priorityMuscles : []).map(m => PRIORITY_GROUP[m]).filter(Boolean);
   return compactLibrary(pool, { ...ctx, gym, priorityGroups, equipmentOf: e => equipmentIdOf(e) });
 }

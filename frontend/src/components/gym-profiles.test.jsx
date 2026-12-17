@@ -12,7 +12,7 @@ beforeEach(() => { mockStore.current = { S, update: vi.fn(), user: { admin: fals
 test('Constructor keeps incompatible entries and renders a factual equipment warning', () => {
   const day = { ex: [{ id: '0025', sets: 3, reps: 10 }], blocks: [] }, before = JSON.stringify(day)
   const html = renderToStaticMarkup(<DayCanvas day={day} ctx={{ goal: 'hypertrophy', level: 'beginner' }} unit="kg" onChange={() => {}} />)
-  expect(html).toContain(t('Equipment not confirmed here'))
+  expect(html).toContain(t('Equipment not available'))   // a barbell press at a home that only has body weight: known to be missing, not just unconfirmed
   expect(JSON.stringify(day)).toBe(before)
 })
 test('training place opens a visual selector row instead of a native dropdown', () => {
@@ -35,7 +35,7 @@ test('visual place sheet shows five profile cards, active state, equipment chips
   expect(html).toContain('aria-pressed="true"')
   expect(html).toContain('Material available')
   expect(html).toContain(t('Search equipment'))
-  expect(html).toContain(t('Save equipment'))
+  expect(html).toContain(t('Changes are saved as you make them.'))   // a place of the member's own has no save button to forget any more
   expect(html).toContain(t('{0} selected', 0))
   expect(html).toContain('aria-label="What is the training place?"')
   expect(html).not.toContain('<select')

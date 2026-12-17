@@ -16,18 +16,20 @@
 import { invokeWithRetry, aiLog, budgetCancelled, budgetExhausted } from './ai-run.js';
 import { extractJSON, validatePlan, validateReview, contractOK } from './validate.js';
 import { expandBlocks, snapEffort, gatePlan, gateReview, ctxFromPayload } from './protocol-gate.js';
+import { idsOfPlan, idsOfReview } from './place-gate.js';
 import * as payloadLib from './payload.js';
 
 export const MAX_REPAIRS = 2;
 
 /**
  * @param o { flow, job, provider, adapter, kind:'create'|'review', payload, buildPrompt,
- *            args (adapter.invoke args minus prompt), policy, budget, track, onPhase, fallbacks }
+ *            args (adapter.invoke args minus prompt), policy, budget, track, onPhase, fallbacks,
+ *            place (place-gate.js: exercises the member's place cannot do → errors; optional) }
  * @returns { ok: true, nochange?, reading?, bundle?, proposal? } | { ok: false, errorClass, detail?, final }
  *   errorClass: timeout | auth | missing | provider | unavailable | unusable | cancelled
  */
 export async function generateWithRepair(o) {
-  const { flow, job, provider, adapter, kind, payload, buildPrompt, args, policy, budget, track, onPhase, fallbacks } = o;
+  const { flow, job, provider, adapter, kind, payload, buildPrompt, args, policy, budget, track, onPhase, fallbacks, place } = o;
   const ctx = ctxFromPayload(payload);
 
   async function once(repair) {
@@ -72,18 +74,24 @@ export async function generateWithRepair(o) {
     }
     if (!v.ok) { track?.validationFailure(); return { ok: false, errors: v.errors, raw: r.text, errorClass: 'unusable' }; }
     if (v.nochange) return { ok: true, nochange: true, reading: v.reading };
-    return { ok: true, ...(v.proposal ? { proposal: v.proposal } : { bundle: v.bundle }) };
+    const good = { ok: true, ...(v.proposal ? { proposal: v.proposal } : { bundle: v.bundle }) };
+    // Sound, but with exercises this person's place does not have: asked again for those, and `good` is kept in case it does not get better.
+    const elsewhere = place ? place(v.proposal ? idsOfReview(v.proposal) : idsOfPlan(v.bundle)) : [];
+    return elsewhere.length ? { ok: false, errors: elsewhere, raw: r.text, errorClass: 'unusable', good } : good;
   }
 
-  let attempt = await once(null);
+  let attempt = await once(null), good = attempt.good || null;
   for (let repairs = 0; !attempt.ok && !attempt.provider && repairs < MAX_REPAIRS; repairs++) {
     if (budgetCancelled(budget)) return { ok: false, errorClass: 'cancelled' };
     if (budgetExhausted(budget)) break;
+    if (good && repairs > 0) break;      // one round is enough for the place: the app offers the swap before the workout
     // Same rule as always: the model sees exactly which checks its answer failed, nothing else.
     aiLog('AI_REPAIR', { flow, job, round: repairs + 1, errors: attempt.errors?.length || 0 });
     onPhase?.('repairing');
     track?.repaired();
     attempt = await once({ previous: attempt.raw, errors: attempt.errors });
+    if (attempt.ok && attempt.nochange && good) return good;      // asked for other exercises, it gave up the whole proposal: the sound one is still the answer
+    good = attempt.good || good;
   }
-  return attempt;
+  return !attempt.ok && good && attempt.errorClass !== 'cancelled' ? good : attempt;
 }

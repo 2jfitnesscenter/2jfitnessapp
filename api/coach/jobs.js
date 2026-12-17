@@ -21,6 +21,7 @@ import { adapterFor } from './adapters/index.js';
 import * as payloadLib from './payload.js';
 import { extractJSON } from './validate.js';
 import { generateWithRepair } from './ai-generate.js';
+import { placeGate } from './place-gate.js';
 import * as metrics from '../lib/ai-metrics.js';
 import { readState } from '../lib/state-store.js';
 import { aiLog, POLICIES, makeBudget } from './ai-run.js';
@@ -301,7 +302,7 @@ async function execute(job) {
     const attempt = await generateWithRepair({
       flow, job: job.id, provider: cfg.provider, adapter, kind: job.kind, payload, buildPrompt,
       args: { cfg, jobDir, env, model: cfg.model || null, timeoutMs: TIMEOUT_MS },
-      policy, budget: makeBudget(policy, job.controller.signal), track, onPhase: p => setPhase(job, p), fallbacks: fb
+      policy, budget: makeBudget(policy, job.controller.signal), track, onPhase: p => setPhase(job, p), fallbacks: fb, place: placeGate(S)
     });
     if (job.controller.signal.aborted) { track.finish(false); return; }
     if (!hasConsent(readState(job.uid))) { track.finish(false); return finish(job, { outcome: 'failed', errorClass: 'consent' }); }

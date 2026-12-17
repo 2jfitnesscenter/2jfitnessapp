@@ -85,7 +85,7 @@ it('Gym Profile persists offline through the real store and rendering never swap
   expect(store.getState().S.active).toEqual(before.active)
   expect(store.getState().S.workouts).toEqual(before.workouts)
   expect(store.getState().S.routines).toEqual(before.routines)
-  expect(html).toContain('Equipment not confirmed here')
+  expect(html).toContain('Equipment not available')
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 

@@ -6,6 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { EFFORT, feelFor, effortColor, EFFORT_COLOR_VAR, lastEntryFor } from '../lib/history.js'
 import { fieldsFor, stepField, parseField, keypadInput, canComplete, platesApply, isBodyweightEq } from '../lib/set-entry.js'
+import { loadGap } from '../lib/equipment.js'
 import { workoutPrefs } from '../lib/workout-prefs.js'
 import { fmtNum } from '../lib/format.js'
 import { t, nameFor } from '../lib/i18n.js'
@@ -50,6 +51,8 @@ export function SetPad({ entryIdx, setIdx, field: startField, actions, close }) 
   const workPos = entry.sets.slice(0, setIdx).filter(s => s.type !== 'warmup').length
   const prevSet = last && set.type !== 'warmup' ? (last.sets[workPos] || null) : null
   const lastField = fi >= fields.length - 1
+  // A load this place does not have can still be logged (a friend's plates, a machine nobody listed): it is said, with the nearest real ones, never blocked.
+  const gap = field.weight && value > 0 && set.type !== 'warmup' ? loadGap(S, ex, value) : null
 
   const write = v => { actions.onField(entryIdx, setIdx, field.f, v); setMissing(false) }
   const go = i => { setFi(i); setBuf(null); setFresh(true) }
@@ -59,7 +62,7 @@ export function SetPad({ entryIdx, setIdx, field: startField, actions, close }) 
     write(parseField(field, next))
   }
   const step = dir => {
-    write(stepField(S, ex.eq, field, value, dir))
+    write(stepField(S, ex, field, value, dir))
     setBuf(null); setFresh(true)
   }
   const current = () => useStore.getState().S.active?.entries[entryIdx]?.sets[setIdx]
@@ -116,6 +119,9 @@ export function SetPad({ entryIdx, setIdx, field: startField, actions, close }) 
         <Icon name="barbell" />{t('Plates')}
       </button>}
     </div>
+
+    {gap && <div className="sp-gap" role="status"><Icon name="info" /><span>{t('This place does not have this weight.')}</span>
+      {[gap.below, gap.above].filter(w => w != null).map(w => <button type="button" key={w} onClick={() => { write(w); setBuf(null); setFresh(true) }}>{fmtNum(w)} {S.unit || 'kg'}</button>)}</div>}
 
     {field.effort
       ? <div className="sp-effort">

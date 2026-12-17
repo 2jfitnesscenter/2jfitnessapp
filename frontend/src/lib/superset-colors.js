@@ -60,9 +60,9 @@ export const supersetLabel = info => (info ? `${info.letter}${info.pos}` : '')
 // content without fully opening it: exercise count, distinct superset-group count, and how many
 // of its exercises are currently blocked by equipment availability (V2). Never mutates or
 // resolves the routine itself — read-only, safe to call on every render of a list row.
-export function routineSummaryOf(ex) {
+export function routineSummaryOf(ex, gone = isUnavailable) {
   const list = ex || []
   const groups = new Set(supersetGroupInfo(list).filter(Boolean).map(info => info.letter))
-  const unavailable = list.filter(cfg => isUnavailable(cfg.id)).length
+  const unavailable = list.filter(cfg => gone(cfg.id)).length
   return { exCount: list.length, superGroups: groups.size, unavailable }
 }

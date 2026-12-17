@@ -183,8 +183,8 @@ export function bunkerRoutes({ audit = () => {}, json, readBody, readSession, si
       warmupEnabled: S.warmupEnabled !== false,
       effort: S.effort ?? (S.showRir ? 'rir' : 'none'),
       // Only what "last time" needs: the watch/strap cardio data (Fitness V1 `fitness`, legacy
-      // Apple `hrZones`) is health data and never reaches the shared gym screen.
-      recentWorkouts: (S.workouts || []).slice(-40).map(({ fitness, hrZones, ...w }) => w),
+      // Apple `hrZones`) is health data and never reaches the shared gym screen; neither does the name of a place of their own.
+      recentWorkouts: (S.workouts || []).slice(-40).map(({ fitness, hrZones, gym, ...w }) => w),
       active: S.active || null,
       activeRevision: activeRevision(S),
       restEndsAt: room?.restEndsAt || null,
