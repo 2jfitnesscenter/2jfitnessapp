@@ -1,5 +1,11 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Actualizaciones de seguridad — 2026-12-17 (producción `ad51dcd`, rollback `302535b`; en `main`)
+
+- `SDK_VERSION` en `api/coach/adapters/claude.js` se cambia a mano al subir el Claude Agent SDK.
+- `exceljs` no tiene versión corregida: no usarlo para leer archivos de usuarios.
+- Pendientes aparte: passkeys y `web-push` mayores (PR 118), Vitest 5 (PR 8).
+
 ## Correcciones de Centros V2 — 2026-12-17 (producción `302535b`, rollback `45dee63`)
 
 - `entry.cap {from,to}`: el lugar no daba el peso del plan. Toda lectura que elija carga usa `sessionsFor` o `lastLoadEntryFor`, que ya lo tienen en cuenta; `lastEntryFor` es solo para mostrar.
