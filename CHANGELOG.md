@@ -1,5 +1,10 @@
 # Changelog
 
+### Actualizaciones de seguridad (2026-12-17, desplegado en `ad51dcd`)
+
+- Dependencias del servidor sin avisos conocidos; en la app quedan los de `exceljs`, sin versión corregida (solo se usa para crear el Excel).
+- Motores de IA al día: Claude Agent SDK 0.3.332 y Codex 0.172.0.
+
 ### Centros de entrenamiento: correcciones (2026-12-17, desplegado en `302535b`)
 
 - Entrenar en un sitio con poco peso ya no baja el plan en los demás: tras una semana de hotel con mancuernas de 12 kg, en 2J se sigue desde los 30.
