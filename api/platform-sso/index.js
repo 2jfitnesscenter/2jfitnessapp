@@ -56,7 +56,7 @@ export function parsePlatformIntegrationEnv(env) {
   const contract = env.PLATFORM_CAPABILITIES_CONTRACT === '2J-CAPABILITIES-V2.1' ? '2J-CAPABILITIES-V2.1' : '2J-CAPABILITIES-V2';          // V2 unless the operator opts in
   const breakerBase = Number(env.PLATFORM_BREAKER_BASE_MS);
   const breakerBaseMs = Number.isInteger(breakerBase) && breakerBase >= 100 && breakerBase <= 30_000 ? breakerBase : undefined;   // test knob; the default is 5 s
-  // F35 (2J Hub H-152): hours an outage keeps the last level Platform verified. Whole hours 0..24; anything else is 0 (off, today's behaviour).
+  // F35 (2J Hub H-153): hours an outage keeps the last level Platform verified. Whole hours 0..24; anything else is 0 (off, today's behaviour).
   const graceText = String(env.PLATFORM_OUTAGE_GRACE_HOURS ?? '').trim(), graceHours = /^\d{1,2}$/.test(graceText) ? Number(graceText) : 0;
   const outageGraceMs = graceHours <= 24 ? graceHours * 60 * 60_000 : 0;
   return { ssoEnabled: TRUE.test(env.PLATFORM_SSO_ENABLED || ''), client: configured ? { baseUrl, keyId, secret, contract } : null, homeUrl, outageGraceMs, ...(breakerBaseMs ? { breakerBaseMs } : {}) };

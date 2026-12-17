@@ -110,7 +110,7 @@ async function readBounded(response, maxBytes) {
 const RESTRICTION_REASONS = new Set(['ADMIN_SUSPENDED', 'TRAINING_LINK_REVOKED', 'TRAINING_LINK_MISSING']);
 
 /**
- * 2J Hub F35 (decision H-152): outage margin. While Platform is UNREACHABLE, the last capabilities it verified for the person are kept
+ * 2J Hub F35 (decision H-153): outage margin. While Platform is UNREACHABLE, the last capabilities it verified for the person are kept
  * for at most this long after that verification. Off (0) unless PLATFORM_OUTAGE_GRACE_HOURS says otherwise; never more than 24 h.
  * A refusal, a contradiction or a known suspension is not an outage: those keep blocking at once, margin or not.
  */

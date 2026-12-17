@@ -166,7 +166,7 @@ Interruptor nuevo `PLATFORM_HUB_SETTINGS_ENABLED` (requiere `PLATFORM_TRAINING_B
 
 ## 13. F35 · Margen si 2J Hub no responde (rama `agent/claude/F35-margen-bunker`)
 
-**Decisión de Juanjo (2J Hub H-152, 2026-12-17):** hasta **24 horas** de margen.
+**Decisión de Juanjo (2J Hub H-153, 2026-12-17):** hasta **24 horas** de margen.
 
 **Antes:** a los 60 s sin respuesta del Hub, un socio con cuota pasaba a Básico (sigue entrenando, pero pierde guiadas, Premium, seguimiento y Coach).
 

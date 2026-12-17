@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-// 2J Hub F35 (decision H-152): while Platform does not answer, Búnker keeps the last level Platform verified for at most 24 h.
+// 2J Hub F35 (decision H-153): while Platform does not answer, Búnker keeps the last level Platform verified for at most 24 h.
 // A refusal, a contradiction or a suspension still block at once. Off by default.
 const { createCapabilitiesService, baselineCapabilities, validGrant, MAX_OUTAGE_GRACE_MS, GRANT_SAVE_EVERY_MS } = await import('../platform-sso/capabilities.js');
 const { createPlatformIntegration, parsePlatformIntegrationEnv } = await import('../platform-sso/index.js');
