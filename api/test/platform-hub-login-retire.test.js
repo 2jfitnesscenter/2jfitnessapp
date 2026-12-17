@@ -52,7 +52,8 @@ const keyOf = () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
   const cose = Buffer.concat([Buffer.from('a50102032620012158' + '20', 'hex'), Buffer.from(jwk.x, 'base64url'), Buffer.from('225820', 'hex'), Buffer.from(jwk.y, 'base64url')]);
-  return { privateKey, cose: b64u(cose) };
+  // A random key can spell a member id such as `u-a`, which the tests below look for as a leak: draw another one.
+  return b64u(cose).includes('u-') ? keyOf() : { privateKey, cose: b64u(cose) };
 };
 const K = { a: keyOf(), free: keyOf(), staff: keyOf(), env: keyOf() };
 const P = { a: randomUUID(), staff: randomUUID(), env: randomUUID() };

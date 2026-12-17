@@ -5,6 +5,8 @@ import { barLoads, loadItemOf, stepInList, stepInRange } from './gym-inventory.j
 import { equipmentIdOf } from './protocol/movements.js'
 import { facets } from './library/index.js'
 import { EXIDX } from './exercises.js'
+import { exResolverOf } from './exercise-merge.js'
+import { countsForProgression, placeLimited } from './workout-policy.js'
 // What's actually on the floor at 2J Fitness Center, used to make the weight +/- stepper in a
 // workout jump to a number you can really load, instead of a generic step that lands on 57.5 kg
 // on a rack that only has dumbbells in 2.5 kg jumps. See Settings → Training for the toggle.
@@ -135,18 +137,43 @@ export function loadGap(S, x, w) {
 }
 
 /**
+ * Was this logged entry done under its planned load only because that place had nothing heavier, while the place of now has? Then it says nothing about what the
+ * member can lift here, and progression goes on from the session before it. Entries saved without the mark are read as always.
+ */
+export function heldBack(S, entry) {
+  return placeLimited(entry) && !!EXIDX[entry.id] && fitLoad(S, EXIDX[entry.id], entry.cap.from) > entry.cap.to + 1e-9
+}
+// The mark of the last session that counts here, so a second and a third visit to the hotel still remember the load of the centre.
+function lastCap(S, id) {
+  const R = exResolverOf(S), want = R(id)
+  for (const w of [...(S.workouts || [])].reverse()) {
+    const hit = countsForProgression(w) && (w.entries || []).find(e => R(e.id) === want && e.sets?.some(s => s.done) && !heldBack(S, e))
+    if (hit) return placeLimited(hit) ? hit.cap.from : 0
+  }
+  return 0
+}
+
+/**
  * A freshly built entry (nothing logged yet) adapted to the loads of this place: last time's 14 kg from the centre becomes the hotel's 12. Only what is still to
- * do changes, never above what the place has; the plan says why when its number moves. A place without limits returns the entry untouched.
+ * do changes, never above what the place has; the plan says why when its number moves. A place without limits returns the entry untouched. `cap` remembers the
+ * load the plan asked for when the place falls short of it (heldBack).
  */
 export function fitEntry(S, entry) {
+  const { cap: _c, ...clean } = entry
+  if (_c) entry = clean
   const ex = EXIDX[entry.id], r = ex && placeLoads(S, ex)
   if (!r || (!r.loads && r.max == null)) return entry
   let moved = false
   const fit = w => { const v = fitLoad(S, ex, w); if (v !== w) moved = true; return v }
   const sets = entry.sets.map(s => (s.done || !(s.w > 0) ? s : { ...s, w: fit(s.w) }))
-  if (!moved) return entry
+  const top = list => Math.max(0, ...list.filter(s => !s.done && s.type !== 'warmup' && s.type !== 'drop').map(s => s.w || 0))
+  const asked = top(entry.sets), given = top(sets), before = given > 0 ? lastCap(S, entry.id) : 0
+  // Still at the ceiling the last limited session met: the load that counts is the one from before it. Below it (a missed week, a deload) it is this place's own.
+  const from = before > asked && asked >= fitLoad(S, ex, before) ? before : asked, to = fitLoad(S, ex, from)
+  const cap = given > 0 && to < from ? { cap: { from, to } } : {}
+  if (!moved) return cap.cap ? { ...entry, ...cap } : entry
   const p = entry.plan, w = p?.weight > 0 ? fitLoad(S, ex, p.weight) : p?.weight
-  return { ...entry, sets, ...(p && w !== p.weight ? { plan: { ...p, weight: w, ...(p.weights ? { weights: p.weights.map(x => fitLoad(S, ex, x)) } : {}),
+  return { ...entry, ...cap, sets, ...(p && w !== p.weight ? { plan: { ...p, weight: w, ...(p.weights ? { weights: p.weights.map(x => fitLoad(S, ex, x)) } : {}),
     why: ['Your plan says {0} {2}; the nearest load at this place is {1} {2}.', p.weight, w, S.unit || 'kg'] } } : {}) }
 }
 

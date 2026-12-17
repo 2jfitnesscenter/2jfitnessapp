@@ -16,6 +16,7 @@ import { buildDraft, editRow, addRow, aiRows, applyAi, toPayload, weightChoices,
 import Icon from '../../components/Icon.jsx'
 import { Surface, Skeleton } from '../../components/v2.jsx'
 import { Button, Segmented, Stepper, TextField, TextArea } from '../../components/ui.jsx'
+import { stateAtPlace } from '../../lib/gym-profile-model.js'
 import { alternativesSheet, exercisePicker, confirmSheet } from '../../sheets.jsx'
 import Topbar from './Topbar.jsx'
 import CycleWeeks, { DEFAULT_WEEKS } from '../../components/coach/CycleWeeks.jsx'
@@ -57,7 +58,7 @@ function EditSheet({ data, initial, rowKey, restrictions, onChange, close }) {
   const used = new Set(rows.filter(r => r.key !== rowKey && !r.removed).map(r => r.cfg.id))
   const options = [...new Set([...(cfg.id !== from.id ? [cfg.id] : []), ...swapOptions(from.id, data, { used, restrictions, basic: isBasic(from.id, from), limit: 5 })])]
   const weights = weightChoices(data, row), current = row.w || data.loads[cfg.id]?.w
-  const more = () => { close(); alternativesSheet(EXIDX[from.id], ex => edit({ swap: ex.id }), false, { ...data.gear, customEx: data.customEx, routines: data.routines, workouts: [], unit: data.unit }) }
+  const more = () => { close(); alternativesSheet(EXIDX[from.id], ex => edit({ swap: ex.id }), false, { ...stateAtPlace({}, data.place), ...data.gear, customEx: data.customEx, routines: data.routines, workouts: [], unit: data.unit }) }
   const counted = modeOf(cfg) === 'reps'
   return <div className="nr-edit">
     <h3 style={{ margin: 0 }}>{nameOf(cfg.id, data)}</h3>

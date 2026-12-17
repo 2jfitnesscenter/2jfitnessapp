@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../../store/useStore.js'
 import GymProfile from '../../components/GymProfile.jsx'
+import { stateAtPlace } from '../../lib/gym-profile-model.js'
 import TrainingQualityPanel from '../../components/TrainingQualityPanel.jsx'
 import { useUI } from '../../store/useUI.js'
 import { t } from '../../lib/i18n.js'
@@ -137,7 +138,8 @@ export default function Constructor() {
   const libBlocks = useBlocks(s => s.blocks)
   const [member, setMember] = useState(null)
   const [plan, setPlan] = useState(null)             // { sync, routines, programs }
-  const [memberEquipment, setMemberEquipment] = useState(null)
+  const [memberEquipment, setMemberEquipment] = useState(null), [memberPlace, setMemberPlace] = useState(null)
+  const place = useMemo(() => (memberPlace ? stateAtPlace(S, memberPlace) : undefined), [S, memberPlace])
   const [p, setP] = useState(null)                   // { id, name, emoji, meta, days, week: {weekday: key} }
   const [active, setActive] = useState(0)
   const [libOpen, setLibOpen] = useState(false)      // block library drawer (narrow screens)
@@ -151,7 +153,7 @@ export default function Constructor() {
     fetchTrainerMembers().then(l => setMember(l.find(m => m.id === memberId) || null)).catch(() => {})
     fetchMemberPlan(memberId).then(pl => {
       setPlan(pl)
-      setMemberEquipment(pl.gym?.availableEquipment || null)
+      setMemberEquipment(pl.gym?.availableEquipment || null); setMemberPlace(pl.place || null)
       const clone = r => newDay(r.name, { id: r.id, emoji: r.emoji || DEFAULT_GLYPH, ex: JSON.parse(JSON.stringify(r.ex || [])), blocks: r.blocks || [], prog: r.prog, dirty: false })
       if (kind === 'r') {
         const r = id !== 'new' ? (pl.routines || []).find(x => x.id === id) : null
@@ -283,7 +285,7 @@ export default function Constructor() {
   const titleValue = p.routineOnly ? day.name : p.name
 
   return <div className="cx-shell">
-    <GymProfile />
+    {memberPlace ? <p className="small dim cx-place"><Icon name="mapPin" /> {t('Availability is checked against the place where this member trains.')}</p> : <GymProfile />}
     <header className="cx-top">
       <a className="trainer-back" href={'#/trainer/' + memberId}><Icon name="chevronLeft" />{member?.name || t('Member')}</a>
       <button className="cx-glyph" aria-label={t('Pick an icon')} onClick={() => glyphPicker(p.routineOnly ? day.emoji : p.emoji, g => p.routineOnly ? patchDay({ ...day, emoji: g }) : setP(c => ({ ...c, emoji: g })))}><Icon name={glyphOf(p.routineOnly ? day.emoji : p.emoji)} /></button>
@@ -320,7 +322,7 @@ export default function Constructor() {
           <button className="cx-icon cx-side-x" aria-label={t('Close')} onClick={() => setExOpen(false)}><Icon name="xmark" /></button>
         </div>
         <p className="cx-side-hint"><Icon name="arrowRight" />{t('Drag onto the day, or tap Add')}</p>
-        <ExercisePicker inline searchId="cx-ex-search" close={() => {}} onPick={ex => addExercise(ex)} />
+        <ExercisePicker inline context={place} searchId="cx-ex-search" close={() => {}} onPick={ex => addExercise(ex)} />
       </aside>
 
       <main className="cx-main">
@@ -338,7 +340,7 @@ export default function Constructor() {
         </div>
         {(progV || dayV)?.stats?.exercises > 0 && <Suggestions v={progV || dayV} ctx={ctx} days={p.routineOnly ? 1 : (weekDays.length || p.days.filter(d => d.ex.length).length)}
           blocks={libBlocks} inPlan={inPlan} restrictions={restrictions} onAdd={addBlock} program={!p.routineOnly} />}
-        <DayCanvas day={day} ctx={ctx} unit={S.unit} sharedNotesFor={memberId} onChange={patchDay} flash={flash} issuesAt={issuesAt}
+        <DayCanvas day={day} ctx={ctx} unit={S.unit} sharedNotesFor={memberId} onChange={patchDay} flash={flash} issuesAt={issuesAt} place={place}
           onAddBlock={openLibrary} onAddExercise={openExercises} onSaveAsBlock={saveAsBlock} onDropExternal={onDropExternal} />
         <p className="cx-foot dim small">{t('2J Protocol v{0} · validated as you build. Blocks are copied into the day: editing here never changes the library.', PROTOCOL_VERSION)}</p>
       </main>

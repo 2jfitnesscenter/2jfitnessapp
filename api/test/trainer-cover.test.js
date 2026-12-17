@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -22,7 +23,8 @@ fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({
   creds: [], subs: [], invites: [], recoveries: [],
 }, null, 2));
 
-const PORT = 34625;
+// A port the system says is free: a fixed one can be taken by another test file's server, whose 401 then fails every test here.
+const PORT = await new Promise(resolve => { const p = http.createServer().listen(0, () => { const { port } = p.address(); p.close(() => resolve(port)); }); });
 const base = `http://localhost:${PORT}`;
 const child = spawn(process.execPath, ['server.js'], {
   cwd: path.resolve('.'),

@@ -218,13 +218,14 @@ function TimingSheet({ seg, entries, onSave, onClear, close }) {
 /**
  * @param day       { name, ex, blocks }
  * @param ctx       { goal, level }
+ * @param place     state with the member's place (stateAtPlace): what is said about each exercise and its stand-ins; absent = the trainer's own
  * @param onChange  (nextDay) => void
  * @param onAddBlock, onAddExercise   open the library / the exercise picker
  * @param onSaveAsBlock (entries, meta) => void
  * @param onDropExternal (kind: 'ex'|'block', id, at: index|null) => void — a drag from the
  *        exercise or block library (components/constructor/drag.js); omitted = no external drops
  */
-export default function DayCanvas({ day, ctx, unit, sharedNotesFor, onChange, onAddBlock, onAddExercise, onSaveAsBlock, onDropExternal, flash, issuesAt = {} }) {
+export default function DayCanvas({ day, ctx, unit, sharedNotesFor, onChange, onAddBlock, onAddExercise, onSaveAsBlock, onDropExternal, flash, issuesAt = {}, place }) {
   const openSheet = useUI(s => s.openSheet)
   const [drag, setDrag] = useState(null)        // { kind:'ex', i } | { kind:'seg', s }
   const [over, setOver] = useState(null)        // drop target key
@@ -242,7 +243,7 @@ export default function DayCanvas({ day, ctx, unit, sharedNotesFor, onChange, on
   const rowMenu = i => {
     const e = day.ex[i]
     openSheet(close => <RowMenu e={e} close={close}
-      onReplace={() => alternativesSheet(exOr(e.id), n => set(withEx(day, day.ex.map((x, k) => k !== i ? { ...x } : { ...x, id: n.id }))))}
+      onReplace={() => alternativesSheet(exOr(e.id), n => set(withEx(day, day.ex.map((x, k) => k !== i ? { ...x } : { ...x, id: n.id }))), false, place)}
       onNotes={() => exerciseNotesSheet(exOr(e.id), e, note => set(withEx(day, day.ex.map((x, k) => { if (k !== i) return { ...x }; const y = { ...x }; if (note) y.note = note; else delete y.note; return y }))))}
       onMore={() => exConfigSheet(exOr(e.id), e, cfg => set(withEx(day, day.ex.map((x, k) => k !== i ? { ...x } : { ...Object.fromEntries(KEEP.filter(f => x[f] != null).map(f => [f, x[f]])), id: x.id, ...cfg }))), null, day)}
       onRemove={() => set(withEx(day, day.ex.filter((_, k) => k !== i).map(x => ({ ...x }))))} />)
@@ -345,7 +346,7 @@ export default function DayCanvas({ day, ctx, unit, sharedNotesFor, onChange, on
               <Thumb ex={ex} />
               <div className="cx-row-main">
                 <div className="cx-ex-name">{nameFor(ex)}</div>
-                <GymCompatibility ex={ex} />
+                <GymCompatibility ex={ex} context={place} />
                 {e.note && <div className="cx-row-note">{e.note}</div>}
                 {sharedNotesFor && <SharedExerciseNote exerciseId={e.id} memberId={sharedNotesFor} />}
               </div>

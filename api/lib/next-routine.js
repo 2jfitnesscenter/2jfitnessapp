@@ -7,8 +7,8 @@
 import { memberView } from './coach-followup.js';
 import { plateau, setCycleDates } from './routine-review.js';
 import { applyReview, cycleDue } from './quick-review.js';
-import { countsForProgression } from './workout-policy.js';
-import { gymEquipmentContext } from './gym-profiles.js';
+import { countsForProgression, withoutPlaceLimited } from './workout-policy.js';
+import { gymEquipmentContext, placeForStaff } from './gym-profiles.js';
 import { lookup } from './blocks-store.js';
 import { sanitizeRoutineBlocks, sanitizePlanMeta, enforcePlanPolicy, blockTypesOf } from './plan-meta.js';
 
@@ -35,8 +35,9 @@ function exposures(workouts) {
     const planned = num(Number(e.target?.sets)), goal = num(Number(e.target?.reps)), rated = sets.map(effort).filter(x => x != null);
     const top = sets.reduce((b, s) => (value(s) > value(b) ? s : b));
     if (!by.has(e.id)) by.set(e.id, []);
-    by.get(e.id).push({ d: w.d, w: num(top.w) || 0, r: top.r, load: num(sets[0].w) || 0, full: (!planned || sets.length >= planned) && (!goal || sets.every(s => s.r >= goal)), rpe: rated.length ? Math.max(...rated) : null });
+    by.get(e.id).push({ d: w.d, entry: e, w: num(top.w) || 0, r: top.r, load: num(sets[0].w) || 0, full: (!planned || sets.length >= planned) && (!goal || sets.every(s => s.r >= goal)), rpe: rated.length ? Math.max(...rated) : null });
   }
+  for (const [id, list] of by) by.set(id, withoutPlaceLimited(list));
   return by;
 }
 
@@ -80,7 +81,7 @@ export function nextRoutineFacts({ S, u, today, routineId }) {
     kind: program ? 'program' : 'routines', planId: program?.id || null, name: program?.name || (routines.length === 1 ? routines[0].name : null),
     from: sessions[0]?.d || null, to: today, sessions: sessions.length, unit: S.unit || 'kg', routines, customEx: S.customEx || [],
     gear: { use2JRoomEquipment: S.use2JRoomEquipment !== false, customIncrements: S.customIncrements || null, ownedDumbbells: Array.isArray(S.ownedDumbbells) ? S.ownedDumbbells : null },
-    equipment: gymEquipmentContext(S).availableEquipment,
+    equipment: gymEquipmentContext(S).availableEquipment, place: placeForStaff(S),
     facts: Object.fromEntries(ids.map(id => [id, factOf(by.get(id), { stuck: stuck.has(id), again: eased.has(id), today })])), loads,
   };
 }

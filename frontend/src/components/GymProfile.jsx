@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Juan Jose Perez Sanchez — 2J Fitness Center
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -9,7 +9,8 @@ import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, gymF
 import { canAddPlace, choosePlace, deletePlace, duplicatePlace, habitualGymProfile, inventoryOf, isPersonalPlace, moveSession, officialGymEquipment, officialGymInventory, placeNameTaken, planningGymProfile, renamePlace, savePlaceInventory, temporaryPlace } from '../lib/gym-profile-model.js'
 import { COMPAT_LABELS, inventoryIn } from '../lib/gym-inventory.js'
 import { named, PlaceContents, PlaceEditor } from './PlaceInventory.jsx'
-import { SCOPES } from './PlaceAdapt.jsx'
+import { adaptLiveSession, SCOPES } from './PlaceAdapt.jsx'
+import { refitSession } from '../lib/routine-adapt.js'
 import Icon from './Icon.jsx'
 
 const PROFILE_CARDS = [
@@ -24,7 +25,7 @@ const EQUIPMENT_ICONS = { bodyweight: 'figureStrength', dumbbell: 'dumbbell', ba
 const placeName = p => (isPersonalPlace(p) ? p.name : t(p.name))
 
 /** The centre's equipment: a draft that only the save button publishes, and that is not thrown away without asking. */
-function OfficialEquipmentEditor({ close }) {
+export function OfficialEquipmentEditor({ close, guard }) {
   const unit = useStore(s => s.S).unit || 'kg'
   const saveOfficialGymEquipment = useStore(s => s.saveOfficialGymEquipment)
   const [draft, setDraft] = useState(() => ({ availableEquipment: officialGymEquipment(), inventory: inventoryIn(officialGymInventory(), unit) }))
@@ -33,6 +34,8 @@ function OfficialEquipmentEditor({ close }) {
   const [error, setError] = useState('')
   const change = next => { setDraft(next); setDirty(true); setLeaving(false) }
   const leave = () => (dirty && !leaving ? setLeaving(true) : close())
+  // Back and Escape never throw the draft away: they only bring up the same warning; leaving for good is the Discard button.
+  useEffect(() => { if (guard) guard.current = () => { if (!dirty && !saving) return true; if (dirty) setLeaving(true); return false } })
   const save = async () => {
     setSaving(true); setError('')
     try { const inv = named(draft).inventory; await saveOfficialGymEquipment(draft.availableEquipment, inv ? { ...inv, unit } : null); close() }
@@ -99,6 +102,7 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
   const user = useStore(s => s.user)
   const canEditOfficial = editable && user?.admin === true
   const openSheet = useUI(s => s.openSheet)
+  const openOfficial = () => { const guard = { current: null }; openSheet(done => <OfficialEquipmentEditor close={done} guard={guard} />, { kind: 'full', guard }) }
   const active = activeGymProfile(S)
   const profiles = gymProfilesOf(S), personal = profiles.filter(isPersonalPlace)
   const live = !!S.active?.gym && !S.active.past       // a workout is under way: choosing here moves that workout, nothing else
@@ -178,7 +182,7 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
     </div>
 
     {movingTo && <div className="place-confirm" role="alertdialog" aria-label={t('Change place')}><b>{t('Move this workout to {0}?', placeName(movingTo))}</b><p>{t('Everything you have logged stays as it is. From here on, the weights and the suggestions are the ones of the new place.')}</p>
-      <div className="row"><button type="button" className="btn" onClick={() => setMoving(null)}>{t('Cancel')}</button><button type="button" className="btn primary" onClick={() => { update(s => { moveSession(s, movingTo.id) }); setMoving(null) }}>{t('Move the workout')}</button></div></div>}
+      <div className="row"><button type="button" className="btn" onClick={() => setMoving(null)}>{t('Cancel')}</button><button type="button" className="btn primary" onClick={() => { update(s => { if (moveSession(s, movingTo.id)) refitSession(s) }); setMoving(null); adaptLiveSession() }}>{t('Move the workout')}</button></div></div>}
 
     {!live && <div className="place-scope"><p className="gym-section-label">{t('For how long')}</p><div className="chips" role="group" aria-label={t('For how long')}>{SCOPES.map(([k, label]) => <button type="button" key={k} className={'chip nocap' + (scope === k ? ' on' : '')} aria-pressed={scope === k} onClick={() => changeScope(k)}>{t(label)}</button>)}</div></div>}
 
@@ -199,7 +203,7 @@ export function GymProfileSheet({ close = () => {}, editable = false }) {
     {editable && !live && <label className="pi-known place-ask"><input type="checkbox" checked={!!S.gymProfiles?.ask} onChange={e => update(s => { const { ask: _a, ...rest } = s.gymProfiles || {}; s.gymProfiles = e.target.checked ? { ...rest, ask: true } : rest })} /><span><b>{t('Ask me where I am training before I start')}</b><small>{t('Useful if you change places often.')}</small></span></label>}
 
     <div className="gym-material-heading"><div><h2>{t('Material available')}</h2><p>{placeName(active)}</p></div>{active.id === '2j' && (canEditOfficial
-      ? <button type="button" className="gym-edit-official" onClick={() => openSheet(done => <OfficialEquipmentEditor close={done} />, { kind: 'full' })}><Icon name="pencil" />{t('Edit official equipment')}</button>
+      ? <button type="button" className="gym-edit-official" onClick={openOfficial}><Icon name="pencil" />{t('Edit official equipment')}</button>
       : editable ? <span className="gym-fixed-note">{t('Material managed by 2J Fitness Center')}</span> : null)}</div>
     {active.id === '2j' && <PlaceContents inventory={inventoryOf(S, active)} unit={S.unit || 'kg'} />}
     {editable && active.id === '2j' && <div className="gym-equipment-grid">

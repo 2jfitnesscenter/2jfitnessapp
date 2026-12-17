@@ -1,11 +1,18 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Correcciones de Centros V2 — 2026-12-17 (producción `302535b`, rollback `45dee63`)
+
+- `entry.cap {from,to}`: el lugar no daba el peso del plan. Toda lectura que elija carga usa `sessionsFor` o `lastLoadEntryFor`, que ya lo tienen en cuenta; `lastEntryFor` es solo para mostrar.
+- Cambiar un ejercicio en una sesión: siempre `swapInSession` (`routine-adapt.js`), no `swapLive` ni `swapEntryExercise` a mano.
+- Cerrar una hoja desde fuera: `dismissSheet`, no `closeSheet` (respeta `locked` y `guard`).
+- El despliegue de `ff88705` falló y se deshizo: la comprobación fijaba un máximo de 19 tipos de material y 2J tiene 20. El tope es ahora la lista de tipos de la app y el ensayo prueba un centro con todos.
+
 ## Centros de entrenamiento V2 — 2026-12-17 (producción `45dee63`, rollback `32aaedf`; en `main`)
 
 - Diseño, datos y reglas en `docs/TRAINING_LOCATIONS_V2.md`. Pruebas en `lib/training-places.test.js`, `views/place-gate.test.jsx` y `api/test/place-gate.test.js`.
 - Todo inicio de rutina pasa por `placeGate` (`PlaceAdapt.jsx`): un camino nuevo para empezar debe usar `startFlow`, no crear `S.active` a mano.
 - El lugar de una sesión es `S.active.gym`, fijado al empezar; `activeGymProfile(S)` ya lo tiene en cuenta. Para planificar (IA, rutinas) se usa `planningGymProfile(S)`.
-- El inventario de 2J está vacío hasta que el administrador lo rellene: mientras tanto todo funciona por categorías, como antes.
+- El inventario de 2J lo mantiene el administrador en la app (ya tiene datos). Lo que no esté detallado funciona por categorías.
 
 ## Aspecto nuevo y carga ligera — 2026-12-16 (versión `32aaedf`, rollback `3ff54c8`; en `main`)
 

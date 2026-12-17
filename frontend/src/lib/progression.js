@@ -21,7 +21,7 @@ import { EXIDX, isHidden } from './exercises.js'
 import { skippedHere } from './gym-profiles.js'
 import { exResolverOf } from './exercise-merge.js'
 import { bestTestedOneRM, pctForReps } from './onerm.js'
-import { realizableToward, stepWeight, fitLoad, fitEntry } from './equipment.js'
+import { realizableToward, stepWeight, fitLoad, fitEntry, heldBack } from './equipment.js'
 import { effortStats, effortSignal } from './autoreg.js'
 import { activeDeload } from './fatigue.js'
 import { todayISO, fmtNum } from './format.js'
@@ -190,12 +190,13 @@ export function readSession(entry, fallback) {
 
 /** Every past session for one exercise, oldest first. `fallback` — see readSession. */
 // A merged-away exercise's sessions count for its target (lib/exercise-merge.js); every entry of the target counts once.
+// A session another place limited (a hotel with light dumbbells) is not evidence here: equipment.js heldBack.
 export function sessionsFor(S, exId, fallback) {
   const out = [], R = exResolverOf(S), want = R(exId)
   ;(S.workouts || []).forEach(w => {
     if (!countsForProgression(w)) return
     ;(w.entries || []).forEach(entry => {
-      if (R(entry.id) === want && !entry.target?.deload && entry.sets.some(s => s.done)) out.push({ d: w.d, ...readSession(entry, fallback) })
+      if (R(entry.id) === want && !entry.target?.deload && !heldBack(S, entry) && entry.sets.some(s => s.done)) out.push({ d: w.d, ...readSession(entry, fallback) })
     })
   })
   return out

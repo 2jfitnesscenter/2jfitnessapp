@@ -68,7 +68,7 @@ import { createLimiter, LIMITS } from './lib/social-limits.js';
 import { makeCanRead } from './chat/routes.js';
 import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
-import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, officialGymInventory, gymEquipmentContext } from './lib/gym-profiles.js';
+import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, officialGymInventory, gymEquipmentContext, placeForStaff } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
 import { VERSION_CAP } from './lib/next-routine.js';
 import { nextRoutineRoutes } from './lib/next-routine-routes.js';
@@ -3409,7 +3409,7 @@ const routes = {
     const member = memberFor(res, staff, new URL(req.url, 'http://x').searchParams.get('id') || '', 'ese miembro no existe'); if (!member) return;
     const S = readState(member.id);
     json(res, 200, { routines: S?.routines || [], programs: S?.programs || [],
-      gym: S ? { availableEquipment: gymEquipmentContext(S).availableEquipment } : null,
+      gym: S ? { availableEquipment: gymEquipmentContext(S).availableEquipment } : null, place: S ? placeForStaff(S) : null,
       sync: S ? { revision: S._sync.revision, generation: S._sync.generation } : null });
   },
 

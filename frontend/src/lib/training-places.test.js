@@ -3,10 +3,12 @@ import * as M from './gym-profile-model.js'
 import { cleanInventory, compatibilityOf, needsOf, barLoads, plateStackFor } from './gym-inventory.js'
 import { exerciseAtPlace, placeNow, setCachedOfficialGymEquipment, setCachedOfficialGymInventory, unavailableAtGym, skippedHere } from './gym-profiles.js'
 import { EXDB, EXIDX, setUnavailableEquipment } from './exercises.js'
-import { fitEntry, fitLoad, loadGap, placeLoads, stepWeight } from './equipment.js'
-import { adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, markSubs, placeAlternatives, suggestSwaps, swapLive } from './routine-adapt.js'
+import { fitEntry, fitLoad, heldBack, loadGap, placeLoads, stepWeight } from './equipment.js'
+import { adaptLive, adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, liveRoutine, markSubs, placeAlternatives, refitSession, suggestSwaps, swapInSession, swapLive } from './routine-adapt.js'
 import { buildRoutineEntries, buildFreeEntry } from './progression.js'
 import { buildFinishedWorkout } from './workout-activity.js'
+import { withoutPlaceLimited } from './workout-policy.js'
+import { swapEntryExercise } from './history.js'
 import { placesInHistory, placeOfWorkout, placeTotals, subOfEntry, workoutsAt } from './place-history.js'
 import { facets } from './library/index.js'
 import { classify } from './protocol/index.js'
@@ -191,6 +193,56 @@ describe('which place counts, and for how long', () => {
   })
 })
 
+describe('a place with less weight does not lower the plan anywhere else', () => {
+  const routine = prog => ({ id: 'r', name: 'A', prog, ex: [{ id: '0289', sets: 3, reps: 10, weight: 30 }] })
+  const next = (S, id, prog) => buildRoutineEntries(at(S, id), routine(prog))[0]
+  const load = e => e.sets.at(-1).w
+  const train = (S, d, id, { reps = 10, prog } = {}) => {
+    const e = next(S, id, prog), sets = e.sets.map(s => ({ ...s, r: reps, done: true }))
+    S.workouts.push(clone(buildFinishedWorkout({ id: d, d, start: 1, routineId: 'r', name: 'A', gym: M.pinSessionPlace(at(S, id)), entries: [{ ...e, sets }] }, 2)))
+  }
+  for (const prog of ['linear', 'double']) it(prog + ': 30 kg at 2J, 12 at the hotel, and back at 2J the plan goes on from where it was', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j', { prog }); train(S, '2026-12-03', '2j', { prog })
+    const before = load(next(S, '2j', prog))
+    expect(before).toBeGreaterThanOrEqual(30)
+    for (const d of ['2026-12-05', '2026-12-07', '2026-12-09']) train(S, d, 'hotel', { prog })
+    expect(S.workouts.slice(2).map(w => load(w.entries[0]))).toEqual([12, 12, 12])   // the log keeps what was lifted
+    expect(load(next(S, '2j', prog))).toBe(before)
+    expect(load(next(S, 'home', prog))).toBe(20)
+    expect(load(next(S, 'hotel', prog))).toBe(12)
+  })
+  it('the sessions at that place still count there: failing at 12 is judged on 12, not on the 30 of the centre', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j'); train(S, '2026-12-03', 'hotel')
+    for (const d of ['2026-12-05', '2026-12-07', '2026-12-09', '2026-12-11']) train(S, d, 'hotel', { reps: 4 })
+    expect(load(next(S, 'hotel'))).toBeLessThan(12)
+  })
+  it('lifting the planned load by hand counts, and workouts saved before this change are read as always', () => {
+    const S = member()
+    train(S, '2026-12-01', '2j'); train(S, '2026-12-03', 'hotel')
+    const limited = S.workouts[1].entries[0]
+    expect(limited.cap).toMatchObject({ to: 12 })
+    expect(heldBack(at(S, '2j'), limited)).toBe(true)
+    expect(heldBack(at(S, 'hotel'), limited)).toBe(false)
+    expect(heldBack(at(S, '2j'), { ...limited, sets: [{ w: limited.cap.from, r: 8, done: true }] })).toBe(false)
+    const { cap: _c, ...old } = limited
+    expect(heldBack(at(S, '2j'), old)).toBe(false)
+  })
+  it('another exercise in the slot does not inherit the mark', () => {
+    const S = at(member(), 'hotel'), e = fitEntry(S, { id: '0289', target: {}, sets: [{ w: 30, r: 10, done: false }] })
+    expect(e.cap).toEqual({ from: 30, to: 12 })
+    expect(swapLive(S, e, LEG_EXT.id).cap).toBeUndefined()
+    expect(swapEntryExercise([e], 0, LEG_EXT.id)[0].cap).toBeUndefined()
+  })
+  it('staff reviews skip the limited sessions next to normal ones, and keep them when that is all there is', () => {
+    const c = { from: 30, to: 12 }, x = (d, cap) => ({ d, entry: { cap, sets: [{ w: 12, r: 10, done: true }] } })
+    const days = l => withoutPlaceLimited(l).map(y => y.d)
+    expect(days([x('2026-12-01'), x('2026-12-05', c), x('2026-12-09')])).toEqual(['2026-12-01', '2026-12-09'])
+    expect(days([x('2026-06-01'), x('2026-12-05', c)])).toEqual(['2026-06-01', '2026-12-05'])
+  })
+})
+
 describe('adapting today’s workout', () => {
   const routine = () => ({ id: 'r1', name: 'Pecho', ex: [
     { id: '0025', sets: 4, reps: 8, mode: 'reps', weight: 80, inc: 2.5, rest: 120, rpe: [8, 8, 8, 9], sg: 'a', note: 'Baja lento' },
@@ -236,6 +288,75 @@ describe('adapting today’s workout', () => {
   it('a freestyle exercise starts on a load of the place too', () => {
     const S = at(member(), 'hotel'); S.workouts = [{ id: 'w', d: '2026-12-01', start: 1, end: 2, entries: [{ id: DB_BENCH.id, target: { mode: 'reps', reps: 8 }, sets: [{ w: 30, r: 8, done: true }] }] }]
     expect(Math.max(...buildFreeEntry(S, { id: DB_BENCH.id, sets: 3, reps: 8, mode: 'reps' }).sets.map(s => s.w || 0))).toBeLessThanOrEqual(12)
+  })
+})
+
+describe('moving a workout that is under way', () => {
+  const R = { id: 'r', name: 'A', ex: [{ id: '0289', sets: 3, reps: 10, weight: 30 }, { id: '0025', sets: 3, reps: 8, weight: 60 }] }
+  const start = id => { const S = at({ ...member(), routines: [R] }, id); S.active = { id: 's', d: '2026-12-10', start: 1, routineId: 'r', gym: M.pinSessionPlace(S), entries: buildRoutineEntries(S, R, { all: true }), cur: 0 }; return S }
+  const w = e => e.sets.filter(s => s.type !== 'warmup').map(s => s.w)
+  it('what is done stays; what is left gets the loads of the new place, down and up again', () => {
+    const S = start('2j'); S.active.entries[0].sets.find(s => s.type !== 'warmup').done = true
+    M.moveSession(S, 'hotel'); refitSession(S)
+    expect(w(S.active.entries[0])).toEqual([30, 12, 12])
+    M.moveSession(S, '2j'); refitSession(S)
+    expect(w(S.active.entries[0])).toEqual([30, 30, 30])
+    expect(R.ex[0].weight).toBe(30)
+  })
+  it('sets done at the hotel keep saying the hotel held them down', () => {
+    const S = start('hotel'); S.active.entries[0].sets.forEach((s, i, all) => { if (i < all.length - 1) s.done = true })
+    M.moveSession(S, '2j'); refitSession(S)
+    expect(w(S.active.entries[0])).toEqual([12, 12, 30]); expect(S.active.entries[0].cap).toEqual({ from: 30, to: 12 })
+  })
+  it('only what is not started is offered a stand-in, and it goes back to the original in a place that has it', () => {
+    const S = start('2j'); M.moveSession(S, 'home'); refitSession(S)
+    let { routine, only } = liveRoutine(S.active)
+    const [row] = suggestSwaps(S, routine.ex, only)
+    expect(row.index).toBe(1); expect(row.to).toBeTruthy()
+    adaptLive(S, { 1: row.to })
+    expect(S.active.entries[1]).toMatchObject({ id: row.to, sub: { from: '0025', why: 'place' } })
+    M.moveSession(S, '2j'); refitSession(S)
+    expect(S.active.entries[1].id).toBe('0025'); expect(S.active.entries[1].sub).toBeUndefined(); expect(w(S.active.entries[1])).toEqual([60, 60, 60])
+    S.active.entries[1].sets[0].done = true; M.moveSession(S, 'home')
+    ;({ routine, only } = liveRoutine(S.active)); expect(checkRoutine(S, routine.ex, only).problems).toEqual([])
+  })
+})
+
+describe('swapping an exercise that already has sets done', () => {
+  const set = (w, done, r = 8) => ({ w, r, done }), live = (entries, extra = {}) => ({ cur: 0, entries, ...extra })
+  const A = { id: '0025', target: { sets: 3, reps: 8 }, sets: [set(80, true), set(80, false), set(80, false)] }, B = { id: '0293', target: { sets: 2 }, sets: [set(20, false), set(20, false)] }
+  it('the sets stay on the exercise they were done on; only the rest is the new one, at its own load', () => {
+    const S = blank(), out = swapInSession(S, live([A, B]), 0, '0289')
+    expect(out.entries.map(e => [e.id, e.target.sets, e.sets.map(s => s.w)])).toEqual([['0025', 1, [80]], ['0289', 2, [0, 0]], ['0293', 2, [20, 20]]])
+    expect(out).toMatchObject({ swaps: { 1: '0025' }, cur: 1, index: 1 })
+    const done = buildFinishedWorkout({ ...live(out.entries.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) }))) }, 2)
+    expect(done.entries.map(e => [e.id, e.sets.length])).toEqual([['0025', 1], ['0289', 2], ['0293', 2]])
+  })
+  it('changing back right away joins them again, and later positions follow', () => {
+    const S = blank(), one = swapInSession(S, live([A, B], { swaps: { 1: 'x' } }), 0, '0289')
+    expect(one.swaps).toEqual({ 1: '0025', 2: 'x' })
+    const back = swapInSession(S, live(one.entries, one), one.index, '0025')
+    expect(back.entries.map(e => [e.id, e.sets.map(s => s.w)])).toEqual([['0025', [80, 80, 80]], ['0293', [20, 20]]])
+    expect(back.entries[0].target.sets).toBe(3); expect(back.entries[0].kept).toBeUndefined(); expect(back).toMatchObject({ swaps: { 1: 'x' }, cur: 0 })
+  })
+  it('a superset stays a pair; a guided block and an exercise with nothing done keep their line', () => {
+    const S = blank(), sg = x => ({ ...x, sg: 'g' })
+    const out = swapInSession(S, live([sg(B), sg(A)]), 1, '0289').entries
+    expect(out.map(e => [e.id, e.sg])).toEqual([['0025', undefined], ['0293', 'g'], ['0289', 'g']])
+    expect(swapInSession(S, live([{ ...A, target: { ...A.target, blk: 'k' } }], { guidedBlocks: [{ iid: 'k' }] }), 0, '0289').entries).toHaveLength(1)
+    expect(swapInSession(S, live([B]), 0, '0289').entries).toHaveLength(1)
+  })
+})
+
+describe('a trainer building for a member', () => {
+  it('checks the member’s place and gets no private name', () => {
+    const S = at(member(), 'gym-a')
+    M.savePlaceInventory(S, 'gym-a', { availableEquipment: ['bodyweight', 'machine'], inventory: { items: { 'x-1': { name: 'La de Marta', as: 'm_leg_extension', max: 60 } } } })
+    const place = M.placeForStaff(S)
+    expect(JSON.stringify(place)).not.toMatch(/Marta|Norte|gym-a/)
+    const trainer = { ...blank(), gymProfiles: { activeId: 'home' }, active: { gym: { id: 'hotel' } } }, ctx = M.stateAtPlace(trainer, clone(place))
+    expect(exerciseAtPlace(ctx, LEG_EXT).state).toBe('ok'); expect(exerciseAtPlace(ctx, DB_BENCH).state).toBe('missing')
+    expect(placeNow(M.stateAtPlace(trainer, M.placeForStaff({}))).profile.id).toBe('2j')
   })
 })
 

@@ -973,9 +973,10 @@ function usageMap(st) {
 // as a persistent side panel instead of a modal sheet — same search/filter logic either way.
 // `inline` (Constructor panel): no title or place selector (the page has them), each row has an
 // explicit Add button and can be dragged onto the day (dataTransfer EX_DRAG_TYPE = exercise id).
-export function ExercisePicker({ onPick, close, inline = false, searchId }) {
+// `context`: the member's place, when a trainer is building for them (gym-profile-model.js stateAtPlace); the trainer's own otherwise.
+export function ExercisePicker({ onPick, close, inline = false, searchId, context }) {
   const config = useStore(s => s.config)
-  const st = useStore(s => s.S)
+  const own = useStore(s => s.S), st = context || own
   const gym = useGymFilter(st)
   const usage = usageMap(st)
   const [q, setQ] = useState('')
@@ -1003,7 +1004,7 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
   const masterHits = scope === '2j' && q.trim() && f.length === 0 ? searchExercises(all, q).length : 0
   return <>
     {!inline && <h3>{t('Add exercise')}</h3>}
-    {!inline && <GymProfile />}
+    {!inline && !context && <GymProfile />}
     <GymFilterChip gym={gym} />
     <div className="seg lib-scope" style={{ margin: '0 0 10px' }}>
       <button className={scope === '2j' ? 'on' : ''} onClick={() => { setScope('2j'); setShown(50) }}>{t('2J exercises')}</button>
@@ -1035,7 +1036,7 @@ export function ExercisePicker({ onPick, close, inline = false, searchId }) {
         {...(inline ? { draggable: true, title: t('Drag onto the day, or tap Add'), onDragStart: ev => { ev.dataTransfer.effectAllowed = 'copy'; ev.dataTransfer.setData(EX_DRAG_TYPE, e.id) } } : {})}>
         <Thumb ex={e} /><div className="grow">
           <div className="tt">{nameFor(e)}{isRecommended(e.id) && <span className="lib-2j">2J</span>}</div>
-          <div className="ss">{cap(t(e.tg || e.bp))} · {variantLabel(e) || t(e.eq)}</div><GymCompatibility ex={e} /></div>
+          <div className="ss">{cap(t(e.tg || e.bp))} · {variantLabel(e) || t(e.eq)}</div><GymCompatibility ex={e} context={st} /></div>
         {isDeprecated(e.id) && <span className="tag nocap dim">{t('Duplicated')}</span>}
         {fav.has(e.id) && <span className="tag acc"><Icon name="heart" /></span>}
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}
@@ -1081,7 +1082,7 @@ function AlternativesPicker({ current, onPick, close, room = false, context }) {
   const changeScope = next => { setScope(next); setFilter(null); setQ(''); setShown(50) }
   return <>
     <h3>{t('Replace {0}', nameFor(current))}</h3>
-    {!room && <GymProfile />}
+    {!room && !context && <GymProfile />}
     <div className="seg" style={{ margin: '10px 0' }}>
       {[['recommended', 'Recommended'], ['related', 'Same muscle / related'], ['all', 'All exercises']].map(([key, label]) =>
         <button key={key} className={scope === key ? 'on' : ''} onClick={() => changeScope(key)}>{t(label)}</button>)}
@@ -2785,7 +2786,7 @@ async function doFinishWorkout({ automatic = false, excludeFromProgression = fal
     // `target` (what the session prescribed) is kept alongside the sets: without it a
     // finished workout cannot say whether it hit its reps, and a timed session reads back
     // as "0 reps". It is what the progression engine works from.
-    entries: A.entries.map(e => ({ id: e.id, sets: e.sets, topW: e.topW || null, target: e.target || null, ...(e.sub ? { sub: e.sub } : {}) })).filter(e => e.sets.some(s => s.done)),
+    entries: A.entries.map(e => ({ id: e.id, sets: e.sets, topW: e.topW || null, target: e.target || null, ...(e.sub ? { sub: e.sub } : {}), ...(e.cap ? { cap: e.cap } : {}) })).filter(e => e.sets.some(s => s.done)),
     prs,
     ...(excludeFromProgression ? { excludeFromProgression: true } : {})
   }

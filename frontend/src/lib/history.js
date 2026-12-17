@@ -3,7 +3,7 @@ import { todayISO, isoOf, weekKey, fmtNum } from './format.js'
 import { latestBodyWeight } from './bodyweight.js'
 import { isCardio, EXIDX } from './exercises.js'
 import { exResolverOf } from './exercise-merge.js'
-import { dumbbellSnapFor } from './equipment.js'
+import { dumbbellSnapFor, heldBack } from './equipment.js'
 import { uxOn } from './features.js'
 import { dayPlanRoutineId, isMovedDayPlan } from './day-plan.js'
 import { countsForProgression } from './workout-policy.js'
@@ -177,12 +177,13 @@ export function workingLoadEvidence(sets) {
 // either; that is the existing, unchanged behaviour, not a new gap this introduces.
 // Entries match through the member's exercise merge (lib/exercise-merge.js): a merged-away id counts as its target.
 // Every entry of the exercise in one workout counts, not only the first.
-export function recentEntriesFor(S, exId, n = 3) {
+// `here`: only what counts for choosing a load at this place — without the sessions another place limited (lib/equipment.js heldBack). The log itself shows all.
+export function recentEntriesFor(S, exId, n = 3, here = false) {
   const out = [], R = exResolverOf(S), want = R(exId)
   for (let i = S.workouts.length - 1; i >= 0 && out.length < n; i--) {
     const workout = S.workouts[i]
     if (!countsForProgression(workout)) continue
-    const hits = (workout.entries || []).filter(e => R(e.id) === want)
+    const hits = (workout.entries || []).filter(e => R(e.id) === want && !(here && heldBack(S, e)))
     if (!hits.length) continue
     // `target` is what the session prescribed; finished workouts carry it so labels and the
     // progression engine can read a session back the way it was logged. Older workouts have
@@ -193,6 +194,7 @@ export function recentEntriesFor(S, exId, n = 3) {
   return out
 }
 export const lastEntryFor = (S, exId) => recentEntriesFor(S, exId, 1)[0] || null
+export const lastLoadEntryFor = (S, exId) => recentEntriesFor(S, exId, 1, true)[0] || null
 // Inserts a workout by date instead of appending — a workout logged after the fact (see
 // sheets.jsx's beginPastWorkout) can be older than ones already on file. lastEntryFor above,
 // and e1rmSeries/best1RM in onerm.js, all read S.workouts front-to-back assuming chronological
@@ -264,7 +266,7 @@ export function buildSets(S, cfg) {
   // Settings → Training → "Show previous results" — off means a fresh set starts at the
   // routine's own target only, not last time's/the tracked weight, so `prevAt` below always
   // misses and every mode falls back to its own `cfg.*` default a few lines down.
-  const last = S.showPreviousResults !== false ? lastEntryFor(S, cfg.id) : null
+  const last = S.showPreviousResults !== false ? lastLoadEntryFor(S, cfg.id) : null
   const n = Math.max(1, cfg.sets || 1)
   const mode = modeOf(cfg)
   const sets = []
@@ -384,7 +386,7 @@ export function warmupSets(workingWeight, unit, snap = null) {
 // tied to the store's update()) so the Bunker kiosk, which manages `active` as plain component
 // state rather than through useStore, can reuse the identical rule instead of a second one.
 export function swapEntryExercise(entries, idx, newId) {
-  return entries.map((e, i) => i !== idx ? e : { ...e, id: newId })
+  return entries.map((e, i) => { if (i !== idx) return e; const { cap: _c, ...rest } = e; return { ...rest, id: newId } })
 }
 export function workoutVolume(w) {
   let v = 0
@@ -443,6 +445,6 @@ export function streakWeeks(S) {
 /* Same swap, for "machine busy": the member goes to a different station, where the weight on the previous one means nothing. Sets already done stay as they were
    logged; the ones still to do take the last weight used on the new exercise, or none when it is the first time. */
 export function swapForBusy(S, entry, newId) {
-  const w = workingLoadEvidence(lastEntryFor(S, newId)?.sets).weight
-  return { ...entry, id: newId, sets: entry.sets.map(s => s.done || s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w }) }
+  const w = workingLoadEvidence(lastLoadEntryFor(S, newId)?.sets).weight, { cap: _c, ...rest } = entry
+  return { ...rest, id: newId, sets: entry.sets.map(s => s.done || s.w == null ? s : { ...s, w: s.type === 'warmup' ? 0 : w }) }
 }

@@ -9,7 +9,7 @@ import { exOr } from '../lib/exercises.js'
 import { activeGymProfile, choosePlace, gymProfilesOf, habitualGymProfile, inventoryOf, isPersonalPlace } from '../lib/gym-profile-model.js'
 import { COMPAT_LABELS } from '../lib/gym-inventory.js'
 import { itemLabel } from '../lib/gym-profiles.js'
-import { adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, placeAlternatives, suggestSwaps } from '../lib/routine-adapt.js'
+import { adaptLive, adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, liveRoutine, placeAlternatives, suggestSwaps } from '../lib/routine-adapt.js'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
 import { Button, Check } from './ui.jsx'
@@ -39,17 +39,18 @@ export function WhereSheet({ onDone, close }) {
 
 const reasonOf = (S, row) => (row.excluded ? t('You marked it as not possible here') : t(COMPAT_LABELS[row.state]) + (row.items?.length ? ': ' + row.items.map(i => t(itemLabel(S, i))).join(', ') : ''))
 
-/** The decision: adapt today's session, look at each swap, leave it as it is, or say the place is another one. */
-export function AdaptSheet({ routine, fixed = false, keepId = null, onGo, onPlace, close }) {
+/** `live` = the workout is under way and has just moved here: `only` the lines not started are decided, and they are changed in place.
+ *  The decision: adapt today's session, look at each swap, leave it as it is, or say the place is another one. */
+export function AdaptSheet({ routine, fixed = false, keepId = null, live = false, only = null, onGo, onPlace, close }) {
   const S = useStore(s => s.S)
   const place = activeGymProfile(S)
-  const check = useMemo(() => checkRoutine(S, routine.ex), [routine, place.id])
-  const rows = useMemo(() => (fixed ? [] : suggestSwaps(S, routine.ex)), [routine, place.id])
+  const check = useMemo(() => checkRoutine(S, routine.ex, only), [routine, place.id])
+  const rows = useMemo(() => (fixed ? [] : suggestSwaps(S, routine.ex, only)), [routine, place.id])
   const [review, setReview] = useState(false), [picks, setPicks] = useState(() => Object.fromEntries(rows.map(r => [r.index, r.to])))
   const [openRow, setOpenRow] = useState(null), [quiet, setQuiet] = useState(false)
   const can = rows.filter(r => r.to).length, none = rows.length - can, chosen = Object.values(picks).filter(Boolean).length
-  const adapt = swaps => { const out = adaptRoutine(routine, swaps); close(); onGo({ sessionRoutine: out.routine, subs: out.subs, all: true }) }
-  const original = () => { if (quiet && keepId) keepOriginal(S, keepId); close(); onGo({ all: true }) }
+  const adapt = swaps => { if (live) { close(); onGo(swaps); return } const out = adaptRoutine(routine, swaps); close(); onGo({ sessionRoutine: out.routine, subs: out.subs, all: true }) }
+  const original = () => { if (quiet && keepId) keepOriginal(S, keepId); close(); if (!live) onGo({ all: true }) }
   // Two stand-ins must not be the same exercise: what another line has taken is not offered here.
   const optionsFor = r => placeAlternatives(S, r.id, { limit: 6, inSession: [...routine.ex.map(x => x.id), ...Object.entries(picks).filter(([i, id]) => id && Number(i) !== r.index).map(([, id]) => id)] })
 
@@ -68,7 +69,7 @@ export function AdaptSheet({ routine, fixed = false, keepId = null, onGo, onPlac
         </>}
       </div>
     })}</div>
-    <Button variant="primary" icon="play" onClick={() => adapt(picks)}>{chosen === 1 ? t('Start with 1 swap') : chosen ? t('Start with {0} swaps', chosen) : t('Start without swaps')}</Button>
+    <Button variant="primary" icon={live ? 'check' : 'play'} onClick={() => adapt(picks)}>{live ? t('Apply') : chosen === 1 ? t('Start with 1 swap') : chosen ? t('Start with {0} swaps', chosen) : t('Start without swaps')}</Button>
   </div>
 
   const more = check.problems.length > 6      // "and 1 more" takes the same room as the one it hides
@@ -93,7 +94,7 @@ export function AdaptSheet({ routine, fixed = false, keepId = null, onGo, onPlac
       {can > 0 && <Button variant="primary" icon="shuffle" onClick={() => adapt(Object.fromEntries(rows.map(r => [r.index, r.to])))}>{t('Adapt today’s workout')}</Button>}
       {can > 0 && <Button variant="tinted" onClick={e => { const scroller = e.currentTarget.closest('.sheet'); setReview(true); requestAnimationFrame(() => scroller?.scrollTo?.(0, 0)) }}>{t('Review the swaps')}</Button>}
       <Button variant={can > 0 ? undefined : 'primary'} onClick={original}>{t('Keep the original workout')}</Button>
-      <Button variant="ghost" icon="mapPin" onClick={() => { close(); onPlace() }}>{t('Change place')}</Button>
+      {onPlace && <Button variant="ghost" icon="mapPin" onClick={() => { close(); onPlace() }}>{t('Change place')}</Button>}
     </div>
     {keepId && <label className="pi-known"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)} /><span><b>{t('Do not ask again for this workout here')}</b><small>{t('Only if you keep the original.')}</small></span></label>}
   </div>
@@ -113,4 +114,13 @@ export function placeGate(routine, go, { keepId = null, fixed = false, asked = f
   if (unfilled || !routine?.ex?.length || !checkRoutine(S, routine.ex).problems.length) { done(); return }
   if (keepsOriginal(S, keepId)) { done({ all: true }); return }
   open(close => <AdaptSheet routine={routine} fixed={fixed} keepId={keepId} close={close} onGo={done} onPlace={where} />)
+}
+
+/** After moving a workout under way to another place: offers stand-ins for what is not started and cannot be done there. Nothing to decide → nothing is shown. */
+export function adaptLiveSession() {
+  const { S, update } = useStore.getState(), A = S.active
+  if (!A || A.past) return
+  const place = activeGymProfile(S), { routine, only } = liveRoutine(A)
+  if ((place.id === '2j' && !inventoryOf(S, place)) || !checkRoutine(S, routine.ex, only).problems.length) return
+  useUI.getState().openSheet(close => <AdaptSheet live routine={routine} only={only} fixed={!!A.premium} close={close} onGo={picks => update(s => { adaptLive(s, picks) })} />)
 }

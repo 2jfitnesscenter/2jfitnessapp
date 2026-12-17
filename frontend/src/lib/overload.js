@@ -111,7 +111,7 @@ export function recommendProgression(S, entry, eq) {
   const max = target.targetRepsMax ?? target.reps ?? null
   if (!(max > 0)) return null
   const min = Math.min(target.targetRepsMin ?? target.repsMin ?? max, max)
-  const recent = recentEntriesFor(S, entry.id, 2)
+  const recent = recentEntriesFor(S, entry.id, 2, true)
   if (!recent.length) return null
   const unit = S.unit || 'kg'
   const last = readRecent(recent[0].sets, target, min, max)

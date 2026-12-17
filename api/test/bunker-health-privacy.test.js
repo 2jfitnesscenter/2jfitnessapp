@@ -48,3 +48,19 @@ test('the Bunker session carries no health data', async () => {
   for (const leak of ['fitness', 'hrZones', 'avgHr', 'kcal', 'checkins', 'measurements', 'bodyweight', 'restingHR', 'hrMax', 'private', 'shareCheckins'])
     assert.equal(text.includes(leak), false, leak);
 });
+
+test('the name of a private place never reaches the room screen, and is not lost when the kiosk saves or finishes', async () => {
+  const gym = { id: 'gym-1', name: 'Casa de Marta', type: 'custom', temp: true }, entry = { id: '0289', sets: [{ w: 10, r: 10, done: true }], target: { sets: 1, reps: 10 } };
+  writeState(process.env.DATA_DIR, 'u_h', { unit: 'kg', routines: [], workouts: [], exWeights: {}, active: { id: 'a1', d: '2026-12-10', start: 1, name: 'A', gym, entries: [entry] } });
+  const store = await import('../bunker/store.js'), { readState } = await import('../lib/state-store.js');
+  const { body: { token } } = await call(routes['POST /api/bunker/checkin'], { body: { pin: store.pinFor('u_h') } });
+  const s = await call(routes['GET /api/bunker/session'], { token });
+  assert.equal(JSON.stringify(s.body).includes('Marta'), false);
+  assert.deepEqual(s.body.active.gym, { id: 'gym-1', type: 'custom', temp: true });
+  const saved = await call(routes['POST /api/bunker/active'], { token, body: { active: { ...s.body.active, cur: 0 }, operationId: 'op1', expectedActiveRevision: s.body.activeRevision } });
+  assert.equal(saved.status, 200); assert.deepEqual(readState('u_h').active.gym, gym);
+  const stale = await call(routes['POST /api/bunker/active'], { token, body: { active: s.body.active, operationId: 'op2', expectedActiveRevision: 999 } });
+  assert.equal(stale.status, 409); assert.equal(JSON.stringify(stale.body).includes('Marta'), false);
+  const done = await call(routes['POST /api/bunker/finish'], { token, body: { workout: { ...s.body.active, end: 2, prs: [] }, operationId: 'op3', expectedActiveRevision: saved.body.activeRevision } });
+  assert.equal(done.status, 200); assert.equal(readState('u_h').workouts[0].gym.name, 'Casa de Marta');
+});

@@ -11,7 +11,7 @@ import { e1rmSeries, bestTestedOneRM } from './onerm.js'
 import { forYou, memberContext } from './train2j.js'
 import { workingLoadEvidence, effectiveRoutine } from './history.js'
 import { isoOf } from './format.js'
-import { progressionWorkouts } from './workout-policy.js'
+import { progressionWorkouts, withoutPlaceLimited } from './workout-policy.js'
 
 const DAY = 86400000
 const workSets = e => (e?.sets || []).filter(s => s.done && s.type !== 'warmup' && s.type !== 'drop')
@@ -72,9 +72,10 @@ export function intelligenceSignals(S, options = {}) {
     if (!sets.length) continue
     const arr = exposures.get(entry.id) || []
     arr.push({ entry, sets, date: stamp(workout), d: workout.d })
-    exposures.set(entry.id, arr.slice(-4))
+    exposures.set(entry.id, arr)
   }
-  for (const [exerciseId, history] of exposures) {
+  for (const [exerciseId, all] of exposures) {
+    const history = withoutPlaceLimited(all).slice(-4)
     const current = last(history)
     const ex = EXIDX[exerciseId]
     const range = repRange(current.entry.target)

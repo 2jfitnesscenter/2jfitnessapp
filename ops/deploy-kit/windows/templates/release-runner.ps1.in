@@ -857,9 +857,10 @@ const configuredEquipment = gymConfig.load();
 const configPath = (process.env.DATA_DIR || '/data') + '/gym-profile.json';
 const gymTaxonomy = await import(B + 'lib/protocol/movements.js');
 const equipmentIds = new Set(gymTaxonomy.EQUIPMENT.map(e => e.id));
-if (!Array.isArray(configuredEquipment) || configuredEquipment.some(id => !equipmentIds.has(id)) || configuredEquipment.length > 19) fail('gym_official_config_shape');
+if (!Array.isArray(configuredEquipment) || configuredEquipment.some(id => !equipmentIds.has(id)) || configuredEquipment.length > equipmentIds.size || new Set(configuredEquipment).size !== configuredEquipment.length) fail('gym_official_config_shape');
 if (!fs.existsSync(configPath) && JSON.stringify(configuredEquipment) !== JSON.stringify(gym.DEFAULT_2J_EQUIPMENT)) fail('gym_official_fallback');
 if (process.env.GYM_CONFIG_EXPECT === 'custom' && JSON.stringify(configuredEquipment) !== JSON.stringify(['bodyweight', 'smith'])) fail('gym_official_persisted_read');
+if (process.env.GYM_CONFIG_EXPECT === 'all' && JSON.stringify(configuredEquipment) !== JSON.stringify([...equipmentIds])) fail('gym_official_full_list');
 const LIB = payload.LIBRARY;
 const libById = new Map(LIB.map(e => [e.id, e]));
 if (LIB.length !== 5538 || libById.size !== 5538) fail('lib_ids');
@@ -1374,7 +1375,7 @@ grep -Fq "'library-admin.json'" "$RELEASE_CHECK_DIR/api/lib/library-admin.js"
 grep -Fq "lib_overlay_v1" "$RELEASE_CHECK_DIR/frontend/src/lib/library/overlay-sync.js"
 grep -Fq 'notifyRev' "$RELEASE_CHECK_DIR/frontend/src/lib/guided-api.js"
 printf 'STUDIO_RELEASE=OK admin_routes=requireAdmin library_overlay=config+offline_cache guidedRev=config lazy_studio_chunks=3\n'
-printf 'GYM_PROFILES_V11_RELEASE=OK equipment=19 api_frontend_model=identical config_persistence=global default_fallback=present read=/api/config write=admin_only offline_cache=separate library+swap+constructor+workout+train2j+ai+bunker_context=present\n'
+printf 'GYM_PROFILES_V11_RELEASE=OK equipment=app_types api_frontend_model=identical config_persistence=global default_fallback=present read=/api/config write=admin_only offline_cache=separate library+swap+constructor+workout+train2j+ai+bunker_context=present\n'
 @@SOURCE_PROBES@@
 printf 'RELEASE_SCOPE=OK changed=@@DEPLOYABLE_COUNT@@ exact_delta_from_@@EXPECTED_CURRENT_SHORT@@ outside_delta_identical=yes\n'
 # Seguimiento V4 (routine review loop): the shared engine is one byte-identical file on both sides, the staff write is admin-only and only touches S.routineReviews,
@@ -2035,7 +2036,7 @@ printf 'EXERCISE_SEARCH=OK es/en name+alias+movement+muscle+equipment deprecated
 printf 'EXERCISE_SWAP=OK similar_variants_first reasons max=8 constructor+trainer_builder+workout+bunker(same_sheet)\n'
 printf 'EXERCISE_IMPORT=OK spanish_aliases translated_names deprecated_to_preferred ties_not_guessed\n'
 printf 'EXERCISE_AI=OK ids=5538 rec_first=%s gym_hidden=%s deprecated_excluded old_ids_validate high_overlap=note_only\n' "$(PROBE_FIELD ai_rec_first)" "$(PROBE_FIELD hidden_ex)"
-printf 'GYM_PROFILES_V11=OK equipment=19 source=official_global admin_write=protected offline_cache=yes sync=separate config=%s\n' "$GYM_PROFILE_AFTER"
+printf 'GYM_PROFILES_V11=OK equipment=app_types source=official_global admin_write=protected offline_cache=yes sync=separate config=%s\n' "$GYM_PROFILE_AFTER"
 printf 'GUIDED_BLOCKS=OK circuit/interval/hiit/tabata/mobility rounds=1-10 tabata=editable circuit=time+reps interval_rounds+mobility=not_direct_volume ai=offered validator=authority\n'
 printf 'BUNKER_REST=OK prescribed_rest fallback=90s superset_pair guided_timing board_restSec\n'
 printf 'RECOMMENDER=OK direct_sets_only suggest_preview_add dismissible (bundle)\n'
@@ -2216,6 +2217,12 @@ printf 'SIM_RELEASE_RUNTIME_PROBE=OK gym-profile.json=absent fallback=verified\n
 printf '{"v":1,"availableEquipment":["bodyweight","smith"]}\n' > "$APP/data/gym-profile.json"
 DATA_BEFORE=$(find "$APP/data" -type f -print0 | sort -z | xargs -0 sha256sum)
 GYM_CONFIG_EXPECT=custom run_api_runtime_probe "$TARGET_TREE/api"
+# The centre may tick every type the app knows (the real list outgrew the bundled 19 on 2026-12-17 and only the live run noticed).
+cp -p "$APP/data/gym-profile.json" "$SIM_ROOT/gym-profile-custom.json"
+MOVEMENTS_URL="file:///$(cygpath -m "$TARGET_TREE/api/lib/protocol/movements.js")" node --input-type=module -e 'const m = await import(process.env.MOVEMENTS_URL); console.log(JSON.stringify({ v: 1, availableEquipment: m.EQUIPMENT.map(e => e.id) }))' > "$APP/data/gym-profile.json"
+GYM_CONFIG_EXPECT=all run_api_runtime_probe "$TARGET_TREE/api"
+cp -p "$SIM_ROOT/gym-profile-custom.json" "$APP/data/gym-profile.json"
+printf 'SIM_GYM_CONFIG_ALL_TYPES=OK\n'
 printf 'SIM_GYM_CONFIG=OK absent=fallback present=readable\n'
 remove_obsolete_release_files "$ROLLBACK" "$RELEASE"
 tar -xzf "$RELEASE" -C "$APP"
