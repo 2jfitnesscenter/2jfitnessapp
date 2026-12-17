@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { unprivilegedIds } from './spawn.js';
 
-const SDK_VERSION = 'Claude Agent SDK 0.3.220';
+const SDK_VERSION = 'Claude Agent SDK 0.3.332';
 const OUTPUT_CAP = 4 * 1024 * 1024;
 const SYSTEM_PROMPT = [
   'You are the 2J Fitness Center Coach.',
