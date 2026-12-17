@@ -45,3 +45,18 @@ test('a failing protocol check names the failing command and the exit code (no o
   assert.match(runner, /LOCAL_VERIFY_RELEASE_PROTOCOL_FAILED exit=\$ProtocolCode/)
   assert.ok(!runner.includes("throw 'LOCAL_VERIFY_RELEASE_PROTOCOL_FAILED; no production connection was made'"))
 })
+
+test("the centre's equipment list is checked against the app's own types, not a fixed number", async () => {
+  const line = runner.split('\n').find(l => l.includes("fail('gym_official_config_shape')"))
+  const { EQUIPMENT } = await import('../../../api/lib/protocol/movements.js')
+  const equipmentIds = new Set(EQUIPMENT.map(e => e.id)), all = [...equipmentIds]
+  const accepts = configuredEquipment => {
+    let ok = true
+    new Function('configuredEquipment', 'equipmentIds', 'fail', line)(configuredEquipment, equipmentIds, () => { ok = false })
+    return ok
+  }
+  assert.ok(all.length > 20)
+  assert.ok(accepts([]) && accepts(all.slice(0, 19)) && accepts(all.slice(0, 20)) && accepts(all))
+  assert.ok(!accepts(null) && !accepts([...all, 'unknown']) && !accepts(['unknown']) && !accepts(['barbell', 'barbell']) && !accepts([...all, all[0]]))
+  assert.match(runner, /GYM_CONFIG_EXPECT=all run_api_runtime_probe "\$TARGET_TREE\/api"/)
+})
