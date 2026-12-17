@@ -1,6 +1,6 @@
 # Changelog
 
-### Centros de entrenamiento inteligentes (2026-12-17, sin desplegar)
+### Centros de entrenamiento inteligentes (2026-12-17, desplegado en `45dee63`)
 
 - Cada lugar guarda su material con detalle: máquinas concretas, pesos que hay, discos, barras y lo que está averiado. El de 2J lo rellena el administrador para todos.
 - Al empezar, si al lugar le falta algo, la app propone adaptar el entreno de hoy y deja revisar cada cambio. La rutina no se toca.
