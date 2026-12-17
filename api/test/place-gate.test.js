@@ -63,3 +63,19 @@ test('at the centre, a machine the admin marked as broken is not proposed', () =
 test('a review is checked only for what it brings in', () => {
   assert.deepEqual(idsOfReview({ changes: [{ type: 'sets', target: { exId: 'a' }, after: 4 }, { type: 'swap-exercise', after: { id: 'b' } }, { type: 'add-exercise', after: { id: 'c' } }, { type: 'add-routine', after: { ex: [{ id: 'd' }] } }] }), ['b', 'c', 'd']);
 });
+
+test('a review that gives up when asked for another exercise keeps the sound proposal it had', async () => {
+  const S = home({ items: { dumbbell: {} } }), r1 = S.routines[0]; let i = 0; const log = console.log; console.log = () => {};
+  const answers = [{ coach_contract: 1, summary: 's', evidence: {}, notes: [], changes: [{ id: 'c1', type: 'swap-exercise', target: { routineId: r1.id, exId: '0001' }, before: { id: '0001' }, after: { id: BENCH, sets: 3, reps: 10, mode: 'reps' }, why: 'x' }] },
+    { coach_contract: 1, nochange: true, reading: 'Nothing to change.' }];
+  const adapter = { id: 'fake', async invoke() { return { code: 0, text: JSON.stringify(answers[Math.min(i++, 1)]), stderr: '', timedOut: false, spawnError: false }; } };
+  let r; try { r = await generateWithRepair({ flow: 't', job: 'j', provider: 'fake', adapter, kind: 'review', payload: payloadLib.build(S, 'u', { kind: 'review' }), buildPrompt, args: {}, policy: POLICIES.member_routine, budget: makeBudget(POLICIES.member_routine), place: placeGate(S) }); } finally { console.log = log; }
+  assert.equal(i, 2); assert.equal(r.ok, true); assert.equal(r.nochange, undefined); assert.equal(r.proposal.changes[0].after.id, BENCH);
+});
+
+test('training somewhere is not choosing a place: the library of who never touched places is not filtered', () => {
+  const S = sample(); S.coach.profile.equipment = ['band'];
+  const rows = x => payloadLib.build(x, 'u', { kind: 'create' }).library.rows.length, before = rows(S);
+  S.gymProfiles = { used: { '2j': 1 }, ask: true };
+  assert.ok(before > 0); assert.equal(rows(S), before); assert.equal(placeGate(S), null);
+});

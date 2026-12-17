@@ -90,6 +90,7 @@ export async function generateWithRepair(o) {
     onPhase?.('repairing');
     track?.repaired();
     attempt = await once({ previous: attempt.raw, errors: attempt.errors });
+    if (attempt.ok && attempt.nochange && good) return good;      // asked for other exercises, it gave up the whole proposal: the sound one is still the answer
     good = attempt.good || good;
   }
   return !attempt.ok && good && attempt.errorClass !== 'cancelled' ? good : attempt;

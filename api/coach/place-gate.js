@@ -4,7 +4,7 @@
  * The same rules the app uses on every screen (lib/gym-inventory.js), applied to the answer before anyone sees it. It only ever asks
  * the model for another exercise: an answer that still has one after the repair rounds is kept, because the app checks the place again
  * before each workout and offers a swap there. What is merely not confirmed is never an error. */
-import { planningGymProfile, inventoryOf, officialGymInventory } from '../lib/gym-profiles.js';
+import { hasPlaceChoice, planningGymProfile, inventoryOf, officialGymInventory } from '../lib/gym-profiles.js';
 import { compatibilityOf, isUsable, ITEM_BY_ID } from '../lib/gym-inventory.js';
 import { classify } from '../lib/protocol/classify.js';
 import { equipmentIdOf } from '../lib/protocol/movements.js';
@@ -12,7 +12,7 @@ import * as libraryAdmin from '../lib/library-admin.js';
 
 /** → (exerciseIds) => errors[], or null when nobody has said anything about the place (then there is nothing to check). */
 export function placeGate(S) {
-  if (!S?.gymProfiles && !officialGymInventory()) return null;
+  if (!hasPlaceChoice(S) && !officialGymInventory()) return null;
   const profile = planningGymProfile(S || {}), inv = inventoryOf(S, profile);
   return ids => [...new Set(ids)].flatMap(id => {
     const ex = libraryAdmin.byId(id);

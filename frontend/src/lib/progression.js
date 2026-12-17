@@ -465,13 +465,15 @@ export function targetForPrescription(cfg, plan) {
 // kiosk building today's session for whoever just checked in) reuses the exact same logic
 // instead of a hand-rolled approximation that quietly skips progression, supersets and cardio.
 // `all`: the member has seen what this place lacks and chose to keep the workout as it is — only exercises the centre has hidden are left out.
-export function buildRoutineEntries(S, routine, { all = false } = {}) {
+// `fit: false`: the weights stay as written (logging a past workout), whatever this place can load.
+export function buildRoutineEntries(S, routine, { all = false, fit = true } = {}) {
   const usable = (routine ? routine.ex : []).filter(cfg => !(all ? isHidden(cfg.id) : skippedHere(S, cfg.id))).map(cfg => ({ ...cfg }))
   cleanupSg(usable)
   return usable.map(cfg => {
     const plan = nextPrescription(S, cfg, routine)
     // A plan can change the working-set count (triple progression); build the sets to match.
-    return fitEntry(S, withDeload(S, { id: cfg.id, sg: cfg.sg, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, plan.sets != null ? { ...cfg, sets: plan.sets } : cfg), plan) }))
+    const entry = withDeload(S, { id: cfg.id, sg: cfg.sg, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, plan.sets != null ? { ...cfg, sets: plan.sets } : cfg), plan) })
+    return fit ? fitEntry(S, entry) : entry
   })
 }
 

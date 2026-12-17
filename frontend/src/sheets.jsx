@@ -2085,15 +2085,15 @@ export function startPremiumSession(place = null) {
   if (view.missing.length) { toast(t('Set your Training Max first')); nav('/premium/active'); return }
   if (shouldShowWorkoutGuide(st)) { openWorkoutGuide({ onDone: () => startPremiumSession() }); return }
   // A Premium method is its exercises: it is never adapted on its own. The member sees what is missing and decides (each exercise can still be changed inside).
-  if (!place?.placed) { placeGate({ ex: view.plan.blocks.filter(b => b.kind !== 'blocked' && b.exercise).map(b => ({ id: b.exercise })) }, () => startPremiumSession({ placed: true }), { fixed: true, keepId: 'premium:' + view.inst.id }); return }
-  if (hasRecentWeighIn(st)) { beginPremiumWorkout(null); return }
-  bwSheet({ required: true, onDone: bw => beginPremiumWorkout(bw) })
+  if (!place?.placed) { placeGate({ ex: view.plan.blocks.filter(b => b.kind !== 'blocked' && b.exercise).map(b => ({ id: b.exercise })) }, next => startPremiumSession(next), { fixed: true, keepId: 'premium:' + view.inst.id }); return }
+  if (hasRecentWeighIn(st)) { beginPremiumWorkout(null, place); return }
+  bwSheet({ required: true, onDone: bw => beginPremiumWorkout(bw, place) })
 }
-export function beginPremiumWorkout(bw) {
+export function beginPremiumWorkout(bw, place = null) {
   const st = S()
   const view = runningView(st)
   if (!view?.plan) return
-  const entries = premiumEntries(st, view.plan, { unit: view.inst.methodState.unit, warmups: st.warmupEnabled !== false })
+  const entries = premiumEntries(st, view.plan, { unit: view.inst.methodState.unit, warmups: st.warmupEnabled !== false, all: !!place?.all })
   update(s => {
     s.active = { id: uid(), d: todayISO(), start: Date.now(), gym: pinSessionPlace(s), routineId: null, name: premiumProgramName(view.inst) + ' · ' + premiumScheduleText(view.plan.title), bw: bw || null, cur: 0, entries,
       premium: originOf(view.inst, view.plan) }
@@ -2112,7 +2112,7 @@ export function beginPastWorkout(routineId, iso, time, durMin, placeId = '') {
   const st = S()
   const r = routineId ? st.routines.find(x => x.id === routineId) : null
   // A log of the past keeps every exercise and every weight as they were: where it was done is what the member says, or nothing.
-  const entries = buildRoutineEntries(atOfficialGym(st), r)
+  const entries = buildRoutineEntries({ ...st, gymProfiles: undefined }, r, { all: true, fit: false })
   const place = gymProfilesOf(st).find(p => p.id === placeId)
   const start = new Date(iso + 'T' + (time || '12:00') + ':00').getTime()
   const end = start + Math.max(5, Number(durMin) || 45) * 60000

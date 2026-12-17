@@ -52,6 +52,8 @@ export const temporaryPlace = (S, now = Date.now()) => { const x = tempOf(S, now
 /** The kiosk always works with the centre's own inventory, whatever the member picked on the phone. */
 export const atOfficialGym = S => ({ ...S, gymProfiles: { activeId: '2j' }, ...(S?.active?.gym ? { active: { ...S.active, gym: undefined } } : {}) })
 
+/** Has this member ever said anything about places? Until then nothing is filtered, checked or asked on their behalf. */
+export const hasPlaceChoice = S => { const g = S?.gymProfiles; return !!g && !!(g.activeId || g.custom?.length || g.overrides || g.details) }
 const without = (o, ...keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c }
 export function selectGymProfile(S, id) {
   if (!placeById(S, id)) return
@@ -71,7 +73,6 @@ export function choosePlace(S, id, scope = 'always', now = Date.now()) {
 export function pinSessionPlace(S, now = Date.now()) {
   const p = selectedGymProfile(S, now), x = tempOf(S, now), rev = inventoryOf(S, p)?.rev
   if (S.gymProfiles?.temp && (x?.scope === 'workout' || !x)) S.gymProfiles = without(S.gymProfiles, 'temp')
-  S.gymProfiles = { ...S.gymProfiles, used: { ...S.gymProfiles?.used, [p.id]: now } }
   return { id: p.id, name: p.name, type: p.type, ...(rev ? { rev } : {}), ...(x ? { temp: true } : {}) }
 }
 /** The same, for a session already under way that moves to another place. The sets stay exactly as they are. */
@@ -122,7 +123,7 @@ export function duplicatePlace(S, id, newId, name) {
 export function deletePlace(S, id) {
   const p = placeById(S, id), g = S.gymProfiles
   if (!isPersonalPlace(p) || S.active?.gym?.id === id) return false
-  const next = { ...g, custom: g.custom.filter(c => c?.id !== id), details: without(g.details || {}, id), used: without(g.used || {}, id) }
+  const next = { ...g, custom: g.custom.filter(c => c?.id !== id), details: without(g.details || {}, id) }
   if (next.habitualId === id) delete next.habitualId
   if (next.temp?.id === id) delete next.temp
   if (next.activeId === id) next.activeId = next.habitualId || '2j'

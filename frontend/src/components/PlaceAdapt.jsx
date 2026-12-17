@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, nameFor } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
-import { activeGymProfile, choosePlace, gymProfilesOf, habitualGymProfile, isPersonalPlace } from '../lib/gym-profile-model.js'
+import { activeGymProfile, choosePlace, gymProfilesOf, habitualGymProfile, inventoryOf, isPersonalPlace } from '../lib/gym-profile-model.js'
 import { COMPAT_LABELS } from '../lib/gym-inventory.js'
 import { itemLabel } from '../lib/gym-profiles.js'
 import { adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, placeAlternatives, suggestSwaps } from '../lib/routine-adapt.js'
@@ -108,7 +108,9 @@ export function placeGate(routine, go, { keepId = null, fixed = false, asked = f
   const done = (extra = {}) => go({ ...extra, placed: true })
   const where = () => open(close => <WhereSheet close={close} onDone={() => placeGate(routine, go, { keepId, fixed, asked: true })} />)
   if (S.gymProfiles?.ask && !asked) { where(); return }
-  if (!routine?.ex?.length || !checkRoutine(S, routine.ex).problems.length) { done(); return }
+  // Nobody has filled in the centre's equipment yet: its list of categories is a guess, not a reason to stop a workout. What is withdrawn is skipped, as always.
+  const place = activeGymProfile(S), unfilled = place.id === '2j' && !inventoryOf(S, place)
+  if (unfilled || !routine?.ex?.length || !checkRoutine(S, routine.ex).problems.length) { done(); return }
   if (keepsOriginal(S, keepId)) { done({ all: true }); return }
   open(close => <AdaptSheet routine={routine} fixed={fixed} keepId={keepId} close={close} onGo={done} onPlace={where} />)
 }

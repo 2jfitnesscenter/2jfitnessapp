@@ -117,3 +117,40 @@ describe('screens', () => {
     expect(all).toContain('Place not recorded'); expect(one).toContain('Last time here'); expect((one.match(/class="item"/g) || []).length).toBe(1)
   })
 })
+
+describe('who has never touched places, and other ways to start', () => {
+  const load = async inv => { const m = await import('../lib/gym-profile-model.js'); m.setOfficialGymInventory(inv); return m }
+  it('a first workout leaves no trace of a choice, so the AI keeps treating them as before', async () => {
+    await fresh({ gymProfiles: undefined })
+    sheets.startFlow('r1')
+    const { hasPlaceChoice } = await load(null)
+    expect(S().active.gym.id).toBe('2j'); expect(hasPlaceChoice(S())).toBe(false)
+  })
+  it('at 2J with nothing filled in, nothing is asked: what is not in its list is skipped as always', async () => {
+    const band = { id: '0976', sets: 3, reps: 12, mode: 'reps' }
+    await fresh({ gymProfiles: undefined, routines: [{ ...clone(routine), ex: [...clone(routine.ex), band] }] })
+    const { checkRoutine } = await import('../lib/routine-adapt.js')
+    expect(checkRoutine(S(), S().routines[0].ex).problems).toHaveLength(1)      // the case is real: a band is not in the bundled list
+    sheets.startFlow('r1')
+    expect(ui.getState().sheets.filter(s => s.render)).toHaveLength(0); expect(S().active.entries.length).toBeGreaterThanOrEqual(2)
+  })
+  it('a past workout keeps every exercise and weight as written, whatever 2J can load', async () => {
+    await fresh()
+    await load({ bars: { olympic: 20 }, plates: { 20: 2 }, items: { barbell: {} } })
+    sheets.beginPastWorkout('r1', '2026-12-01', '18:00', 45)
+    expect(S().active.entries.map(e => e.id)).toEqual(['0025', DB])
+    expect(S().active.entries[0].sets.filter(x => x.type !== 'warmup').map(x => x.w)).toEqual([80, 80, 80])
+  })
+  it('Premium: keeping the original keeps the blocks this place cannot do', async () => {
+    await fresh({ gymProfiles: { activeId: '2j' } }); (await import('../lib/exercises.js')).setUnavailableEquipment(['barbell'])
+    const { premiumEntries } = await import('../lib/premium-session.js')
+    const plan = { title: 'x', blocks: [{ kind: 'cfg', exercise: '0025', cfg: { id: '0025', sets: 3, reps: 8, mode: 'reps' } }] }
+    expect(premiumEntries(S(), plan)).toHaveLength(0); expect(premiumEntries(S(), plan, { all: true }).map(e => e.id)).toEqual(['0025'])
+  })
+  it('a machine being named is never stored without a name, and typing one is not trimmed on screen', async () => {
+    const { named } = await import('../components/PlaceInventory.jsx')
+    const v = { availableEquipment: [], inventory: { items: { 'x-1': { name: ' ', max: 80 }, m_leg_press: {} } } }
+    expect(named(v).inventory.items['x-1']).toMatchObject({ max: 80 }); expect(named(v).inventory.items['x-1'].name.trim()).not.toBe('')
+    const typing = { availableEquipment: [], inventory: { items: { 'x-1': { name: 'Prensa ' } } } }; expect(named(typing)).toBe(typing)
+  })
+})

@@ -643,7 +643,8 @@ function ActiveWorkout() {
     update(s => {
       const e = s.active.entries[idx]
       // A stand-in picked because of the place is for today only: it is never offered as a change to the routine.
-      const swaps = e.sub?.why === 'place' ? {} : (s.active.swaps ||= {})
+      const ofToday = !!e.sub && !(idx in (s.active.swaps || {}))       // this slot already holds a stand-in of that kind, however many times it changes
+      const swaps = ofToday ? {} : (s.active.swaps ||= {})
       if (!(idx in swaps)) swaps[idx] = e.id
       else if (swaps[idx] === newEx.id) delete swaps[idx]
       s.active.entries[idx] = swapLive(s, e, newEx.id, why)

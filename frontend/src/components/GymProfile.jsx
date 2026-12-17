@@ -8,7 +8,7 @@ import { EQUIPMENT } from '../lib/protocol/movements.js'
 import { activeGymProfile, gymProfilesOf, selectGymProfile, saveGymProfile, gymFilterDefault, exerciseAtPlace, itemLabel, DEFAULT_2J_EQUIPMENT } from '../lib/gym-profiles.js'
 import { canAddPlace, choosePlace, deletePlace, duplicatePlace, habitualGymProfile, inventoryOf, isPersonalPlace, moveSession, officialGymEquipment, officialGymInventory, placeNameTaken, planningGymProfile, renamePlace, savePlaceInventory, temporaryPlace } from '../lib/gym-profile-model.js'
 import { COMPAT_LABELS, inventoryIn } from '../lib/gym-inventory.js'
-import { PlaceContents, PlaceEditor } from './PlaceInventory.jsx'
+import { named, PlaceContents, PlaceEditor } from './PlaceInventory.jsx'
 import { SCOPES } from './PlaceAdapt.jsx'
 import Icon from './Icon.jsx'
 
@@ -35,7 +35,7 @@ function OfficialEquipmentEditor({ close }) {
   const leave = () => (dirty && !leaving ? setLeaving(true) : close())
   const save = async () => {
     setSaving(true); setError('')
-    try { await saveOfficialGymEquipment(draft.availableEquipment, draft.inventory ? { ...draft.inventory, unit } : null); close() }
+    try { const inv = named(draft).inventory; await saveOfficialGymEquipment(draft.availableEquipment, inv ? { ...inv, unit } : null); close() }
     catch (e) { setError(e.message || t('Could not save official equipment')) }
     finally { setSaving(false) }
   }
@@ -79,10 +79,17 @@ function SaveStatus({ touched }) {
   return <p className={'place-save ' + cls} role="status"><Icon name={icon} />{t(text)}</p>
 }
 function PersonalEquipmentEditor({ profile, S, update }) {
-  const [touched, setTouched] = useState(false)
+  // The screen keeps exactly what is being typed ("Press ", a maximum that is still "3"); what is stored is the cleaned version of each step.
+  const stored = { availableEquipment: profile.availableEquipment, inventory: inventoryOf(S, profile) }, mark = JSON.stringify(stored)
+  const [draft, setDraft] = useState({ value: stored, mark }), touched = draft.touched
+  if (draft.mark !== mark) setDraft({ value: stored, mark, touched })       // changed from another device while it was open
   return <div className="gym-personal-equipment">
-    <PlaceEditor value={{ availableEquipment: profile.availableEquipment, inventory: inventoryOf(S, profile) }} unit={S.unit || 'kg'} status={<SaveStatus touched={touched} />}
-      onChange={next => { setTouched(true); update(s => { savePlaceInventory(s, profile.id, next) }) }} />
+    <PlaceEditor value={draft.value} unit={S.unit || 'kg'} status={<SaveStatus touched={touched} />}
+      onChange={next => {
+        update(s => { savePlaceInventory(s, profile.id, named(next)) })
+        const now = useStore.getState().S, p = gymProfilesOf(now).find(x => x.id === profile.id)
+        setDraft({ value: next, touched: true, mark: JSON.stringify({ availableEquipment: p.availableEquipment, inventory: inventoryOf(now, p) }) })
+      }} />
   </div>
 }
 

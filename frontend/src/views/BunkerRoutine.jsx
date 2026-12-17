@@ -16,9 +16,10 @@ import Icon from '../components/Icon.jsx'
 
 // A brand-new session for `routine`, built with the exact same shared helper the phone app's beginWorkout() uses
 // (lib/progression.js's buildRoutineEntries) — hidden exercises, supersets, progression and buildSets() behave identically here.
+export const BUNKER_PLACE = { id: '2j', name: '2J Fitness Center', type: 'official' }      // the kiosk stands in the centre
 export function buildBunkerActive(S, routine) {
   return {
-    id: uid(), d: todayISO(), start: Date.now(), routineId: routine.id,
+    id: uid(), d: todayISO(), start: Date.now(), gym: BUNKER_PLACE, routineId: routine.id,
     name: routine.name, bw: null, cur: 0,
     entries: buildRoutineEntries(S, routine),
     ...(guidedBlocksOf(routine).length ? { guidedBlocks: guidedBlocksOf(routine) } : {}),

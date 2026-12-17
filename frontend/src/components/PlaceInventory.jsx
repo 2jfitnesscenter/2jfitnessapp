@@ -28,6 +28,13 @@ export function loadsText(i, unit) {
 }
 const nameOf = (id, i) => (isOwnItem(id) ? i?.name : t(ITEM_BY_ID[id]?.label || id))
 
+/** What is stored never has a machine without a name: while it is being typed, the empty field stays only on screen. */
+export const named = value => {
+  const items = value.inventory?.items
+  if (!items || !Object.entries(items).some(([id, i]) => isOwnItem(id) && !i.name?.trim())) return value
+  return { ...value, inventory: { ...value.inventory, items: Object.fromEntries(Object.entries(items).map(([id, i]) => [id, isOwnItem(id) && !i.name?.trim() ? { ...i, name: t('My machine') } : i])) } }
+}
+
 function WeightList({ value = [], unit, onChange }) {
   const [text, setText] = useState(''), [range, setRange] = useState({ from: null, to: null, step: null })
   const add = list => onChange([...new Set([...value, ...list])].filter(n => n > 0 && n <= 1000).sort((a, b) => a - b).slice(0, 80))

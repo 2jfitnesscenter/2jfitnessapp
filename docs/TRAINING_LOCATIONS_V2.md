@@ -23,7 +23,7 @@ Cada lugar tiene su material, sus cargas y su estado. La sesión se comprueba co
 `S.gymProfiles` (clave ya sincronizada; Sync V2 no cambia):
 
 - Como antes: `activeId`, `overrides`, `custom[{id,name,type,availableEquipment}]`.
-- Nuevo, todo opcional: `details[placeId]` = inventario; `temp` = `{id, scope:'workout'|'today', until}`; `habitualId`; `used`; `ask`; `keep`.
+- Nuevo, todo opcional: `details[placeId]` = inventario; `temp` = `{id, scope:'workout'|'today', until}`; `habitualId`; `ask`.
 - Inventario: `{ unit, rev, known[], items:{[id]:{status,min,max,step,loads,count}}, bars, plates, ex }`. `known` = secciones cuya lista está completa.
 - La sesión y el entreno terminado llevan `gym:{id,name,type,rev?,temp?}`; un ejercicio sustituido lleva `sub:{from,why}`.
 
@@ -43,6 +43,9 @@ El inventario de 2J vive en el servidor, en el mismo archivo que las categorías
 6. Bunker usa siempre el inventario de 2J.
 7. A la IA le llegan material, cargas y averías, nunca nombres de lugares. Si propone algo que no hay, se le pide una vez que lo corrija; si insiste, vale su respuesta y la app ofrece el cambio al empezar.
 8. El personal ve el tipo de lugar de un entreno ajeno, no el nombre que le puso el socio.
+
+9. Mientras nadie haya rellenado el inventario de 2J, allí no se pregunta nada: lo retirado se salta con aviso, como siempre. Y a quien nunca ha elegido lugar (`hasPlaceChoice`) la IA no le filtra la biblioteca.
+10. Al registrar un entreno pasado, los pesos y ejercicios quedan como están escritos.
 
 ## Vuelta atrás
 
