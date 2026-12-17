@@ -1,13 +1,13 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Centros de entrenamiento V2 — 2026-12-17 (rama `feat/training-locations-v2-centers`, SIN desplegar)
+## Centros de entrenamiento V2 — 2026-12-17 (producción `45dee63`, rollback `32aaedf`; en `main`)
 
 - Diseño, datos y reglas en `docs/TRAINING_LOCATIONS_V2.md`. Pruebas en `lib/training-places.test.js`, `views/place-gate.test.jsx` y `api/test/place-gate.test.js`.
 - Todo inicio de rutina pasa por `placeGate` (`PlaceAdapt.jsx`): un camino nuevo para empezar debe usar `startFlow`, no crear `S.active` a mano.
 - El lugar de una sesión es `S.active.gym`, fijado al empezar; `activeGymProfile(S)` ya lo tiene en cuenta. Para planificar (IA, rutinas) se usa `planningGymProfile(S)`.
 - El inventario de 2J está vacío hasta que el administrador lo rellene: mientras tanto todo funciona por categorías, como antes.
 
-## Aspecto nuevo y carga ligera — 2026-12-16 (producción `32aaedf`, rollback `3ff54c8`; en `main`)
+## Aspecto nuevo y carga ligera — 2026-12-16 (versión `32aaedf`, rollback `3ff54c8`; en `main`)
 
 - `src/appearance.css` es la última hoja (`main.jsx`) y contiene el rediseño; fuentes y foto en `src/look/` (DM Sans y Barlow Condensed, OFL; foto derivada de una de dominio público). Sin Google Fonts. Reglas fijadas en `lib/appearance.test.js`.
 - Solo Inicio, Entrenar y acceso van en el arranque; el resto con `screen()` (`lib/screen.jsx`) y precarga a los 4 s. El CSS de componentes se importa en `screen-styles.js`, en orden fijo: no importar CSS desde una pantalla, cambia el orden de la cascada.
