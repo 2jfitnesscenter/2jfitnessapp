@@ -1,5 +1,13 @@
 # Changelog
 
+### Centros de entrenamiento: correcciones (2026-12-17, sin desplegar)
+
+- Entrenar en un sitio con poco peso ya no baja el plan en los demás: tras una semana de hotel con mancuernas de 12 kg, en 2J se sigue desde los 30.
+- Al mover un entreno a otro lugar, lo pendiente toma las cargas de ese lugar y se ofrece cambiar lo que allí no se puede hacer. Lo hecho no se toca.
+- Al cambiar un ejercicio con series hechas, esas series se quedan en el ejercicio con el que se hicieron. Antes pasaban al nuevo y podían dar un récord falso.
+- El editor del equipamiento oficial avisa también con el botón Atrás y con Escape: ya no se pierden los cambios sin guardar.
+- El Búnker deja de recibir el nombre de los lugares propios del socio, y el constructor del entrenador comprueba el material del lugar del socio, no el del entrenador.
+
 ### Centros de entrenamiento inteligentes (2026-12-17, desplegado en `45dee63`)
 
 - Cada lugar guarda su material con detalle: máquinas concretas, pesos que hay, discos, barras y lo que está averiado. El de 2J lo rellena el administrador para todos.

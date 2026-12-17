@@ -1,5 +1,11 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Correcciones de Centros V2 — 2026-12-17 (rama `feat/training-locations-v2` sobre `3eb6891`; sin desplegar)
+
+- `entry.cap {from,to}`: el lugar no daba el peso del plan. Toda lectura que elija carga usa `sessionsFor` o `lastLoadEntryFor`, que ya lo tienen en cuenta; `lastEntryFor` es solo para mostrar.
+- Cambiar un ejercicio en una sesión: siempre `swapInSession` (`routine-adapt.js`), no `swapLive` ni `swapEntryExercise` a mano.
+- Cerrar una hoja desde fuera: `dismissSheet`, no `closeSheet` (respeta `locked` y `guard`).
+
 ## Centros de entrenamiento V2 — 2026-12-17 (producción `45dee63`, rollback `32aaedf`; en `main`)
 
 - Diseño, datos y reglas en `docs/TRAINING_LOCATIONS_V2.md`. Pruebas en `lib/training-places.test.js`, `views/place-gate.test.jsx` y `api/test/place-gate.test.js`.
