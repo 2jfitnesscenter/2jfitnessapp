@@ -253,8 +253,11 @@ export function clearRescheduleAtDate(dayPlan, date) {
   return next
 }
 
+/** Where it was done, as it was called then: a later rename, edit or deletion of the place never rewrites a finished workout. */
+export const placeMetadata = active => (active?.gym?.id ? { gym: { id: active.gym.id, name: active.gym.name, type: active.gym.type, ...(active.gym.rev ? { rev: active.gym.rev } : {}) } } : {})
 export function sessionHistoryMetadata(active) {
   return {
+    ...placeMetadata(active),
     ...(active?.sessionPlan ? { sessionPlan: active.sessionPlan } : {}),
     ...(active?.rescheduledFrom ? { rescheduledFrom: active.rescheduledFrom } : {})
   }

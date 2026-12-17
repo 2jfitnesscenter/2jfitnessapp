@@ -304,7 +304,7 @@ export function buildSets(S, cfg) {
   // than the one before. Only the prefilled targets change; the first set is untouched.
   // An owned dumbbell rack (Settings → Training) snaps the ramp and back-off loads onto the pairs
   // the member has; null otherwise, so the plate rounding below is unchanged for everyone else.
-  const snap = dumbbellSnapFor(S, EXIDX[cfg.id]?.eq)
+  const snap = dumbbellSnapFor(S, EXIDX[cfg.id])
   // Pyramid sets (optional, `cfg.pyramid === true`, off by default): the working loads climb to a
   // peak and come back down (pyramidWeights). The peak is the heaviest prefilled load, so a stored
   // pyramid reproduces itself. It takes the place of back-off when both are on. Absent → untouched.

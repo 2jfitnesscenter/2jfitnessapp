@@ -13,6 +13,8 @@ export const CHANGELOG = [
   {
     version: null, date: null,
     items: [
+      'Training places with their real equipment: weights that exist there, and your workout adapted when something is missing',
+      'Choose a place for one workout, for today or as your usual one, and see your history by place',
       'A new look: sporty type, a Home cover with a photo, and livelier sets and records',
       'The app opens much sooner the first time',
       'Opening the app without a connection always starts the app',

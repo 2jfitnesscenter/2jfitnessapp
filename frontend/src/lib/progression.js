@@ -17,10 +17,11 @@
 // So a session that fell apart can never advance the load as though it had succeeded.
 
 import { modeOf, workingSets, workingLoadEvidence, buildSets, cleanupSg, defaultConfig } from './history.js'
-import { EXIDX, isUnavailable } from './exercises.js'
+import { EXIDX, isHidden } from './exercises.js'
+import { skippedHere } from './gym-profiles.js'
 import { exResolverOf } from './exercise-merge.js'
 import { bestTestedOneRM, pctForReps } from './onerm.js'
-import { realizableToward, stepWeight } from './equipment.js'
+import { realizableToward, stepWeight, fitLoad, fitEntry } from './equipment.js'
 import { effortStats, effortSignal } from './autoreg.js'
 import { activeDeload } from './fatigue.js'
 import { todayISO, fmtNum } from './format.js'
@@ -107,16 +108,16 @@ function snap(v, step) {
 // limit) keeps the policy's own number, as before. Routines and the targets of finished workouts
 // are never touched — this only shapes the prescription derived for a session.
 function loadable(S, cfg, from, target) {
-  const eq = EXIDX[cfg.id]?.eq
+  const eq = EXIDX[cfg.id]
   if (from == null) {
     const up = realizableToward(S, eq, 0, target)
-    if (up == null) return target
+    if (up == null) return fitLoad(S, eq, target)
     const down = stepWeight(S, eq, up, -1)
     return down < up && target - down < up - target ? down : up
   }
   const r = realizableToward(S, eq, from, target)
   if (r != null) return r
-  return stepWeight(S, eq, from, target > from ? 1 : -1) === from ? from : target
+  return stepWeight(S, eq, from, target > from ? 1 : -1) === from ? from : fitLoad(S, eq, target)
 }
 // `by` more than `from`, on a load the equipment has. From a load off the step's grid (22.5 with steps of 5) rounding the sum can go up (30) and
 // loadable() up again (32.5), which doubled the jump: the plain sum is tried too and the smaller increase wins.
@@ -416,7 +417,7 @@ export function nextPrescription(S, cfg, routine) {
   const latest = sessionsFor(S, cfg.id, cfg).filter(s => s.mode === 'reps').at(-1)
   if (!latest?.weights?.length || latest.weights.every(w => w === latest.weight)) return p
   const offset = p.weight - latest.weight
-  const eq = EXIDX[cfg.id]?.eq
+  const eq = EXIDX[cfg.id]
   return { ...p, weights: latest.weights.map(w => offset === 0 ? w : (realizableToward(S, eq, w, Math.max(0, w + offset)) ?? w)) }
 }
 
@@ -463,13 +464,14 @@ export function targetForPrescription(cfg, plan) {
 // sheets.jsx's beginWorkout/beginPastWorkout; pulled out here so a THIRD caller (the Bunker
 // kiosk building today's session for whoever just checked in) reuses the exact same logic
 // instead of a hand-rolled approximation that quietly skips progression, supersets and cardio.
-export function buildRoutineEntries(S, routine) {
-  const usable = (routine ? routine.ex : []).filter(cfg => !isUnavailable(cfg.id)).map(cfg => ({ ...cfg }))
+// `all`: the member has seen what this place lacks and chose to keep the workout as it is — only exercises the centre has hidden are left out.
+export function buildRoutineEntries(S, routine, { all = false } = {}) {
+  const usable = (routine ? routine.ex : []).filter(cfg => !(all ? isHidden(cfg.id) : skippedHere(S, cfg.id))).map(cfg => ({ ...cfg }))
   cleanupSg(usable)
   return usable.map(cfg => {
     const plan = nextPrescription(S, cfg, routine)
     // A plan can change the working-set count (triple progression); build the sets to match.
-    return withDeload(S, { id: cfg.id, sg: cfg.sg, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, plan.sets != null ? { ...cfg, sets: plan.sets } : cfg), plan) })
+    return fitEntry(S, withDeload(S, { id: cfg.id, sg: cfg.sg, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, plan.sets != null ? { ...cfg, sets: plan.sets } : cfg), plan) }))
   })
 }
 
@@ -484,7 +486,7 @@ export function withDeload(S, entry, today = todayISO()) {
   if (!d) return entry
   const work = (entry.sets || []).filter(s => !s.done && s.type !== 'warmup' && s.type !== 'drop')
   const keep = Math.max(1, Math.round(work.length * (1 - d.volumeCut)))
-  const eq = EXIDX[entry.id]?.eq
+  const eq = EXIDX[entry.id]
   let seen = 0
   const sets = (entry.sets || []).flatMap(s => {
     if (s.done || s.type === 'warmup' || s.type === 'drop') return [s]
@@ -513,5 +515,5 @@ export function withDeload(S, entry, today = todayISO()) {
 export function buildFreeEntry(S, exId, routine) {
   const cfg = { id: exId, ...defaultConfig(exId) }
   const plan = nextPrescription(S, cfg, routine || null)
-  return { id: cfg.id, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, cfg), plan) }
+  return fitEntry(S, { id: cfg.id, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(S, cfg), plan) })
 }

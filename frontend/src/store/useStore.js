@@ -11,7 +11,7 @@ import { registerCustom, setHiddenExercises, setUnavailableEquipment } from '../
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
 import { daysSinceBioimpedance } from '../lib/measurements.js'
-import { setCachedOfficialGymEquipment } from '../lib/gym-profiles.js'
+import { setCachedOfficialGym } from '../lib/gym-profiles.js'
 import { applyConfigOverlay, restoreCachedOverlay } from '../lib/library/overlay-sync.js'
 import { useGuided } from '../lib/guided-api.js'
 import { setAdminFeatures } from '../lib/features.js'
@@ -327,18 +327,18 @@ export const useStore = create((set, get) => {
     async refreshGymProfileConfig() {
       try {
         const config = await api('/api/config')
-        if (Array.isArray(config.gymProfile?.availableEquipment)) setCachedOfficialGymEquipment(config.gymProfile.availableEquipment)
+        setCachedOfficialGym(config.gymProfile)
         setHiddenExercises(config.hiddenExercises); setUnavailableEquipment(config.unavailableEquipment)
         applyConfigOverlay(config); useGuided.getState().notifyRev(config.guidedRev)
         set({ config, gymProfileRevision: get().gymProfileRevision + 1 })
         return true
       } catch { return false }
     },
-    async saveOfficialGymEquipment(availableEquipment) {
-      const result = await api('/api/admin/gym-profile/official', { method: 'POST', body: JSON.stringify({ availableEquipment }) })
-      const clean = setCachedOfficialGymEquipment(result.availableEquipment)
+    async saveOfficialGymEquipment(availableEquipment, inventory = null) {
+      const result = await api('/api/admin/gym-profile/official', { method: 'POST', body: JSON.stringify({ availableEquipment, inventory }) })
+      setCachedOfficialGym(result)
       set({ gymProfileRevision: get().gymProfileRevision + 1 })
-      return clean
+      return result.availableEquipment
     },
     setGuest(v) { if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest'); set({}) },
 
@@ -495,7 +495,7 @@ export const useStore = create((set, get) => {
       // Instance capabilities are public and needed whether or not anyone is signed in.
       try {
         const config = await api('/api/config')
-        if (Array.isArray(config.gymProfile?.availableEquipment)) setCachedOfficialGymEquipment(config.gymProfile.availableEquipment)
+        setCachedOfficialGym(config.gymProfile)
         applyConfigOverlay(config); useGuided.getState().notifyRev(config.guidedRev)
         set({ config, gymProfileRevision: get().gymProfileRevision + 1 })
         setHiddenExercises(config.hiddenExercises)

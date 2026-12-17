@@ -22,7 +22,7 @@ import WorkoutCover from '../components/WorkoutCover.jsx'
 import GymProfile, { GymFilterChip, useGymFilter } from '../components/GymProfile.jsx'
 import GuidedProgramPhoto from '../components/GuidedProgramPhoto.jsx'
 import Icon from '../components/Icon.jsx'
-import { gymRoutineCompatibility, gymRoutineFits } from '../lib/gym-profiles.js'
+import { gymRoutineCompatibility, gymRoutineFits, placeNow } from '../lib/gym-profiles.js'
 import { RoutineCard, FIT_LABEL, Rail, CollectionTile, PartsTimeline, FiltersSheet, AssignSheet, CurateSheet, Heart, gearText, lookup } from '../components/train2j/parts.jsx'
 
 const QUICK = [
@@ -252,7 +252,7 @@ export function Train2JDetail() {
     <p>{t('It may have been withdrawn from the 2J library.')}</p><button className="btn plain" onClick={() => nav('/train2j')}>{t('Back to Train with 2J')}</button></div></div>
   const gear = gearKinds(r, lookup)
   const fit = gymRoutineCompatibility(S, r)
-  const unavailable = [...new Set((r.ex || []).map(e => EXIDX[e.id]?.eq).filter(q => q && isEquipmentUnavailable(q)))]
+  const unavailable = [...new Set((r.ex || []).map(e => EXIDX[e.id]?.eq).filter(q => q && placeNow(S).profile.id === '2j' && isEquipmentUnavailable(q)))]
   const blocked = clash.length > 0
   const saved = (S.routines || []).find(x => x.from2j?.id === r.id)
   const save = () => {

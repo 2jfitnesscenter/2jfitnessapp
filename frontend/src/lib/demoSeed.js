@@ -56,6 +56,23 @@ const at = (date, h, m) => { const d = new Date(date); d.setHours(h, m, 0, 0); r
 // straddle two points and average itself away in both.
 const monday = date => { const d = new Date(date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(12, 0, 0, 0); return +d }
 
+// Made-up places, to try the app where there is not everything: a home with a few dumbbells and a bench, a small hotel gym and another gym with its own machines.
+// The centre itself is left as it comes: what it really has is for its admin to say.
+const GYM = { id: 'gym-demo', name: 'Gimnasio Norte', type: 'other' }
+const demoPlaces = () => ({
+  activeId: '2j', habitualId: '2j',
+  overrides: { home: ['bodyweight', 'dumbbell', 'band'], hotel: ['bodyweight', 'dumbbell', 'treadmill'] },
+  custom: [{ ...GYM, availableEquipment: ['bodyweight', 'barbell', 'dumbbell', 'cable', 'selectorized', 'plate_loaded'] }],
+  details: {
+    home: { unit: 'kg', rev: 1, known: ['bench'], items: { dumbbell: { loads: [5, 10, 15, 20] }, adjustable_bench: {} } },
+    hotel: { unit: 'kg', rev: 1, known: ['bench', 'machine'], items: { dumbbell: { loads: [2, 4, 6, 8, 10, 12] }, flat_bench: {} } },
+    [GYM.id]: { unit: 'kg', rev: 2, known: ['machine'], bars: { olympic: 20 }, plates: { 20: 4, 10: 4, 5: 2, 2.5: 2 },
+      items: { flat_bench: {}, adjustable_bench: {}, rack: {}, m_leg_press: { min: 20, max: 300, step: 10 }, m_leg_extension: { min: 5, max: 80, step: 5 }, m_seated_leg_curl: { min: 5, max: 80, step: 5 }, m_chest_press: { status: 'maint' }, m_lat_pulldown: { min: 10, max: 90, step: 5 } } },
+  },
+})
+// The first weeks come from before places were recorded; after that, one session in four is at the other gym.
+const placeOfSession = i => (i < 8 ? null : i % 4 === 0 ? { ...GYM, rev: 2 } : { id: '2j', name: '2J Fitness Center', type: 'official' })
+
 // A full example profile: 12 weeks of Mon/Wed/Fri sessions on the starter plan, with linear
 // progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
 // per-set effort ratings on most (not all) of it.
@@ -134,6 +151,8 @@ export function buildDemoState() {
       entries,
       prs: weekIdx === 0 ? [] : prs   // the very first session isn't a PR party
     }
+    const gym = placeOfSession(workouts.length)
+    if (gym) w.gym = gym
     w.vol = entries.reduce((v, e) => v + e.sets.reduce((n, s) => n + s.w * s.r, 0), 0)
     workouts.push(w)
   }
@@ -154,6 +173,7 @@ export function buildDemoState() {
     dayPlan,
     workouts, bodyweight, exWeights,
     targetW: TARGET_W,
+    gymProfiles: demoPlaces(),
     // The history is rated, so the demo turns the column on and the stats get a scale to
     // label their aggregates with instead of guessing one (see displayScale).
     effort: 'rir'

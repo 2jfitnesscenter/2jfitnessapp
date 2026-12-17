@@ -300,11 +300,12 @@ export function RulerSlider({ value, min, max, step = 1, minorEvery = 1, majorEv
 
 /* ============================ checkbox ============================ */
 
-export function Check({ checked, onChange, className = '', size }) {
+export function Check({ checked, onChange, className = '', size, label }) {
   return (
     <button
       role="checkbox"
       aria-checked={!!checked}
+      aria-label={label}
       className={'chk' + (checked ? ' on' : '') + ' ' + className}
       style={size ? { width: size, height: size } : null}
       onClick={() => onChange(!checked)}

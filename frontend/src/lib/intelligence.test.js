@@ -52,6 +52,11 @@ describe('Intelligence 2J deterministic signals', () => {
     expect(types(S)).toContain('EQUIPMENT_CONFLICT')
     expect(S.routines[0].ex[0].id).toBe('0025')
   })
+  it('an exercise already swapped for this place today is not proposed again', () => {
+    const S = state([], { routines: [{ id: 'r1', ex: [{ id: '0025' }] }], gymProfiles: { activeId: 'home', overrides: { home: ['bodyweight', 'dumbbell'] } }, active: { routineId: 'r1', entries: [{ id: '0405', sub: { from: '0025', why: 'place' }, sets: [] }] } })
+    expect(types(S)).not.toContain('EQUIPMENT_CONFLICT')
+    expect(types({ ...S, active: { routineId: 'r1', entries: [{ id: '0025', sets: [] }] } })).toContain('EQUIPMENT_CONFLICT')
+  })
   it('recognizes return after a gap and suppresses stale progression cards', () => {
     const S = state([workout('2026-08-01'), workout('2026-08-08')])
     expect(types(S)).toContain('RETURN_AFTER_GAP')

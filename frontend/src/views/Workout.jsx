@@ -5,7 +5,7 @@ import GymProfile, { GymCompatibility } from '../components/GymProfile.jsx'
 import { compatibleWithGym } from '../lib/gym-profiles.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
-import { effectiveRoutine, workingSets, lastEntryFor, bestWeightFor, trackedWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, swapForBusy, effortOf, feelFor, effortColor, EFFORT_COLOR_VAR, fmtSec } from '../lib/history.js'
+import { effectiveRoutine, workingSets, lastEntryFor, bestWeightFor, trackedWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, effortOf, feelFor, effortColor, EFFORT_COLOR_VAR, fmtSec } from '../lib/history.js'
 import { supersetGroupInfo, supersetLabel } from '../lib/superset-colors.js'
 import { fmtNum, fmtDate, todayISO, exCount, DAYN, ageFrom } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
@@ -27,7 +27,8 @@ import { cardioWorkoutReference } from '../lib/cardio-tests.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { zoneOfSet } from '../lib/training-zones.js'
 import { isOverloadSet, isPotentialPR, recommendationFor, acceptRecommendation, keepPlan } from '../lib/overload.js'
-import { dumbbellSnapFor } from '../lib/equipment.js'
+import { dumbbellSnapFor, fitEntry } from '../lib/equipment.js'
+import { swapLive } from '../lib/routine-adapt.js'
 import { FEELINGS, FEELING_LABEL, feedbackIndex, nextSetSuggestion, setFeeling, acceptSuggestion, keepPlannedLoad } from '../lib/set-feedback.js'
 import { musclesOf, muscleOptsOf, MUSCLE_GROUPS } from '../lib/muscles.js'
 import { weeklyGroupVolumeFinished, weeklyGroupVolumeActive, primaryGroupOf, landmarksFor } from '../lib/rp-volume.js'
@@ -224,7 +225,7 @@ function SetFeedback({ entryIdx }) {
   const i = feedbackIndex(entry, mode)
   if (i < 0) return null
   const set = entry.sets[i]
-  const sug = nextSetSuggestion(S, entry, i, exOr(entry.id).eq)
+  const sug = nextSetSuggestion(S, entry, i, exOr(entry.id))
   const mut = fn => update(s => { fn(s.active.entries[entryIdx]) }, true)
   return <div className="setfb" role="group" aria-label={t('How did that set feel?')}>
     <div className="setfb-q">{t('How did set {0} feel?', setBadge(entry.sets, i))}</div>
@@ -634,28 +635,29 @@ function ActiveWorkout() {
   })
   const openSetType = (idx, i) => setTypeSheet(A.entries[idx].sets[i].type, type => setType(idx, i, type), () => removeSetAt(idx, i))
 
-  // Swap one exercise for another mid-session without touching the routine — target, plan and
-  // sets carry over; `active.swaps` remembers the ORIGINAL id per slot so finishWorkout can offer
+  // Swap one exercise for another mid-session without touching the routine — target and sets
+  // carry over (what is left takes the new exercise's own last weight, lib/routine-adapt.js swapLive); `active.swaps` remembers the ORIGINAL id per slot so finishWorkout can offer
   // to make the change stick in the routine.
-  const swapTo = (idx, newEx, makeEntry = e => ({ ...e, id: newEx.id })) => {
+  const swapTo = (idx, newEx, why) => {
     if (newEx.id === A.entries[idx].id) return
     update(s => {
       const e = s.active.entries[idx]
-      const swaps = (s.active.swaps ||= {})
+      // A stand-in picked because of the place is for today only: it is never offered as a change to the routine.
+      const swaps = e.sub?.why === 'place' ? {} : (s.active.swaps ||= {})
       if (!(idx in swaps)) swaps[idx] = e.id
       else if (swaps[idx] === newEx.id) delete swaps[idx]
-      s.active.entries[idx] = makeEntry(e)
+      s.active.entries[idx] = swapLive(s, e, newEx.id, why)
     })
     useUI.getState().toast(t('Replaced with {0}', nameFor(newEx)))
   }
-  const replaceExercise = idx => alternativesSheet(exOr(A.entries[idx].id), newEx => swapTo(idx, newEx))
+  const replaceExercise = idx => alternativesSheet(exOr(A.entries[idx].id), newEx => swapTo(idx, newEx, 'choice'))
   // Someone is on the machine: three things to do instead, or go on with the next exercise and come back.
   const machineBusy = idx => {
     const own = units.findIndex(u => u.includes(idx))
     const next = [...units.slice(own + 1), ...units.slice(0, own)].find(u => u.some(i => A.entries[i].sets.some(x => !x.done)))
     busyMachineSheet(exOr(A.entries[idx].id), {
       inSession: A.entries.map(e => e.id),
-      onPick: ex => swapTo(idx, ex, e => swapForBusy(S, e, ex.id)),
+      onPick: ex => swapTo(idx, ex, 'busy'),
       onMore: () => replaceExercise(idx),
       later: next ? { name: nameFor(exOr(A.entries[next[0]].id)), go: () => { update(s => { s.active.cur = next[0] }); setFocus(null); stopRest() } } : null,
     })
@@ -723,13 +725,13 @@ function ActiveWorkout() {
 
   // Intelligent progression V1 — offered before an exercise's first working set; accepting
   // changes only this session's unfinished sets, never the routine.
-  const recOf = idx => recommendationFor(S, A.entries[idx], exOr(A.entries[idx].id).eq, { past: A.past })
+  const recOf = idx => recommendationFor(S, A.entries[idx], exOr(A.entries[idx].id), { past: A.past })
   const decideRec = (idx, accept) => {
     const rec = recOf(idx)
     if (!rec) return
     update(s => {
       const e = s.active.entries[idx]
-      if (accept) acceptRecommendation(e, rec, s.unit, dumbbellSnapFor(s, exOr(e.id).eq))
+      if (accept) acceptRecommendation(e, rec, s.unit, dumbbellSnapFor(s, exOr(e.id)))
       else keepPlan(e, rec)
     })
   }
@@ -859,7 +861,7 @@ function ActiveWorkout() {
     <Button onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => update(s => {
       const full = { ...cfg, id: ex.id }
       const plan = nextPrescription(s, full, s.routines.find(r => r.id === s.active.routineId))
-      s.active.entries.push({ id: ex.id, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(s, full), plan) })
+      s.active.entries.push(fitEntry(s, { id: ex.id, target: targetForPrescription(cfg, plan), plan, sets: applyPrescription(buildSets(s, full), plan) }))
       s.active.cur = s.active.entries.length - 1
     }), null, S.routines.find(r => r.id === A.routineId)))} icon="plus">{t('Add exercise')}</Button>
     <div style={{ height: 10 }} />
