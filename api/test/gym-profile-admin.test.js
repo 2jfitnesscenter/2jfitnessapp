@@ -58,4 +58,30 @@ test('admin changes persist in one global file and are read by every client afte
   assert.deepEqual((await req('GET', '/api/config')).body.gymProfile.availableEquipment, ['bodyweight', 'smith'])
 })
 
+test('23 · the detailed inventory: only an admin writes it, everyone reads it, it survives a restart and an older app saving only the categories', async () => {
+  const endpoint = '/api/admin/gym-profile/official', body = { availableEquipment: ['bodyweight', 'selectorized'], inventory: { items: { m_leg_press: { status: 'out', min: 10, max: 200, step: 10 }, invented: {} }, plates: { 20: 8 } } }
+  for (const [uid, status] of [[undefined, 401], ['member', 403], ['trainer', 403]]) assert.equal((await req('POST', endpoint, uid, body)).status, status)
+  assert.equal((await req('GET', '/api/config')).body.gymProfile.inventory, undefined)
+  assert.equal((await req('POST', endpoint, 'admin', { ...body, inventory: 'all' })).status, 400)
+  const saved = await req('POST', endpoint, 'admin', body)
+  assert.equal(saved.status, 200); assert.equal(saved.body.inventory.rev, 1); assert.equal(saved.body.inventory.items.invented, undefined)
+  const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped; await start()
+  const read = (await req('GET', '/api/config', 'member')).body.gymProfile.inventory
+  assert.deepEqual(read.items.m_leg_press, { status: 'out', min: 10, max: 200, step: 10 }); assert.deepEqual(read.plates, { 20: 8 })
+  await req('POST', endpoint, 'admin', { availableEquipment: ['bodyweight'] })
+  const after = (await req('GET', '/api/config')).body.gymProfile
+  assert.deepEqual(after.availableEquipment, ['bodyweight']); assert.equal(after.inventory.items.m_leg_press.status, 'out')
+  await req('POST', endpoint, 'admin', { availableEquipment: ['bodyweight'], inventory: null })
+  assert.equal((await req('GET', '/api/config')).body.gymProfile.inventory, undefined)
+})
+
+test('staff reading a member’s workouts see the kind of place, never the name the member gave it', async () => {
+  fs.writeFileSync(path.join(dir, 'state-member.json'), JSON.stringify({ workouts: [
+    { id: 'a', d: '2026-12-01', entries: [], gym: { id: 'gym-x', name: 'Casa de mis padres', type: 'custom', rev: 3 } }, { id: 'b', d: '2026-12-02', entries: [], gym: { id: '2j', name: '2J Fitness Center', type: 'official' } }, { id: 'c', d: '2026-12-03', entries: [] }] }))
+  const r = await req('GET', '/api/admin/user?id=member', 'admin')
+  assert.equal(r.status, 200); assert.ok(!JSON.stringify(r.body).includes('Casa de mis padres'))
+  assert.deepEqual(r.body.workouts.map(w => w.gym), [undefined, { id: '2j', name: '2J Fitness Center', type: 'official' }, { id: 'private', type: 'custom' }])
+  assert.ok(fs.readFileSync(path.join(dir, 'state-member.json'), 'utf8').includes('Casa de mis padres'), 'the member’s own data is not changed')
+})
+
 after(() => { child?.kill() })

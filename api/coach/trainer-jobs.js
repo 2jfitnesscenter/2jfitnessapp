@@ -30,6 +30,7 @@ import { adapterFor } from './adapters/index.js';
 import * as payloadLib from './payload.js';
 import { buildPrompt, readState } from './jobs.js';
 import { generateWithRepair } from './ai-generate.js';
+import { placeGate } from './place-gate.js';
 import { aiLog, POLICIES, makeBudget } from './ai-run.js';
 import * as metrics from '../lib/ai-metrics.js';
 
@@ -195,7 +196,7 @@ async function execute(job) {
     const attempt = await generateWithRepair({
       flow: 'trainer-create', job: job.id, provider: 'claude', adapter, kind: 'create', payload, buildPrompt,
       args: { jobDir, env, model: trainerAI.modelOf(), effort: trainerAI.EFFORT, timeoutMs: TIMEOUT_MS },
-      policy, budget: makeBudget(policy, controller.signal), track, fallbacks: trainerAI.fallbacks(),
+      policy, budget: makeBudget(policy, controller.signal), track, fallbacks: trainerAI.fallbacks(), place: placeGate(S),
       onPhase: p => patch(job, { phase: p })
     });
     if (controller.signal.aborted) { track.finish(false); return; }       // discarded: nothing to report
