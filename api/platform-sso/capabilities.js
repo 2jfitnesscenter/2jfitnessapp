@@ -110,15 +110,37 @@ async function readBounded(response, maxBytes) {
 const RESTRICTION_REASONS = new Set(['ADMIN_SUSPENDED', 'TRAINING_LINK_REVOKED', 'TRAINING_LINK_MISSING']);
 
 /**
+ * 2J Hub F35 (decision H-152): outage margin. While Platform is UNREACHABLE, the last capabilities it verified for the person are kept
+ * for at most this long after that verification. Off (0) unless PLATFORM_OUTAGE_GRACE_HOURS says otherwise; never more than 24 h.
+ * A refusal, a contradiction or a known suspension is not an outage: those keep blocking at once, margin or not.
+ */
+export const MAX_OUTAGE_GRACE_MS = 24 * 60 * 60_000;
+/** The verification time stored on the user is refreshed at most this often (it is a write of the whole database), so after a restart the margin is between 23 h 45 min and 24 h. */
+export const GRANT_SAVE_EVERY_MS = 15 * 60_000;
+const LEVELS_WITH_GRANT = new Set(['full', 'autonomous', 'baseline']);
+/** A stored grant is only believed if it has exactly the shape this module writes (the database is a file: never trust it blindly). */
+export function validGrant(grant, { personId, trainingUserId, contract }) {
+  if (!grant || typeof grant !== 'object' || grant.personId !== personId || grant.trainingUserId !== trainingUserId || grant.contract !== contract) return false;
+  if (!LEVELS_WITH_GRANT.has(grant.level) || typeof grant.reasonCode !== 'string' || typeof grant.accessState !== 'string' || !Number.isFinite(grant.verifiedAtMs)) return false;
+  const caps = grant.capabilities;
+  return Boolean(caps) && typeof caps === 'object' && Object.keys(caps).length === CAPABILITY_NAMES.length && CAPABILITY_NAMES.every(name => typeof caps[name] === 'boolean');
+}
+
+/**
  * Safe-degradation view, used when no fresh Platform answer is available.
  *  - A known suspension / revoked link keeps blocking (it is never forgotten, even across restarts).
+ *  - Within the outage margin (off by default, at most 24 h after Platform last verified the person), that verified level is kept.
  *  - Otherwise only the free baseline is granted: paid capabilities are never granted without verification.
  *  - A user with no history at all and no known restriction is left to the caller (`null`): legacy/shadow users
  *    keep their current access; enforced users fall back to the baseline.
  */
-export function degradedView({ lastPayload, restriction, mode, contract = CAPABILITIES_V2 }) {
+export function degradedView({ lastPayload, restriction, mode, contract = CAPABILITIES_V2, grant = null, graceMs = 0, now = Date.now() }) {
   const reason = restriction?.reasonCode ?? (lastPayload && lastPayload.capabilityLevel === 'blocked' ? lastPayload.reasonCode : null);
   if (reason && RESTRICTION_REASONS.has(reason)) return { level: 'blocked', reasonCode: reason, capabilities: blockedCapabilities(), degraded: true, verified: false };
+  const graceUntil = grant ? grant.verifiedAtMs + Math.min(Math.max(graceMs, 0), MAX_OUTAGE_GRACE_MS) : 0;
+  if (grant && grant.verifiedAtMs <= now + MAX_CLOCK_SKEW_MS && now < graceUntil) {
+    return { level: grant.level, reasonCode: grant.reasonCode, accessState: grant.accessState, capabilities: { ...grant.capabilities }, degraded: true, verified: false, graceUntil: new Date(graceUntil).toISOString() };
+  }
   if (lastPayload || mode === 'enforced') return { level: 'baseline', reasonCode: 'FREE_BASELINE', capabilities: baselineCapabilities(contract), degraded: true, verified: false };
   return null;
 }
@@ -142,7 +164,8 @@ export const DEFAULT_BREAKER_BASE_MS = 2_000;
 const backoffSteps = base => [base, base * 2, base * 4, base * 6];
 const ALERT_EVERY_MS = 5 * 60_000;
 
-export function createCapabilitiesService({ config, now = Date.now, fetchImpl = globalThis.fetch, onRestriction = () => {}, onLinkLost = () => {}, onAlert = () => {}, timeoutMs = 3000, breakerBaseMs = DEFAULT_BREAKER_BASE_MS }) {
+export function createCapabilitiesService({ config, now = Date.now, fetchImpl = globalThis.fetch, onRestriction = () => {}, onLinkLost = () => {}, onAlert = () => {}, onGrant = () => {}, timeoutMs = 3000, breakerBaseMs = DEFAULT_BREAKER_BASE_MS, graceMs = 0 }) {
+  const grace = Number.isFinite(graceMs) ? Math.min(Math.max(graceMs, 0), MAX_OUTAGE_GRACE_MS) : 0;
   const BREAKER_BACKOFF_MS = backoffSteps(breakerBaseMs);
   const contract = config?.contract === CAPABILITIES_V21 ? CAPABILITIES_V21 : CAPABILITIES_V2;     // V2 unless the operator opted in; `config` is null while Platform is not configured
   const pairKey = (personId, trainingUserId) => `${personId}\n${trainingUserId}`;      // every memory below is partitioned by (person, Training user)
@@ -151,6 +174,7 @@ export function createCapabilitiesService({ config, now = Date.now, fetchImpl = 
   const rejections = new Map(); // pair -> { kind, reason, untilMs }
   const inflight = new Map();   // pair -> Promise
   const epochs = new Map();     // personId -> how many times a signed signal made us forget what we knew (an answer fetched before that is stale)
+  const grants = new Map();     // pair -> the last VERIFIED, not blocked, capabilities and when (outage margin, F35); also stored on the user to survive a restart
   const enabled = Boolean(config && config.baseUrl && config.keyId && config.secret);
   const breaker = { failures: 0, openUntil: 0, downSince: 0 };
   const lastAlert = new Map();
@@ -216,7 +240,7 @@ export function createCapabilitiesService({ config, now = Date.now, fetchImpl = 
     const rejected = rejections.get(key);
     if (rejected && rejected.untilMs > t) return rejectedView(rejected);
     if (!enabled) { alert('platform_not_configured', {}); return degraded(user, cached, mode); }
-    if (breaker.openUntil > t) return degraded(user, cached, mode);     // outage: no waiting on a service we already know is down
+    if (breaker.openUntil > t) return degraded(user, cached, mode, { outage: true });     // outage: no waiting on a service we already know is down
     const epoch = epochs.get(personId) ?? 0;
     let pending = inflight.get(key);
     if (!pending) { const own = fetchFromPlatform(personId).finally(() => { if (inflight.get(key) === own) inflight.delete(key); }); pending = own; inflight.set(key, pending); }
@@ -228,6 +252,7 @@ export function createCapabilitiesService({ config, now = Date.now, fetchImpl = 
     if (!problem) {
       breaker.failures = 0; breaker.openUntil = 0; breaker.downSince = 0; rejections.delete(key);
       cache.set(key, { payload: result.payload, expiresAtMs: Math.min(Date.parse(result.payload.expiresAt), received + MAX_CAPABILITY_CACHE_MS), fetchedAtMs: received });
+      remember(user, result.payload, received);
       const blocked = result.payload.capabilityLevel === 'blocked' ? { reasonCode: result.payload.reasonCode, at: new Date(received).toISOString() } : null;
       if (blocked && !(user.platformRestriction?.reasonCode === blocked.reasonCode)) onRestriction(user, blocked);
       if (!blocked && user.platformRestriction) onRestriction(user, null);
@@ -239,17 +264,37 @@ export function createCapabilitiesService({ config, now = Date.now, fetchImpl = 
       if (!breaker.downSince) breaker.downSince = received;
       breaker.openUntil = received + BREAKER_BACKOFF_MS[Math.min(breaker.failures - 1, BREAKER_BACKOFF_MS.length - 1)];
       alert('platform_unreachable', { reason: problem.reason, downForMs: received - breaker.downSince });
-      return degraded(user, cached, mode);
+      return degraded(user, cached, mode, { outage: true });
     }
     // Rejection or inconsistency: the answer is a decision about this identity, not an outage. Fail closed, remember briefly, alert.
     const verdict = { kind: problem.kind, reason: problem.reason, untilMs: received + REJECTION_CACHE_MS };
     rejections.set(key, verdict);
+    dropGrant(user);                                             // Platform answered, and not with a usable verdict: nothing older may reopen access in a later outage
     alert(`platform_${problem.kind}`, { reason: problem.reason, personId });
     return rejectedView(verdict);
   }
 
-  function degraded(user, cached, mode) {
-    const view = degradedView({ lastPayload: cached?.payload, restriction: user.platformRestriction, mode, contract: contract });
+  /** The newest grant we hold for this (person, Training user): in memory (exact time) or stored on the user (survives a restart). */
+  function grantFor(user) {
+    const pair = { personId: user.personId, trainingUserId: user.id, contract };
+    const candidates = [grants.get(pairKey(user.personId, user.id)), user.platformGrant].filter(grant => validGrant(grant, pair));
+    return candidates.sort((a, b) => b.verifiedAtMs - a.verifiedAtMs)[0] ?? null;
+  }
+  function remember(user, payload, received) {
+    if (payload.capabilityLevel === 'blocked' || !grace) return dropGrant(user);
+    const grant = { personId: user.personId, trainingUserId: user.id, contract, level: payload.capabilityLevel, reasonCode: payload.reasonCode, accessState: payload.accessState, capabilities: { ...payload.capabilities }, verifiedAtMs: received };
+    grants.set(pairKey(user.personId, user.id), grant);
+    const stored = user.platformGrant, same = validGrant(stored, grant) && stored.level === grant.level && stored.reasonCode === grant.reasonCode && stored.accessState === grant.accessState && CAPABILITY_NAMES.every(name => stored.capabilities[name] === grant.capabilities[name]);
+    if (!same || received - stored.verifiedAtMs >= GRANT_SAVE_EVERY_MS) onGrant(user, grant);
+  }
+  function dropGrant(user) {
+    grants.delete(pairKey(user.personId, user.id));
+    if (user.platformGrant !== undefined) onGrant(user, null);
+  }
+
+  /** `outage`: Platform is configured but does not answer. Only then does the margin apply (an integration that is not configured is not an outage). */
+  function degraded(user, cached, mode, { outage = false } = {}) {
+    const view = degradedView({ lastPayload: cached?.payload, restriction: user.platformRestriction, mode, contract: contract, grant: grace && outage ? grantFor(user) : null, graceMs: grace, now: now() });
     return view ? { source: 'degraded', ...view } : null;
   }
   function rejectedView(verdict) {
@@ -264,7 +309,7 @@ export function createCapabilitiesService({ config, now = Date.now, fetchImpl = 
   /** Only for the pair the answer names (an answer with no Training user, a person who is not linked, cannot be primed: it is fetched for whoever asks). */
   const prime = (personId, payload) => payload.trainingSubject?.trainingUserId && cache.set(pairKey(personId, payload.trainingSubject.trainingUserId), { payload, expiresAtMs: Math.min(Date.parse(payload.expiresAt), now() + MAX_CAPABILITY_CACHE_MS), fetchedAtMs: now() });
   /** Operational view for logs/health: how long Platform has been unreachable (0 = reachable). */
-  const status = () => ({ enabled, consecutiveFailures: breaker.failures, unreachableSinceMs: breaker.downSince ? now() - breaker.downSince : 0, breakerOpen: breaker.openUntil > now() });
+  const status = () => ({ enabled, outageGraceMs: grace, consecutiveFailures: breaker.failures, unreachableSinceMs: breaker.downSince ? now() - breaker.downSince : 0, breakerOpen: breaker.openUntil > now() });
 
   return { evaluate, allows, enabled, prime, forget, status, _cache: cache };
 }

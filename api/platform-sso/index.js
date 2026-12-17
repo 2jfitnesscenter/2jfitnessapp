@@ -56,7 +56,10 @@ export function parsePlatformIntegrationEnv(env) {
   const contract = env.PLATFORM_CAPABILITIES_CONTRACT === '2J-CAPABILITIES-V2.1' ? '2J-CAPABILITIES-V2.1' : '2J-CAPABILITIES-V2';          // V2 unless the operator opts in
   const breakerBase = Number(env.PLATFORM_BREAKER_BASE_MS);
   const breakerBaseMs = Number.isInteger(breakerBase) && breakerBase >= 100 && breakerBase <= 30_000 ? breakerBase : undefined;   // test knob; the default is 5 s
-  return { ssoEnabled: TRUE.test(env.PLATFORM_SSO_ENABLED || ''), client: configured ? { baseUrl, keyId, secret, contract } : null, homeUrl, ...(breakerBaseMs ? { breakerBaseMs } : {}) };
+  // F35 (2J Hub H-152): hours an outage keeps the last level Platform verified. Whole hours 0..24; anything else is 0 (off, today's behaviour).
+  const graceText = String(env.PLATFORM_OUTAGE_GRACE_HOURS ?? '').trim(), graceHours = /^\d{1,2}$/.test(graceText) ? Number(graceText) : 0;
+  const outageGraceMs = graceHours <= 24 ? graceHours * 60 * 60_000 : 0;
+  return { ssoEnabled: TRUE.test(env.PLATFORM_SSO_ENABLED || ''), client: configured ? { baseUrl, keyId, secret, contract } : null, homeUrl, outageGraceMs, ...(breakerBaseMs ? { breakerBaseMs } : {}) };
 }
 
 export function createPlatformIntegration({ config, db, saveDb, secEvent, json, readBody, readSession, requireAdmin, isTrainer, proofStore, origin, newSsoSession, isEnvAdmin = () => false, rateLimit, secureCookie = false, fetchImpl = globalThis.fetch, now = Date.now, log = console, retainDelivered = false, enforcementEnabled = true }) {
@@ -68,7 +71,7 @@ export function createPlatformIntegration({ config, db, saveDb, secEvent, json, 
     if (revoked) { secEvent('platform_sso_sessions_revoked', { userId: user.id, meta: { reason, revoked } }); saveDb(); }
   };
   const capabilities = createCapabilitiesService({
-    config: config.client, now, fetchImpl, ...(config.breakerBaseMs ? { breakerBaseMs: config.breakerBaseMs } : {}),
+    config: config.client, now, fetchImpl, ...(config.breakerBaseMs ? { breakerBaseMs: config.breakerBaseMs } : {}), graceMs: config.outageGraceMs ?? 0,
     onRestriction: (user, restriction) => {
       const target = db.users.find(candidate => candidate.id === user.id);
       if (!target) return;
@@ -76,6 +79,13 @@ export function createPlatformIntegration({ config, db, saveDb, secEvent, json, 
       saveDb();
     },
     onLinkLost: (user, reason) => revokeSsoSessions(user, reason),
+    // F35: the last verified level, kept for the outage margin. Same pattern as the restriction: stored on the Training user.
+    onGrant: (user, grant) => {
+      const target = db.users.find(candidate => candidate.id === user.id);
+      if (!target) return;
+      if (grant) target.platformGrant = grant; else delete target.platformGrant;
+      saveDb();
+    },
     // Operational alerts (rate-limited inside the service): Platform unreachable, refusing our service calls, contradicting an identity, or not configured.
     onAlert: (kind, detail) => log.error?.(`platform integration alert: ${kind} ${JSON.stringify(detail)}`),
   });
