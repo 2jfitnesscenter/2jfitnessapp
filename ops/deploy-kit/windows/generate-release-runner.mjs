@@ -14,6 +14,7 @@ const SAFE_PATH = /^(?:AI_HANDOFF\.md|CHANGELOG\.md|(?:api|frontend|scripts|web|
 // SAFE_PATH deployable path. Nothing under api/, frontend/, scripts/, web/ or docs/ can ever be declared repository-only.
 export const REPOSITORY_ONLY_EXACT = new Set([
   '.env.example', '.env.production.example', '.gitattributes', '.gitignore', '.github/workflows/test.yml',
+  '.github/workflows/pages.yml', // removed (GitHub Pages demo); listed so the release after its removal can state that path
   'contracts/2J-089-training-summary-v1.json', // read only by api/test/platform-proof.test.js (checked: no runtime code opens contracts/)
   'contracts/platform-training-capabilities-v2.json', 'contracts/platform-training-capabilities-v2.schema.json', 'contracts/platform-training-integration-v1.schema.json', // read only by api/test/platform-integration-contract.test.js (checked: no runtime code opens contracts/)
   'contracts/platform-training-staff-v1.examples.json', // read only by api/test (checked: no runtime code opens contracts/)

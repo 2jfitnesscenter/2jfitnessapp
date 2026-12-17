@@ -417,3 +417,8 @@ test('manifests without repository-only paths render with an empty list (the arc
   const out = renderTemplate(template, base)
   assert.ok(out.includes('$NonDeployablePaths = @()'))
 })
+
+test('the removed Pages workflow is a known repository-only path; other workflows still are not', () => {
+  assert.ok(isRepositoryOnlyPath('.github/workflows/pages.yml'))
+  assert.ok(!isRepositoryOnlyPath('.github/workflows/docker-publish.yml') && !isRepositoryOnlyPath('.github/workflows/other.yml'))
+})
