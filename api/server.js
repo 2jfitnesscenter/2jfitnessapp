@@ -68,7 +68,7 @@ import { createLimiter, LIMITS } from './lib/social-limits.js';
 import { makeCanRead } from './chat/routes.js';
 import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
-import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, gymEquipmentContext } from './lib/gym-profiles.js';
+import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, officialGymInventory, gymEquipmentContext } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
 import { VERSION_CAP } from './lib/next-routine.js';
 import { nextRoutineRoutes } from './lib/next-routine-routes.js';
@@ -1213,7 +1213,8 @@ const routes = {
     const ai = { scan: !!auxConfig.publicConfig(), trainer: !!trainerAI.publicConfig() };
     json(res, 200, {
       invite_only: INVITE_ONLY, hiddenExercises: hiddenEx, unavailableEquipment: unavailableEq, ...(coach ? { coach } : {}), ...(ai.scan || ai.trainer ? { ai } : {}),
-      gymProfile: { availableEquipment: gymProfileConfig.load(), ...(gymProfileConfig.loadInventory() ? { inventory: gymProfileConfig.loadInventory() } : {}) },
+      gymProfile: { availableEquipment: gymProfileConfig.load() },
+      gymInventory: officialGymInventory() || undefined,      // machines, loads and outages of the centre, once an admin has filled them in
       // Gym-wide, like the equipment: the admin's library corrections and the catalogue revision, so
       // every device (and its offline copy) learns about an edit the next time it asks.
       libraryOverlay: libraryAdmin.publicOverlay(), guidedRev: guidedStore.contentRev(),
@@ -1244,11 +1245,13 @@ const routes = {
       return json(res, 400, { error: 'inventario no válido' });
     const availableEquipment = cleanEquipment(body.availableEquipment);
     try {
-      // An older client only knows the list of categories: saving it must not erase the machines and loads an admin filled in.
       const previous = gymProfileConfig.loadInventory();
-      const next = 'inventory' in body ? cleanInventory(body.inventory) : previous;
-      const inventory = next && 'inventory' in body ? { ...next, rev: (previous?.rev || 0) + 1 } : next;
-      gymProfileConfig.save(availableEquipment, inventory);
+      let inventory = previous;
+      if ('inventory' in body) {
+        const next = cleanInventory(body.inventory);
+        inventory = next && { ...next, rev: (previous?.rev || 0) + 1 };
+        gymProfileConfig.saveWithInventory(availableEquipment, inventory);
+      } else gymProfileConfig.save(availableEquipment);
       setOfficialGymEquipment(availableEquipment);
       setOfficialGymInventory(inventory);
       json(res, 200, { ok: true, availableEquipment, ...(inventory ? { inventory } : {}) });

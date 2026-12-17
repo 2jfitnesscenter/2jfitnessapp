@@ -11,13 +11,15 @@ import { registerCustom, setHiddenExercises, setUnavailableEquipment } from '../
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder, syncBioimpedanceReminder } from '../lib/mobile.js'
 import { daysSinceBioimpedance } from '../lib/measurements.js'
-import { setCachedOfficialGym } from '../lib/gym-profiles.js'
+import { setCachedOfficialGymEquipment, setCachedOfficialGymInventory } from '../lib/gym-profiles.js'
 import { applyConfigOverlay, restoreCachedOverlay } from '../lib/library/overlay-sync.js'
 import { useGuided } from '../lib/guided-api.js'
 import { setAdminFeatures } from '../lib/features.js'
 import { isolateSharedUser } from '../lib/shared-staff-state.js'
 
 const KEY = 'gym_state_v1'
+// What the centre has, as the server says it (/api/config, or the answer to the admin's save): the list of categories and, when filled in, the detail.
+const cacheCentre = (equipment, inventory) => { if (Array.isArray(equipment)) { setCachedOfficialGymEquipment(equipment); setCachedOfficialGymInventory(inventory ?? null) } }
 // A discard/finish that couldn't reach POST /api/active/clear (offline, a dropped request)
 // retries once at the next boot — same "don't lose the intent, just the timing" idea as
 // gym_dirty below, its own small key so the two never fight over one flag's meaning.
@@ -327,7 +329,7 @@ export const useStore = create((set, get) => {
     async refreshGymProfileConfig() {
       try {
         const config = await api('/api/config')
-        setCachedOfficialGym(config.gymProfile)
+        cacheCentre(config.gymProfile?.availableEquipment, config.gymInventory)
         setHiddenExercises(config.hiddenExercises); setUnavailableEquipment(config.unavailableEquipment)
         applyConfigOverlay(config); useGuided.getState().notifyRev(config.guidedRev)
         set({ config, gymProfileRevision: get().gymProfileRevision + 1 })
@@ -336,7 +338,7 @@ export const useStore = create((set, get) => {
     },
     async saveOfficialGymEquipment(availableEquipment, inventory = null) {
       const result = await api('/api/admin/gym-profile/official', { method: 'POST', body: JSON.stringify({ availableEquipment, inventory }) })
-      setCachedOfficialGym(result)
+      cacheCentre(result.availableEquipment, result.inventory)
       set({ gymProfileRevision: get().gymProfileRevision + 1 })
       return result.availableEquipment
     },
@@ -495,7 +497,7 @@ export const useStore = create((set, get) => {
       // Instance capabilities are public and needed whether or not anyone is signed in.
       try {
         const config = await api('/api/config')
-        setCachedOfficialGym(config.gymProfile)
+        cacheCentre(config.gymProfile?.availableEquipment, config.gymInventory)
         applyConfigOverlay(config); useGuided.getState().notifyRev(config.guidedRev)
         set({ config, gymProfileRevision: get().gymProfileRevision + 1 })
         setHiddenExercises(config.hiddenExercises)

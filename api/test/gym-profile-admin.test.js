@@ -61,18 +61,18 @@ test('admin changes persist in one global file and are read by every client afte
 test('23 · the detailed inventory: only an admin writes it, everyone reads it, it survives a restart and an older app saving only the categories', async () => {
   const endpoint = '/api/admin/gym-profile/official', body = { availableEquipment: ['bodyweight', 'selectorized'], inventory: { items: { m_leg_press: { status: 'out', min: 10, max: 200, step: 10 }, invented: {} }, plates: { 20: 8 } } }
   for (const [uid, status] of [[undefined, 401], ['member', 403], ['trainer', 403]]) assert.equal((await req('POST', endpoint, uid, body)).status, status)
-  assert.equal((await req('GET', '/api/config')).body.gymProfile.inventory, undefined)
+  assert.equal((await req('GET', '/api/config')).body.gymInventory, undefined)
   assert.equal((await req('POST', endpoint, 'admin', { ...body, inventory: 'all' })).status, 400)
   const saved = await req('POST', endpoint, 'admin', body)
   assert.equal(saved.status, 200); assert.equal(saved.body.inventory.rev, 1); assert.equal(saved.body.inventory.items.invented, undefined)
   const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped; await start()
-  const read = (await req('GET', '/api/config', 'member')).body.gymProfile.inventory
+  const read = (await req('GET', '/api/config', 'member')).body.gymInventory
   assert.deepEqual(read.items.m_leg_press, { status: 'out', min: 10, max: 200, step: 10 }); assert.deepEqual(read.plates, { 20: 8 })
   await req('POST', endpoint, 'admin', { availableEquipment: ['bodyweight'] })
-  const after = (await req('GET', '/api/config')).body.gymProfile
-  assert.deepEqual(after.availableEquipment, ['bodyweight']); assert.equal(after.inventory.items.m_leg_press.status, 'out')
+  const { gymProfile: after, gymInventory: kept } = (await req('GET', '/api/config')).body
+  assert.deepEqual(after.availableEquipment, ['bodyweight']); assert.equal(kept.items.m_leg_press.status, 'out')
   await req('POST', endpoint, 'admin', { availableEquipment: ['bodyweight'], inventory: null })
-  assert.equal((await req('GET', '/api/config')).body.gymProfile.inventory, undefined)
+  assert.equal((await req('GET', '/api/config')).body.gymInventory, undefined)
 })
 
 test('staff reading a member’s workouts see the kind of place, never the name the member gave it', async () => {

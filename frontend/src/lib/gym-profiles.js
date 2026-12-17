@@ -14,12 +14,8 @@ export function setCachedOfficialGymEquipment(value) {
   remember(OFFICIAL_EQUIPMENT_KEY, equipment)
   return equipment
 }
-/** The centre's official configuration as the server sends it (/api/config): the category list and, when the admin has filled it in, the detailed inventory. */
-export function setCachedOfficialGym({ availableEquipment, inventory } = {}) {
-  if (!Array.isArray(availableEquipment)) return
-  setCachedOfficialGymEquipment(availableEquipment)
-  remember(OFFICIAL_INVENTORY_KEY, setModelOfficialInventory(inventory))
-}
+/** The detailed inventory the admin filled in (null = nobody has), kept the same way. */
+export const setCachedOfficialGymInventory = value => remember(OFFICIAL_INVENTORY_KEY, setModelOfficialInventory(value))
 // A separately keyed, gym-wide cache survives offline starts without entering user state/Sync V2.
 const recall = (key, use) => { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v) use(v) } catch { /* use the bundled fallback */ } }
 recall(OFFICIAL_EQUIPMENT_KEY, v => { if (Array.isArray(v)) setModelOfficialEquipment(v) })

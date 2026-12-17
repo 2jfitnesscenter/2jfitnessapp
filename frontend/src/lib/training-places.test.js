@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as M from './gym-profile-model.js'
 import { cleanInventory, compatibilityOf, needsOf, barLoads, plateStackFor } from './gym-inventory.js'
-import { exerciseAtPlace, placeNow, setCachedOfficialGym, unavailableAtGym, skippedHere } from './gym-profiles.js'
+import { exerciseAtPlace, placeNow, setCachedOfficialGymEquipment, setCachedOfficialGymInventory, unavailableAtGym, skippedHere } from './gym-profiles.js'
 import { EXDB, EXIDX, setUnavailableEquipment } from './exercises.js'
 import { fitEntry, fitLoad, loadGap, placeLoads, stepWeight } from './equipment.js'
 import { adaptRoutine, checkRoutine, keepOriginal, keepsOriginal, markSubs, placeAlternatives, suggestSwaps, swapLive } from './routine-adapt.js'
@@ -37,6 +37,7 @@ it('the exercises these tests are written about are the ones they name', () => {
   expect(BENCH.n).toMatch(/barbell bench press/i); expect(DB_BENCH.n).toMatch(/dumbbell bench press/i); expect(LEG_EXT.n).toMatch(/leg extension/i)
 })
 
+const setCachedOfficialGym = ({ availableEquipment, inventory = null }) => { setCachedOfficialGymEquipment(availableEquipment); setCachedOfficialGymInventory(inventory) }
 describe('places and what each one has', () => {
   it('1–3 · 2J uses the centre’s inventory; home and hotel use only their own', () => {
     const S = member()

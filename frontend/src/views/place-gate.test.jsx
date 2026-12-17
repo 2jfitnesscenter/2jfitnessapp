@@ -105,8 +105,8 @@ describe('screens', () => {
   })
   it('members see what is out of service at the centre, and cannot edit it', async () => {
     await fresh({ gymProfiles: { activeId: '2j' } })
-    const { setCachedOfficialGym } = await import('../lib/gym-profiles.js')
-    setCachedOfficialGym({ availableEquipment: ['selectorized'], inventory: { items: { m_leg_press: { status: 'out' } } } })
+    const { setCachedOfficialGymEquipment, setCachedOfficialGymInventory } = await import('../lib/gym-profiles.js')
+    setCachedOfficialGymEquipment(['selectorized']); setCachedOfficialGymInventory({ items: { m_leg_press: { status: 'out' } } })
     const { GymProfileSheet } = await import('../components/GymProfile.jsx'), out = renderToStaticMarkup(<GymProfileSheet editable close={() => {}} />)
     expect(out).toContain('Temporarily out of service'); expect(out).not.toContain('Edit official equipment')
   })

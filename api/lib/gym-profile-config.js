@@ -19,8 +19,11 @@ export function load() {
 /** The detailed inventory (machines, loads, plates, what is out of service), or null when no admin has filled it in. Same file and version: an older server only reads the list above. */
 export const loadInventory = () => cleanInventory(read()?.inventory)
 
-export function save(availableEquipment, inventory = null) {
+function write(availableEquipment, inventory) {
   const target = file(), tmp = target + '.tmp'
   fs.writeFileSync(tmp, JSON.stringify({ v: 1, availableEquipment, ...(inventory ? { inventory } : {}) }))
   fs.renameSync(tmp, target)
 }
+/** Only the list of categories, as an older client sends it: the machines and loads an admin filled in stay. */
+export function save(availableEquipment) { write(availableEquipment, loadInventory()) }
+export function saveWithInventory(availableEquipment, inventory) { write(availableEquipment, inventory) }
