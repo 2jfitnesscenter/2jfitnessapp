@@ -1,6 +1,17 @@
 # Changelog
 
-### Aspecto nuevo y carga más ligera (2026-12-16, sin desplegar)
+### Centros de entrenamiento inteligentes (2026-12-17, sin desplegar)
+
+- Cada lugar guarda su material con detalle: máquinas concretas, pesos que hay, discos, barras y lo que está averiado. El de 2J lo rellena el administrador para todos.
+- Al empezar, si al lugar le falta algo, la app propone adaptar el entreno de hoy y deja revisar cada cambio. La rutina no se toca.
+- Pesos sugeridos, botones + y − y calculadora de discos usan solo lo que hay en ese lugar.
+- Elegir lugar solo para un entreno, para hoy, hasta cambiarlo o como habitual. El entreno conserva el suyo hasta terminar; moverlo pide confirmación.
+- Varios gimnasios propios: renombrar, duplicar y eliminar. El material se guarda al marcarlo.
+- Historial y Progreso por lugar; los entrenos antiguos figuran como «Centro sin registrar».
+- La IA conoce el material, las cargas y las averías del lugar, sin su nombre, y corrige un plan que pida algo que no hay.
+- Corregido: el botón «Listo» del lugar no se leía en modo claro; las tarjetas se salían en móviles de 320 px; un ejercicio ya cambiado se volvía a sugerir.
+
+### Aspecto nuevo y carga más ligera (2026-12-16, desplegado en `32aaedf`)
 
 - Aspecto: tipografía deportiva, tarjetas, botones e iconos renovados, portada de Inicio con foto, barra inferior nueva y acabados en claro y oscuro, con todos los colores de acento. Animaciones al cambiar de pantalla, completar series y batir récords, que se apagan con «reducir movimiento».
 - Las fuentes van dentro de la app: ya no se pide nada a Google Fonts.

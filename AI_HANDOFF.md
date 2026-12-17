@@ -1,13 +1,20 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Aspecto nuevo y carga ligera — 2026-12-16 (rama `feat/lighter-start-premium-home`, SIN desplegar)
+## Centros de entrenamiento V2 — 2026-12-17 (rama `feat/training-locations-v2-centers`, SIN desplegar)
+
+- Diseño, datos y reglas en `docs/TRAINING_LOCATIONS_V2.md`. Pruebas en `lib/training-places.test.js`, `views/place-gate.test.jsx` y `api/test/place-gate.test.js`.
+- Todo inicio de rutina pasa por `placeGate` (`PlaceAdapt.jsx`): un camino nuevo para empezar debe usar `startFlow`, no crear `S.active` a mano.
+- El lugar de una sesión es `S.active.gym`, fijado al empezar; `activeGymProfile(S)` ya lo tiene en cuenta. Para planificar (IA, rutinas) se usa `planningGymProfile(S)`.
+- El inventario de 2J está vacío hasta que el administrador lo rellene: mientras tanto todo funciona por categorías, como antes.
+
+## Aspecto nuevo y carga ligera — 2026-12-16 (producción `32aaedf`, rollback `3ff54c8`; en `main`)
 
 - `src/appearance.css` es la última hoja (`main.jsx`) y contiene el rediseño; fuentes y foto en `src/look/` (DM Sans y Barlow Condensed, OFL; foto derivada de una de dominio público). Sin Google Fonts. Reglas fijadas en `lib/appearance.test.js`.
 - Solo Inicio, Entrenar y acceso van en el arranque; el resto con `screen()` (`lib/screen.jsx`) y precarga a los 4 s. El CSS de componentes se importa en `screen-styles.js`, en orden fijo: no importar CSS desde una pantalla, cambia el orden de la cascada.
 - Las instrucciones de ejercicios ya no van en el catálogo compilado (`vite.config.js` `exerciseSteps`): llegan con `loadSteps()` (`i18n.js`).
 - `sheet-history.js`: un `<a href="#/x">` también dispara `popstate`; solo cuenta como Atrás si la dirección es la de la guarda.
 
-## Producción `3ff54c8` — 2026-12-16 (rollback `043cb41`; en `main`)
+## Versión `3ff54c8` — 2026-12-16 (rollback `043cb41`; en `main`)
 
 - Incluye las dos notas siguientes y el código de 2J Hub, apagado. `sync-client.js` no puede cambiar (el ensayo de entrega lo rechaza): lo que haga falta alrededor va en `CompactSyncClient` (`sync-storage.js`).
 - Desplegado en `3ff54c8`: inicio sin conexión (`sw.js` solo guarda como inicio la raíz o `index.html`, y solo borra cachés propias) y `weekProgress()` en `history.js` como única cuenta de la semana (días, no sesiones).
