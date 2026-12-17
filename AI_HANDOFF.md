@@ -1,5 +1,10 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (rama `agent/claude/F35-margen-bunker`, sin desplegar)
+
+- `PLATFORM_OUTAGE_GRACE_HOURS` (0–24, apagado por defecto): durante una caída del Hub, se mantiene el último nivel verificado hasta 24 h. Una suspensión, un rechazo o una incoherencia siguen bloqueando al momento. Detalle en `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §13.
+- Toda vía de degradación pasa por `degraded(..., { outage: true })` en `capabilities.js`: una ruta nueva que degrade sin esa marca no tendrá margen (bien), y no debe usar `user.platformGrant` directamente.
+
 ## Actualizaciones de seguridad — 2026-12-17 (producción `ad51dcd`, rollback `302535b`; en `main`)
 
 - `SDK_VERSION` en `api/coach/adapters/claude.js` se cambia a mano al subir el Claude Agent SDK.

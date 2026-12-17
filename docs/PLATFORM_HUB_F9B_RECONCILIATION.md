@@ -163,3 +163,20 @@ Interruptor nuevo `PLATFORM_HUB_SETTINGS_ENABLED` (requiere `PLATFORM_TRAINING_B
 **Vuelta atrás:** apagar `PLATFORM_STAFF_LOGIN_RETIRED` → login de siempre. Apagar `PLATFORM_HUB_STAFF_ROLES_ENABLED` → el panel vuelve a mandar con los roles que tenga cada cuenta (la pausa deja de aplicarse). Nada se migra ni se borra; `platformStaffLink` queda en la cuenta como registro.
 
 **Pruebas:** `api/test/platform-hub-staff.test.js` (servidor real + Platform falso: interruptores apagados, directorio, entrada y rechazos, un vínculo por persona y cuenta, cambios de rol, pausa, bajas, último administrador, login retirado, relectura), `api/test/platform-hub-staff-contract.test.js` (ejemplos compartidos con 2JHub), `frontend/src/lib/login-retired.test.jsx`. Prueba cruzada real desde 2JHub: `apps/api/test/e2e/bunker-staff.e2e.test.ts`.
+
+## 13. F35 · Margen si 2J Hub no responde (rama `agent/claude/F35-margen-bunker`)
+
+**Decisión de Juanjo (2J Hub H-153, 2026-12-17):** hasta **24 horas** de margen.
+
+**Antes:** a los 60 s sin respuesta del Hub, un socio con cuota pasaba a Básico (sigue entrenando, pero pierde guiadas, Premium, seguimiento y Coach).
+
+**Ahora, con `PLATFORM_OUTAGE_GRACE_HOURS=24`:** si el Hub **no responde** (red, tiempo agotado, 5xx, 408, 429 o reloj inservible), se mantiene el último nivel que el Hub verificó, hasta 24 h después de esa verificación. Después, Básico, como antes.
+
+- **No es una caída, y bloquea al momento:** suspensión o vínculo revocado (también por señal), rechazo del Hub (401, 403 o 404) o respuesta incoherente. Un rechazo o una incoherencia borran además el nivel guardado.
+- **Baja con el Hub encendido:** el Hub responde Básico y eso se aplica al momento. Una caída posterior mantiene Básico, no el nivel anterior.
+- **Hub sin configurar:** no se considera una caída, así que no hay margen.
+- **Dónde se guarda:** en memoria, con la hora exacta, y en `user.platformGrant` para sobrevivir a un reinicio. En disco se reescribe como mucho cada 15 minutos si el nivel no cambia, así que tras un reinicio el margen queda entre 23 h 45 min y 24 h. Solo vale para la misma persona, el mismo usuario de Búnker y el mismo contrato, con la forma exacta que escribe Búnker. Si la hora está en el futuro, se ignora.
+- **Apagado** (vacío o `0`; un valor que no sea un número entero de 0 a 24 cuenta como 0): todo igual que antes. El nivel guardado en un periodo encendido no se usa y se borra en la siguiente verificación.
+- **Personal:** sin cambios. Los roles ya se mantienen durante una caída (el refresco de 60 s no cambia nada si el Hub no responde).
+
+**Pruebas:** `api/test/platform-outage-grace.test.js`, de la regla y del cableado con la puerta del socio. Se rompió a propósito cada defensa y las pruebas lo detectan.
