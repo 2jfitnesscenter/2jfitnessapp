@@ -180,3 +180,27 @@ Interruptor nuevo `PLATFORM_HUB_SETTINGS_ENABLED` (requiere `PLATFORM_TRAINING_B
 - **Personal:** sin cambios. Los roles ya se mantienen durante una caída (el refresco de 60 s no cambia nada si el Hub no responde).
 
 **Pruebas:** `api/test/platform-outage-grace.test.js`, de la regla y del cableado con la puerta del socio. Se rompió a propósito cada defensa y las pruebas lo detectan.
+
+## 14. F38 · Rutinas de Routine Maker a Búnker (rama `agent/claude/F38-rutinas-bunker`, NO desplegado, apagado)
+
+**Decisión:** 2J Hub H-157. **Contrato:** `2JHub/docs/contracts/routine-transfer-v1.md` §1 y §3.
+
+| Interruptor | Qué enciende | Depende de |
+|---|---|---|
+| `PLATFORM_HUB_ROUTINES_ENABLED` | `POST /api/internal/platform/v1/training-users/{id}/routines` firmado (verificador de F9b, ±30 s, un solo uso, allowlist exacta), cuerpo hasta **128 KB** (las demás rutas firmadas, 16 KB). Apagado: la ruta no existe (el mismo 404) y no se crea nada. | `PLATFORM_TRAINING_BRIDGE_ENABLED`, `PLATFORM_HUB_INBOUND_KEYS` |
+
+**Destino:** solo un socio vivo con vínculo `active` cuya persona es la del cuerpo (`personId`). Personal, `ADMIN_UIDS`, sin vínculo, pendiente, desactivado u otra persona → 404 genérico.
+
+**Qué hace** (`api/platform-hub/routines.js`), en una sola lectura y escritura síncrona del estado con `readState`/`writeState` (sube la revisión de Sync V2: un dispositivo con una copia vieja recibe `SYNC_CONFLICT` y vuelve a leer; nunca deshace el plan nuevo):
+- Busca el programa por `source.app + source.routineRootId` (`program.source = 'routine-maker'`, `program.external = { app, routineRootId, routineVersion, revision, label, cycleWeeks, weekOfCycle, startDate, days: [{ index, routineId }], appliedAt }`). No existe → crea una rutina por día y el programa (`201 created`). Existe → reescribe las rutinas en su sitio (mismo índice de día = misma rutina), guardando antes la versión (`routineVersions`, `programVersions`); los días que ya no llegan salen del plan con `dropRoutines` y su contenido queda en `routineVersions` (`200 updated`). El orden es el par (`routineVersion`, `revision`) comparado en ese orden: un par **estrictamente menor** que el aplicado → `409 stale_version`; el **mismo** par con otra clave se vuelve a aplicar (`200 updated`, vuelve a ser el programa activo y, si nada cambió, no se guarda versión nueva: la hora de aplicación no cuenta como contenido).
+- Ejercicios: `catalogId` → el mismo número de Búnker (si no existe en la biblioteca → `422 unknown_exercise` y nada escrito); `custom` → `S.customEx` (`{ id: 'c…', n, ext: { app, key } }`), reutilizado por `key` y con el nombre al día. `reps` → `mode: 'reps'`, `reps` (= máximo) y `targetRepsMin/Max` si es un rango; `time` → `mode: 'time'`, `sec`; sin repeticiones → 10 (el valor por defecto de Búnker). `weightKg` → `weight` en la unidad del socio (lb: ×2,20462 a un decimal; 0 o nulo → sin peso). `restSec` → `rest`, `superset` → `sg`, `note` → `note`, `prog: 'off'`.
+- Se activa sola (H-157.4): `activeProgramId`, `activatedAt` y `week` del programa con las claves de `getDay()` (1 día: `{1}`; 2: `{1,4}`; 3: `{1,3,5}`; 4: `{1,2,4,5}`; 5: `{1..5}`). El programa anterior queda en `S.programs` (si era un guiado en curso, pasa a `paused`, como al empezar otro guiado). `S.workouts` no se lee ni se escribe.
+- **Protocolo 2J:** `member-routine` solo aplica `enforcePlanPolicy` cuando el guardado trae contexto (`meta`); sin él no comprueba nada. Aquí se comprueba con las restricciones que el socio ya tiene declaradas en su plan; si la política lo rechazaría, **se guarda igual** y se marca `program.external.review = 'policy'` (lo decide el entrenador en Routine Maker). Sin restricciones declaradas no se marca nada.
+- **Idempotencia:** `idempotencyKey` + sha256 del cuerpo en `db.platformHubRoutines` (90 días, máx. 5000; se borran con la eliminación de la cuenta). Mismo cuerpo → `200 already_applied` con el mismo `programId`/`routineIds`; otro cuerpo u otra cuenta → `409 idempotency_conflict`.
+- **Socio que nunca sincronizó:** el plan es lo primero de su estado (como hacen los ajustes desde 2J Home).
+- **Aviso al socio:** Búnker no avisa hoy cuando un entrenador le asigna algo (`member-routine`, `member-program` y `assign-*` no crean avisos; el buzón solo admite avisos sociales). El socio lo ve como programa activo al abrir la app y en su registro de actividad de seguridad («Tu entrenador te ha enviado una rutina desde 2J Hub»).
+- **Auditoría:** `platform_hub_routine_applied` con `status`, `version`, `days`, `exercises`, `customExercises` y `review`; nunca nombres, ejercicios, cargas ni notas.
+
+**Vuelta atrás:** apagar `PLATFORM_HUB_ROUTINES_ENABLED` → 404. Lo ya aplicado queda en el plan del socio como cualquier programa.
+
+**Pruebas:** `api/test/platform-hub-routines.test.js` (servidor real: apagado, firma, replay, destinos, cuerpo estricto, 128 KB, catálogo desconocido, creación y traducción, lb, reenvío con versiones, idempotencia, versión vieja, socio sin estado, protocolo).

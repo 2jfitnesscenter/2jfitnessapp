@@ -3,6 +3,7 @@ import { createReceiver } from './receiver.js';
 import { createRedeemClient } from './redeem-client.js';
 import { createHubServiceRoutes } from './service-routes.js';
 import { createHubSettings } from './settings.js';
+import { createHubRoutines } from './routines.js';
 import { createLinkEndNotifier } from './link-end.js';
 import { createLoginRetire } from './login-retire.js';
 import { createStepup } from './stepup.js';
@@ -27,6 +28,8 @@ export function createPlatformHub({ hub, integrationConfig, db, saveDb, secEvent
   const receive = createReceiver({ hub, homeUrl: integrationConfig.homeUrl, db, saveDb, secEvent, readSession, newSsoSession, capabilities: integration.capabilities, isEnvAdmin, rateLimit, redeem, now });
   // F9c: nothing of this exists (no routes, no outbox file, no timers) unless PLATFORM_HUB_SETTINGS_ENABLED (with the bridge) is on.
   const settings = hub.settingsEnabled ? createHubSettings({ db, saveDb, secEvent, json, readState, writeState, notifications, now }) : null;
+  // F38: nothing of this exists (no route, no records) unless PLATFORM_HUB_ROUTINES_ENABLED (with the bridge) is on.
+  const routines = hub.routinesEnabled ? createHubRoutines({ db, saveDb, secEvent, json, readState, writeState, now }) : null;
   const linkEnd = hub.settingsEnabled && dataDir ? createLinkEndNotifier({ client: integrationConfig.client, dataDir, secEvent, saveDb, fetchImpl, now }) : null;
   // F9e: nothing (no route, no timer, governs → false) unless PLATFORM_HUB_STAFF_ROLES_ENABLED with the bridge and the SSO receiver.
   const staff = createHubStaff({
@@ -45,7 +48,7 @@ export function createPlatformHub({ hub, integrationConfig, db, saveDb, secEvent
   const staffStepup = createHubStaffStepup({
     hub, client: integrationConfig.client, db, saveDb, secEvent, json, readBody, readSession, isEnvAdmin, rateLimit, fetchImpl, now,
   });
-  const service = createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store, generateUsername, isEnvAdmin, legacyProvision, settings, now });
+  const service = createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store, generateUsername, isEnvAdmin, legacyProvision, settings, routines, now });
 
   /** What the member's own screen needs: level, notice (H-79.1) and, for an SSO session, where "Volver a Home" goes. Never computed here. */
   async function level(req, res) {
@@ -105,7 +108,7 @@ export function createPlatformHub({ hub, integrationConfig, db, saveDb, secEvent
    */
   const erasure = {
     before(user) {
-      if (!hub.settingsEnabled || !user) return null;
+      if (!(hub.settingsEnabled || hub.routinesEnabled) || !user) return null;
       const linked = user.platformLink?.state === 'active' && user.personId && user.platformLink.personId === user.personId;
       return { uid: user.id, personId: linked ? user.personId : null };
     },
@@ -115,6 +118,7 @@ export function createPlatformHub({ hub, integrationConfig, db, saveDb, secEvent
         const records = db.platformHubProvisioning || {};
         for (const [key, record] of Object.entries(records)) if (record?.trainingUserId === subject.uid) delete records[key];
         settings?.forget(subject.uid);
+        routines?.forget(subject.uid);   // F38: the routine idempotency records that name the account
         saveDb();
       } catch { /* residue cleanup must never fail the erasure */ }
       if (subject.personId) linkEnd?.enqueue({ personId: subject.personId, trainingUserId: subject.uid });
