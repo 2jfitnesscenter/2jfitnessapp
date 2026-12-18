@@ -70,7 +70,7 @@ import * as libraryAdmin from './lib/library-admin.js';
 import * as gymProfileConfig from './lib/gym-profile-config.js';
 import { cleanEquipment, cleanInventory, setOfficialGymEquipment, setOfficialGymInventory, officialGymInventory, gymEquipmentContext, placeForStaff } from './lib/gym-profiles.js';
 import { EQUIPMENT } from './lib/protocol/movements.js';
-import { VERSION_CAP } from './lib/next-routine.js';
+import { snapshotVersionIfChanged } from './lib/plan-versions.js';
 import { nextRoutineRoutes } from './lib/next-routine-routes.js';
 import { reviewRequestRoutes } from './lib/review-request.js';
 import { sanitizeRoutineBlocks, sanitizePlanMeta, enforcePlanPolicy, blockTypesOf } from './lib/plan-meta.js';
@@ -661,21 +661,7 @@ function requireTrainer(req, res) {
   if (!isTrainer(user)) { json(res, 403, { error: 'prohibido' }); return null; }
   return user;
 }
-// V3 routine/program versioning — traceability only, hooked into the trainer's explicit
-// "Save" on an existing (id-matched) routine/program, the only overwrite point either one has.
-// Snapshots the OLD object under S[key][id] before it's replaced, but only when the content
-// that actually matters (everything except id) really changed — a re-save with no edits, or an
-// equipment-availability change (never part of a routine/program object to begin with), must
-// not spam a new version. Capped per id so a routine saved often over months doesn't grow the
-// member's state file without bound; the cap only trims the oldest entries, never the live one.
-function snapshotVersionIfChanged(S, key, oldObj, newObj) {
-  const strip = o => { const { id, ...rest } = o; return rest; };
-  if (JSON.stringify(strip(oldObj)) === JSON.stringify(strip(newObj))) return;
-  S[key] = S[key] || {};
-  const list = S[key][oldObj.id] = S[key][oldObj.id] || [];
-  list.push({ ...oldObj, versionedAt: Date.now() });
-  if (list.length > VERSION_CAP) list.splice(0, list.length - VERSION_CAP);
-}
+// V3 routine/program versioning: lib/plan-versions.js (shared with platform-hub/routines.js, F38).
 function sessionCookie(user, claims = {}) {
   const maxAge = claims.authLevel === 'pin' ? Math.floor((claims.exp - Date.now()) / 1000) : SESSION_DAYS * 86400;
   return `gymsid=${makeSession(user, claims)}; Path=/; Max-Age=${maxAge}; HttpOnly;${SECURE} SameSite=Lax`;

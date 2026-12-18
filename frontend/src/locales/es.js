@@ -5996,6 +5996,7 @@ export default {
   'Your 2J account was linked by the centre': 'El centro ha vinculado tu cuenta de 2J',
   'Your 2J plan level now applies to this account': 'El nivel de tu plan de 2J ya se aplica a esta cuenta',
   'Settings changed from 2J Home': 'Ajustes cambiados desde 2J Home',
+  'Your trainer sent you a routine from 2J Hub': 'Tu entrenador te ha enviado una rutina desde 2J Hub',
   '2J Hub was told an account was deleted': 'Se avisó a 2J Hub de que se eliminó una cuenta',
   'A notice to 2J Hub could not be delivered': 'No se pudo entregar un aviso a 2J Hub',
   // F9d · Búnker's own sign-in retired for linked members

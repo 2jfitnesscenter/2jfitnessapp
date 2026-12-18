@@ -1,5 +1,9 @@
 # Changelog
 
+### Rutinas desde Routine Maker (F38 de 2J Hub, NO desplegado, apagado)
+
+- `PLATFORM_HUB_ROUTINES_ENABLED` (apagado, con el puente): 2J Hub puede aplicar, firmado, la rutina que un entrenador envía desde Routine Maker a un socio vinculado: un programa con una rutina por día que se activa solo con el reparto por defecto; reenviar actualiza el mismo programa y guarda la versión anterior. Nunca toca los entrenos hechos. Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §14.
+
 ### Actualizaciones de seguridad (2026-12-17, desplegado en `ad51dcd`)
 
 - Dependencias del servidor sin avisos conocidos; en la app quedan los de `exceljs`, sin versión corregida (solo se usa para crear el Excel).

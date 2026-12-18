@@ -34,9 +34,11 @@ export const SECURITY_EVENTS = [
   'platform_staff_sso_deeplink',
   // F9o · a strong staff action confirmed with the 2J Hub passkey: started / granted / used / refused (action and reason only, never a code)
   'platform_staff_stepup_started', 'platform_staff_stepup_granted', 'platform_staff_stepup_used', 'platform_staff_stepup_refused',
+  // F38 · a routine sent by a trainer from Routine Maker through 2J Hub was applied (status and numbers only, never its content)
+  'platform_hub_routine_applied',
 ]
 // The only facts an event may carry. Values are scalars, strings are clipped.
-const META_KEYS = ['count', 'platform', 'role', 'from', 'to', 'reason', 'handle', 'uv', 'revokedPasskeys', 'sessionsEnded', 'kept', 'purpose', 'kind', 'target', 'capabilityLevel', 'revoked', 'via', 'next', 'memberId', 'landed', 'action']
+const META_KEYS = ['count', 'platform', 'role', 'from', 'to', 'reason', 'handle', 'uv', 'revokedPasskeys', 'sessionsEnded', 'kept', 'purpose', 'kind', 'target', 'capabilityLevel', 'revoked', 'via', 'next', 'memberId', 'landed', 'action', 'status', 'days', 'exercises', 'customExercises', 'version', 'review']
 
 export function cleanMeta(meta) {
   if (!meta || typeof meta !== 'object') return undefined

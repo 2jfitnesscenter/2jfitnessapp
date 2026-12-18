@@ -118,6 +118,9 @@ export function parseHubEnv(env) {
     settingsEnabled: bridge && TRUE.test(env.PLATFORM_HUB_SETTINGS_ENABLED || ''),
     // F9d: Platform may read a linked member's passkeys (public key + public metadata) to import them (contract §8).
     credentialsEnabled: bridge && TRUE.test(env.PLATFORM_HUB_CREDENTIALS_ENABLED || ''),
+    // F38 (2JHub H-157, contract routine-transfer-v1 §3): 2J Hub may apply a routine a trainer sends from Routine Maker to a linked member's
+    // plan (signed POST {directory}/{trainingUserId}/routines). Off (default) = the route does not exist (same 404) and nothing of F38 runs.
+    routinesEnabled: bridge && TRUE.test(env.PLATFORM_HUB_ROUTINES_ENABLED || ''),
     // F9d: linked MEMBERS stop signing in with Búnker's own passkey login / QR link and are sent to 2J Home (SSO only). Only takes effect
     // while the SSO receiver is on (otherwise nobody could get in); staff, ADMIN_UIDS, unlinked members, the room PIN and recovery are untouched.
     // Switching it off restores today's login at once: nothing is migrated or deleted (Búnker's passkeys are never removed in F9d).

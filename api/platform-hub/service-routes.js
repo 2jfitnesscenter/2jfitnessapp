@@ -16,6 +16,8 @@ const DIRECTORY_ITEM = /^\/api\/internal\/platform\/v1\/training-users\/([^/]{1,
 const SETTINGS_ITEM = /^\/api\/internal\/platform\/v1\/training-users\/([^/]{1,200})\/settings$/;
 // F9d · contract §8: GET {directory}/{trainingUserId}/credentials?personId=<uuid>
 const CREDENTIALS_ITEM = /^\/api\/internal\/platform\/v1\/training-users\/([^/]{1,200})\/credentials$/;
+// F38 · 2JHub contract routine-transfer-v1 §3: POST {directory}/{trainingUserId}/routines (a routine sent from Routine Maker).
+const ROUTINES_ITEM = /^\/api\/internal\/platform\/v1\/training-users\/([^/]{1,200})\/routines$/;
 const TRANSPORTS = new Set(['ble', 'cable', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb']);
 const B64U = /^[A-Za-z0-9_-]+$/;
 export const HUB_SERVICE_ALLOWLIST = Object.freeze([
@@ -25,6 +27,7 @@ export const HUB_SERVICE_ALLOWLIST = Object.freeze([
   { method: 'GET', path: SETTINGS_ITEM },
   { method: 'PATCH', path: SETTINGS_ITEM },
   { method: 'GET', path: CREDENTIALS_ITEM },
+  { method: 'POST', path: ROUTINES_ITEM },
 ]);
 const occupies = link => Boolean(link) && ['pending', 'active'].includes(link.state);
 const fold = value => String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -38,16 +41,16 @@ function readRaw(req, max = 16 * 1024) {
   });
 }
 
-export function createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store, generateUsername, isEnvAdmin, legacyProvision, settings = null, newUserId = () => crypto.randomBytes(12).toString('base64url'), now = Date.now }) {
+export function createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store, generateUsername, isEnvAdmin, legacyProvision, settings = null, routines = null, newUserId = () => crypto.randomBytes(12).toString('base64url'), now = Date.now }) {
   db.platformHubProvisioning = db.platformHubProvisioning && typeof db.platformHubProvisioning === 'object' && !Array.isArray(db.platformHubProvisioning) ? db.platformHubProvisioning : {};
   const notFound = res => json(res, 404, { error: 'no encontrado' });
   const audit = (kind, reason, keyId) => { secEvent('platform_hub_service_refused', { meta: { kind, reason, keyId: keyId || null } }); saveDb(); };
 
   /** Signature, allowlist, freshness, single use. Returns the raw body or null (already answered). */
-  async function authenticated(req, res, kind) {
+  async function authenticated(req, res, kind, maxBytes = undefined) {
     res.setHeader?.('Cache-Control', 'no-store');
     let raw;
-    try { raw = await readRaw(req); } catch { json(res, 413, { error: 'invalid_request' }); return null; }
+    try { raw = await readRaw(req, maxBytes); } catch { json(res, 413, { error: 'invalid_request' }); return null; }
     const verdict = verifyHubRequest({ method: req.method, requestTarget: req.url, headers: req.headers, body: raw, keys: hub.inboundKeys, allow: HUB_SERVICE_ALLOWLIST, now: now() });
     if (!verdict.ok) { audit(kind, verdict.reason, req.headers['x-2j-key-id']); json(res, 401, { error: 'SERVICE_AUTH_INVALID' }); return null; }
     try {
@@ -162,6 +165,17 @@ export function createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store,
     return json(res, 200, { v: 1, credentials });
   }
 
+  /**
+   * F38 · A routine from Routine Maker (routine-transfer-v1 §3), up to 128 KB. Only a live member whose active link names the SAME person
+   * the body names; never staff, ADMIN_UIDS, unlinked or disabled accounts (all → the same 404). The body is checked in routines.js.
+   */
+  async function routinesItem(req, res, trainingUserId) {
+    const raw = await authenticated(req, res, 'routines', routines.maxBytes); if (!raw) return;
+    const user = db.users.find(candidate => candidate.id === trainingUserId);
+    if (!user || !visible(user) || user.admin || user.trainer || user.platformLink?.state !== 'active' || !user.personId || user.platformLink.personId !== user.personId) return json(res, 404, { error: 'no encontrado' });
+    return routines.apply(req, res, user, raw);
+  }
+
   return {
     routes: {
       [`POST ${HUB_PATHS.provision}`]: async (req, res) => (hub.provisioningEnabled ? provision(req, res) : legacyProvision(req, res)),
@@ -170,6 +184,12 @@ export function createHubServiceRoutes({ hub, db, saveDb, secEvent, json, store,
     },
     /** Parametrised route the exact-key router cannot hold. `null` keeps today's 404. */
     resolve(method, pathname) {
+      const rout = hub.routinesEnabled && routines && method === 'POST' ? ROUTINES_ITEM.exec(pathname) : null;
+      if (rout) {
+        let id;
+        try { id = decodeURIComponent(rout[1]); } catch { return null; }
+        return (req, res) => routinesItem(req, res, id);
+      }
       const creds = hub.credentialsEnabled && method === 'GET' ? CREDENTIALS_ITEM.exec(pathname) : null;
       if (creds) {
         let id;
