@@ -312,6 +312,9 @@
    "10032",
    "4802",
    "0854"
+  ],
+  "conos": [
+   "5986"
   ]
  },
  "labels": {
@@ -320,6 +323,7 @@
   "cuello": "neck",
   "boxeo": "boxing / kickboxing",
   "pilates": "pilates machine",
-  "manos_pies": "fingers, hands, toes and ankles"
+  "manos_pies": "fingers, hands, toes and ankles",
+  "conos": "cone drills"
  }
 }

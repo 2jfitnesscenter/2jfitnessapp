@@ -33,3 +33,16 @@ test('the list only holds real, non-recommended, non-official exercises without 
     assert.ok(!official.has(id), `${id} is not in an official block or routine`);
   }
 });
+
+import { withoutRemoved, REMOVED_2J } from '../lib/gym-profile-config.js';
+
+test('2J inventory drops bands, BOSU, kettlebells, maces, ropes, sandbags and medicine balls; the rest stays', () => {
+  const r = withoutRemoved(['bodyweight', 'barbell', 'dumbbell', 'kettlebell', 'band', 'medicine_ball', 'machine'],
+    { items: { kettlebell: { q: 6 }, dumbbell: { loads: [2, 4] }, rope: {} }, known: ['free'] });
+  assert.deepEqual(r.availableEquipment, ['bodyweight', 'barbell', 'dumbbell', 'machine']);
+  assert.equal(r.inventory.items.kettlebell.status, 'off');
+  assert.equal(r.inventory.items.rope.status, 'off');
+  assert.equal(r.inventory.items.dumbbell.status, undefined);
+  assert.deepEqual(r.inventory.known, ['free']);
+  assert.ok(REMOVED_2J.equipment.includes('bosu'));
+});

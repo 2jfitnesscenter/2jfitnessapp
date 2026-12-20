@@ -17,7 +17,7 @@ test('official profiles have stable ids and only home/hotel permit personal over
   expect(activeGymProfile(S).availableEquipment).toContain('barbell')
 })
 test('2J official inventory uses existing canonical equipment and updates the shared compatibility context', () => {
-  expect(DEFAULT_2J_EQUIPMENT).toEqual(['bodyweight', 'barbell', 'ez_bar', 'dumbbell', 'kettlebell', 'cable', 'weighted', 'selectorized', 'machine', 'plate_loaded', 'smith', 'sled', 'stability_ball', 'roller', 'treadmill', 'bike', 'elliptical', 'stepmill', 'skierg'])
+  expect(DEFAULT_2J_EQUIPMENT).toEqual(['bodyweight', 'barbell', 'ez_bar', 'dumbbell', 'cable', 'weighted', 'selectorized', 'machine', 'plate_loaded', 'smith', 'sled', 'stability_ball', 'roller', 'treadmill', 'bike', 'elliptical', 'stepmill', 'skierg'])
   const before = { workouts: [{ id: 'historic' }], routines: [{ id: 'saved' }] }, unchanged = JSON.stringify(before)
   setOfficialGymEquipment(['bodyweight'])
   expect(activeGymProfile(before).availableEquipment).toEqual(['bodyweight'])
@@ -97,7 +97,7 @@ test('profile list is bounded and rejects reserved ids', () => {
   expect(gymProfilesOf(S)).toHaveLength(15)
 })
 
-test('the real 2J inventory (machines, kettlebells, plates, stair climber, sled) is recognised with the existing categories', async () => {
+test('the real 2J inventory (machines, plates, stair climber, sled; no kettlebells since 2026-12-20) is recognised with the existing categories', async () => {
   const { EXIDX } = await import('./exercises.js')
   const { equipmentIdOf } = await import('./protocol/movements.js')
   setOfficialGymEquipment(DEFAULT_2J_EQUIPMENT)
@@ -114,7 +114,7 @@ test('the real 2J inventory (machines, kettlebells, plates, stair climber, sled)
   }
   const kettlebell = Object.values(EXIDX).find(e => e.eq === 'kettlebell')
   expect(kettlebell).toBeTruthy()
-  expect(compatibleWithGym(S, kettlebell)).toBe(true)
+  expect(compatibleWithGym(S, kettlebell)).toBe(false)   // owner: 2J has no kettlebells
   // no taxonomy was added for this: every id of the official inventory already exists
   const { EQUIPMENT } = await import('./protocol/movements.js')
   expect(DEFAULT_2J_EQUIPMENT.every(id => EQUIPMENT.some(e => e.id === id))).toBe(true)

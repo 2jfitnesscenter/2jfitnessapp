@@ -161,6 +161,7 @@ fs.mkdirSync(DATA, { recursive: true });
 // its job payload in a temp directory and nothing else. Best-effort: a bind-mounted host directory
 // may refuse the chmod, and that is not a reason to refuse to boot.
 try { fs.chmodSync(DATA, 0o700); } catch { /* host filesystem says no — carry on */ }
+if (gymProfileConfig.applyRemoved2J()) console.log('2J inventory: bands, BOSU, kettlebells, macebells, ropes, sandbags and medicine balls removed (once).');
 setOfficialGymEquipment(gymProfileConfig.load());
 setOfficialGymInventory(gymProfileConfig.loadInventory());
 // Entrena con 2J Admin: the library admin refuses to mark as a duplicate an exercise that active
