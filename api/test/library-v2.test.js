@@ -24,7 +24,7 @@ test('the AI index keeps every id and adds movement, recommended and preferred',
   assert.ok(rec.length > 150 && rec.length < 250);
   assert.ok(rec.every(e => e.mv));
   const dep = lib.filter(e => e.pref);
-  assert.equal(dep.length, 26);   // 14 + the 12 duplicates of the Entrena con 2J Admin quality pass
+  assert.equal(dep.length, 259);  // 14 + 12 of the Entrena con 2J Admin quality pass + 233 of the owner cleanup (2026-12-20)
   assert.ok(dep.every(e => lib.find(x => x.id === e.pref && !x.pref)));
   const { al, ...leg } = lib.find(e => e.id === '0739');
   assert.deepEqual(leg, { id: '0739', n: 'sled 45° leg press', bp: 'upper legs', tg: 'glutes', eq: 'sled machine', mv: 'squat', rec: 1 });

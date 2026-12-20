@@ -48,6 +48,244 @@ export const DEPRECATED = {
   '0513': '0514', // jump squat v. 2 — same squat and jump; arm swing mentioned in one only
   '0658': '0659', // wall push-up v. 2 — same stance, hands on the wall at shoulder height
   '2371': '0846', // weighted Russian twist v. 2 — same seated lean and twist
+  // Owner cleanup (2026-12-20): every remaining group whose names are identical once the "v. N",
+  // camera ("side/back pov") and model ("male/female") labels are removed, with the same implement,
+  // is one exercise for a member. Pairs in REVIEWED_VARIANTS stay apart. Preferred = Recommended 2J,
+  // then a record with an animation, then the plain (unlabelled) name, then the lower id.
+  // None is used by an official block, guided routine or premium program.
+  '10818': '9066', // 4 way single leg hop v. 2 → 4 way single leg hop
+  '9314': '4937', // 45 degree hip extension glute focused v. 2 → 45 degree hip extension glute focused
+  '1465': '5813', // 45 degree hyperextension (arms in front of chest) (side pov) → 45 degree hyperextension (arms in front of chest)
+  '6428': '4007', // 90 degree heel touch v. 2 → 90 degree heel touch
+  '2395': '0003', // air bike v. 2 → air bike
+  '4714': '3948', // air squat (version 2) → air squat
+  '4715': '4702', // alternating superman v. 2 → alternating superman
+  '4515': '1405', // back pec stretch v. 2 → back pec stretch
+  '4719': '4205', // band assisted dip (version 2) → band assisted dip
+  '0893': '3971', // band bent over rear lateral raise v. 3 → band bent over rear lateral raise
+  '6486': '3971', // band bent over rear lateral raise v. 2 → band bent over rear lateral raise
+  '4698': '0892', // band bent over row v. 3 → band bent over row v. 2
+  '4357': '4063', // band biceps curl v. 2 → band biceps curl
+  '0973': '0894', // band calf raise v. 2 → band calf raise
+  '1505': '0894', // band calf raise v. 3 → band calf raise
+  '4720': '4080', // band kneeling crunch v. 2 → band kneeling crunch
+  '1508': '0907', // band lateral raise v. 2 → band lateral raise
+  '3023': '0984', // band lying hip internal rotation v. 2 → band lying hip internal rotation
+  '4148': '4147', // band narrow grip high row v. 2 → band narrow grip high row
+  '4141': '4140', // band overhead single arm triceps extension v. 2 → band overhead single arm triceps extension
+  '4139': '3939', // band overhead triceps extension v. 2 → band overhead triceps extension
+  '4359': '3939', // band overhead triceps extension v. 3 → band overhead triceps extension
+  '4694': '3939', // band overhead triceps extension v. 4 → band overhead triceps extension
+  '4697': '3779', // band skier v. 2 → band skier
+  '4679': '4135', // band split squat v. 2 → band split squat
+  '4683': '1004', // band squat v. 2 → band squat
+  '5608': '3780', // band standing chest press v. 2 → band standing chest press
+  '4905': '4849', // banded glute ham raise v. 3 → banded glute ham raise v. 2
+  '6813': '0025', // barbell bench press (side pov) → barbell bench press
+  '7565': '1316', // barbell bent arm pullover v. 2 → barbell bent arm pullover
+  '5190': '5122', // barbell clean and jerk v. 2 → barbell clean and jerk
+  '0967': '0032', // barbell deadlift (front pov) → barbell deadlift
+  '6692': '0032', // barbell deadlift (side pov) → barbell deadlift
+  '4382': '3399', // barbell front rack lunge v. 2 → barbell front rack lunge
+  '5633': '0063', // barbell narrow stance squat v. 2 → barbell narrow stance squat
+  '4339': '0073', // barbell pullover v. 2 → barbell pullover
+  '2809': '2810', // barbell split squat v. 3 → barbell split squat v. 2
+  '3030': '2810', // barbell split squat → barbell split squat v. 2
+  '2797': '2798', // barbell squat jump step rear lunge v. 2 → barbell squat jump step rear lunge
+  '4352': '1399', // bench dip on floor v. 2 → bench dip on floor
+  '3141': '1241', // bird dog v. 2 → bird dog
+  '4703': '4499', // bodyweight full squat with overhead press (version 2) → bodyweight full squat with overhead press
+  '4369': '2922', // bodyweight standing biceps curl v. 2 → bodyweight standing biceps curl
+  '11256': '0151', // cable bench press v. 3 → cable bench press
+  '2515': '0162', // cable front raise v. 2 → cable front raise
+  '3354': '3349', // cable front squat v. 2 → cable front squat
+  '4356': '1202', // cable horizontal pallof press v. 2 → cable horizontal pallof press
+  '11264': '0169', // cable incline bench press v. 3 → cable incline bench press
+  '1068': '0860', // cable kickback v. 3 → cable kickback
+  '11270': '0175', // cable kneeling crunch v. 3 → cable kneeling crunch
+  '5741': '0175', // cable kneeling crunch v. 2 → cable kneeling crunch
+  '1859': '0176', // cable kneeling triceps extension v. 2 → cable kneeling triceps extension
+  '11255': '3350', // cable lateral lunge v. 3 → cable lateral lunge
+  '3355': '3350', // cable lateral lunge v. 2 → cable lateral lunge
+  '2396': '1634', // cable lying biceps curl v. 2 → cable lying bicep curl
+  '11273': '0185', // cable lying fly v. 3 → cable lying fly
+  '0187': '0186', // cable lying triceps extension → cable lying triceps extension v. 2
+  '5657': '0222', // cable side bend v. 2 → cable side bend
+  '6367': '0224', // cable standing back wrist curl v. 2 → cable standing back wrist curl
+  '11250': '0227', // cable standing fly v. 3 → cable standing fly
+  '0880': '0228', // cable standing hip extension v. 2 → cable standing hip extension
+  '11259': '0228', // cable standing hip extension v. 3 → cable standing hip extension
+  '11265': '8191', // cable standing hip flexion v. 3 → cable standing hip flexion
+  '8900': '8880', // cable standing jab v. 2 → cable standing jab
+  '1067': '0238', // cable straight arm pulldown v. 3 → cable straight arm pulldown
+  '6036': '0238', // cable straight arm pulldown v. 2 → cable straight arm pulldown
+  '4355': '0241', // cable triceps pushdown (v bar) v. 2 → cable triceps pushdown (v-bar)
+  '1069': '0243', // cable twist v. 3 → cable twist
+  '5118': '0243', // cable twist v. 2 → cable twist
+  '1208': '0862', // cable twist (up down) v. 2 → cable twist (up-down)
+  '2544': '1325', // cable wide grip rear pulldown behind neck v. 2 → cable wide grip rear pulldown behind neck
+  '11452': '4510', // calves stretch v. 2 → calves stretch
+  '2106': '1051', // cat stretch v. 2 → cat stretch
+  '0943': '0944', // chair pose utkatasana v. 2 → chair pose utkatasana
+  '4278': '0257', // circles knee stretch v. 2 → circles knee stretch
+  '0275': '0274', // crunch floor v. 2 → crunch floor
+  '1243': '0276', // dead bug v. 2 → dead bug
+  '7839': '0276', // dead bug v. 3 → dead bug
+  '5515': '0282', // decline sit up v. 3 → decline sit-up
+  '1196': '0285', // dumbbell alternate biceps curl v. 2 → dumbbell alternate biceps curl
+  '3075': '0296', // dumbbell close grip press v. 2 → dumbbell close-grip press
+  '4732': '4562', // dumbbell cossack squat v. 2 → dumbbell cossack squats
+  '8664': '0881', // dumbbell curtsey lunge v. 2 → dumbbell curtsey lunge
+  '5119': '0300', // dumbbell deadlift v. 2 → dumbbell deadlift
+  '3428': '0310', // dumbbell front raise v. 3 → dumbbell front raise
+  '4751': '3335', // dumbbell glute bridge v. 2 → dumbbell glute bridge
+  '5028': '3691', // dumbbell goblet split squat v. 2 → dumbbell goblet split squat
+  '2485': '0313', // dumbbell hammer curl v. 3 → dumbbell hammer curl
+  '5754': '4742', // dumbbell hip thrust v. 2 → dumbbell hip thrust
+  '10977': '7328', // dumbbell hyperextension v. 2 → dumbbell hyperextension
+  '3764': '0315', // dumbbell incline biceps curl v. 2 → dumbbell incline biceps curl
+  '4743': '0315', // dumbbell incline biceps curl v. 3 → dumbbell incline biceps curl
+  '3341': '0336', // dumbbell lunge v. 2 → dumbbell lunge
+  '1177': '0340', // dumbbell lying hammer press v. 2 → dumbbell lying hammer press
+  '1048': '0345', // dumbbell lying one arm rear lateral raise v. 2 → dumbbell lying one arm rear lateral raise
+  '2589': '0351', // dumbbell lying triceps extension v. 2 → dumbbell lying triceps extension
+  '6806': '6800', // dumbbell military press russian twist with legs floor off v. 2 → dumbbell military press russian twist with legs floor off
+  '2690': '0355', // dumbbell one arm lateral raise v. 2 → dumbbell one arm lateral raise
+  '4239': '0359', // dumbbell one arm reverse fly (with support) v. 2 → dumbbell one arm reverse fly (with support)
+  '2381': '0361', // dumbbell one arm shoulder press v. 3 → dumbbell one arm shoulder press
+  '5330': '0375', // dumbbell pullover v. 2 → dumbbell pullover
+  '3083': '0391', // dumbbell seated curl v. 2 → dumbbell seated curl
+  '2189': '2188', // dumbbells seated triceps extension → dumbbell seated triceps extension
+  '7892': '2188', // dumbbell seated triceps extension v. 2 → dumbbell seated triceps extension
+  '4335': '0407', // dumbbell side bend v. 2 → dumbbell side bend
+  '3448': '1215', // dumbbell side lunge v. 3 → dumbbell side lunge
+  '3973': '0409', // dumbbell single leg calf raise v. 2 → dumbbell single leg calf raise
+  '2806': '2805', // dumbbell single leg deadlift with stepbox support v. 2 → dumbbell single leg deadlift with stepbox support
+  '8075': '4755', // dumbbell single leg hip thrust v. 2 → dumbbell single leg hip thrust
+  '3767': '0411', // dumbbell single leg squat v. 2 → dumbbell single leg squat
+  '1555': '0413', // dumbbell squat v. 2 → dumbbell squat
+  '1228': '2321', // dumbbell standing inner biceps curl → dumbbell standing inner biceps curl v. 2
+  '7235': '7234', // dumbbell standing scapular external rotation (front pov) → dumbbell standing scapular external rotation
+  '3713': '1178', // dumbbell standing single leg calf raise v. 2 → dumbbell standing single leg calf raise
+  '4986': '0431', // dumbbell step up v. 2 → dumbbell step-up
+  '3340': '0432', // dumbbell stiff leg deadlift v. 2 → dumbbell stiff leg deadlift
+  '3894': '0432', // dumbbell stiff leg deadlift v. 3 → dumbbell stiff leg deadlift
+  '6144': '4248', // dumbbell straight arm crunch v. 2 → dumbbell straight arm crunch
+  '2365': '0433', // dumbbells straight arm pullover v. 2 → dumbbell straight arm pullover
+  '7113': '0433', // dumbbell straight arm pullover v. 2 → dumbbell straight arm pullover
+  '4293': '0434', // dumbbell straight legs deadlift → dumbbell straight leg deadlift
+  '2807': '2808', // dumbbell sumo pull through v. 2 → dumbbell sumo pull through
+  '2804': '2803', // dumbbell supported squat v. 2 → dumbbell supported squat
+  '2969': '2968', // dumbbell thruster v. 2 → dumbbell thruster
+  '4250': '3336', // dumbbell v up v. 2 → dumbbell v up
+  '4295': '1557', // dumbbell walking lunge → dumbbell walking lunges
+  '6890': '5667', // dumbbell z press v. 2 → dumbbell z press
+  '5121': '2323', // dumbbell sumo squat → dumbbells sumo squat
+  '5009': '4760', // elevated standing calf raise v. 2 → elevated standing calf raise
+  '2844': '2394', // floor hyperextension v. 2 → floor hyperextension
+  '7217': '3225', // floor t raise v. 2 → floor t raise
+  '4456': '3193', // glute ham raise v. 2 → glute-ham raise
+  '10904': '8358', // hamstring bridge v. 2 → hamstring bridge
+  '4435': '3092', // high knee squat v. 2 → high knee squat
+  '0485': '0486', // hip raise bridge v. 2 → hip raise bridge
+  '1860': '0489', // hyperextension v. 2 → hyperextension
+  '1190': '0495', // incline twisting sit up v. 2 → incline twisting sit-up
+  '7619': '0501', // jack burpee v. 2 → jack burpee
+  '9609': '3322', // kettlebell deadlift v. 2 → kettlebell deadlift
+  '5336': '3574', // kettlebell forward lunge v. 2 → kettlebell forward lunge
+  '6425': '4817', // kettlebell good morning v. 2 → kettlebell good morning
+  '8366': '10192', // kettlebell side swing v. 2 → kettlebell side swing
+  '4440': '4400', // kettlebell step up v. 2 → kettlebell step up
+  '4403': '4046', // kettlebells sumo deadlift → kettlebell sumo deadlift
+  '5073': '4089', // kettlebell sumo squat v. 2 → kettlebell sumo squat
+  '7751': '7563', // kettlebell swing clean grip front squat v. 2 → kettlebell swing clean grip front squat
+  '0556': '5810', // kicks leg bent v. 2 → kicks leg bent
+  '5636': '3525', // landmine kneeling one arm shoulder press v. 2 → landmine kneeling one arm shoulder press
+  '5034': '4038', // landmine one arm bent over row v. 2 → landmine one arm bent over row
+  '4040': '3919', // landmine rear lunge v. 2 → landmine rear lunge
+  '4247': '4113', // landmine romanian deadlift v. 2 → landmine romanian deadlift
+  '2266': '0573', // lever back extension v. 2 → lever back extension
+  '2277': '1455', // lever chest press v. 4 → lever chest press v. 2
+  '2278': '1300', // lever decline chest press v. 2 → lever decline chest press
+  '2663': '2662', // lever high row (plate loaded) v. 3 → lever high row (plate loaded) v. 2
+  '2743': '2146', // lever hip thrust v. 2 → lever hip thrust
+  '3343': '0584', // lever lateral raise v. 2 → lever lateral raise
+  '2314': '2276', // lever lying crunch v. 2 → lever lying crunch
+  '2660': '1872', // lever preacher curl (plate loaded) v. 2 → lever preacher curl (plate loaded)
+  '7176': '2335', // lever seated calf press v. 2 → lever seated calf press
+  '1869': '0597', // lever seated hip abduction v. 2 → lever seated hip abduction
+  '1867': '0598', // lever seated hip adduction v. 2 → lever seated hip adduction
+  '7108': '3386', // lever seated leg extension v. 3 → lever seated leg extension v. 2
+  '3385': '2267', // lever seated leg press v. 2 → lever seated leg press
+  '2265': '1350', // lever seated row v. 2 → lever seated row
+  '1033': '0607', // lever triceps extension v. 2 → lever triceps extension
+  '2198': '0607', // lever triceps extension v. 3 → lever triceps extension
+  '4018': '3393', // lying leg hip raise on floor v. 2 → lying leg hip raise on floor
+  '4808': '1163', // lying leg raise v. 2 → lying leg raise
+  '4975': '1163', // lying leg raise v. 3 → lying leg raise
+  '4253': '3422', // medicine ball crunch v. 2 → medicine ball crunch
+  '5213': '0630', // mountain climber v. 2 → mountain climber
+  '3383': '2831', // pike push up (on bench) v. 2 → pike push up (on bench)
+  '11717': '1306', // plyo push up v. 2 → plyo push up
+  '5193': '2906', // power sled rear drag v. 2 → power sled rear drag
+  '2903': '2830', // power sled rear lunge v. 2 → power sled rear lunge
+  '4859': '0664', // push up to side plank v. 2 → push-up to side plank
+  '7212': '2420', // resistance band air bike v. 2 → resistance band air bike
+  '10903': '10660', // resistance band assisted single arm pull up v. 2 → resistance band assisted single arm pull up
+  '2555': '2154', // resistance band glute bridge v. 2 → resistance band glute bridge
+  '8364': '5205', // resistance band overhead shoulder press v. 2 → resistance band overhead shoulder press
+  '7204': '6798', // resistance band standing balance glute kickback v. 2 → resistance band standing balance glute kickback
+  '4019': '0872', // reverse crunch v. 2 → reverse crunch
+  '4778': '0872', // reverse crunch v. 3 → reverse crunch
+  '4980': '4779', // reverse flutter kick on floor (hand under head) v. 2 → reverse flutter kick on floor (hand under head)
+  '4934': '0867', // reverse plank v. 2 → reverse plank
+  '4912': '4819', // ring leg curl v. 2 → ring leg curl
+  '4486': '4485', // roll ball infraspinatus v. 2 → roll ball infraspinatus
+  '4474': '4473', // roll ball piriformis v. 2 → roll ball piriformis
+  '4488': '4487', // roll ball scapula levator v. 2 → roll ball scapula levator
+  '6768': '6767', // roll ball side lying scalene muscles activation (side pov) → roll ball side lying scalene muscles activation
+  '4492': '4491', // roll ball trapezius lower v. 2 → roll ball trapezius lower
+  '11015': '0688', // scapular pull up v. 2 → scapular pull-up
+  '4928': '1390', // seated calf stretch v. 2 → seated calf stretch (male)
+  '4554': '1424', // seated glute stretch v. 2 → seated glute stretch
+  '7562': '2100', // seated quadriceps stretch v. 2 → seated quadriceps stretch
+  '10919': '10910', // seated single leg foot side to side v. 2 → seated single leg foot side to side
+  '10538': '10537', // seated single leg knee extension v. 2 → seated single leg knee extension
+  '10918': '10912', // seated single leg squeezing toes v. 2 → seated single leg squeezing toes
+  '10917': '10535', // seated single leg tibialis press v. 2 → seated single leg tibialis press
+  '0706': '0705', // side bridge → side bridge v. 2
+  '0707': '0708', // side crunch v. 2 → side crunch
+  '4812': '0708', // side crunch v. 3 → side crunch
+  '8971': '0711', // side lunge stretch v. 2 → side lunge stretch
+  '0714': '0715', // side plank v. 2 → side plank
+  '4811': '0715', // side plank v. 3 → side plank
+  '8916': '5153', // side to side hop v. 2 → side to side hop
+  '11794': '11791', // single arm fingers press with ball v. 2 → single arm fingers press with ball
+  '4792': '2071', // single leg hip thrust v. 2 → single leg hip thrusts
+  '3711': '0733', // single leg step up v. 2 → single leg step up
+  '2872': '4309', // single leg stretch (bent knee) v. 2 → single leg stretch (bent knee)
+  '0736': '0735', // sit up → sit-up v. 2
+  '6914': '6913', // sitting scapular adduction v. 2 → sitting scapular adduction
+  '4831': '3497', // sliding floor pulldown on towel v. 2 → sliding floor pulldown on towel
+  '3742': '3395', // sliding leg curl on floor with towel v. 2 → sliding leg curl on floor with towel
+  '2671': '0761', // smith narrow row v. 2 → smith narrow row
+  '2873': '4315', // spine stretch forward v. 2 → spine stretch forward
+  '2868': '2329', // spine twist v. 2 → spine twist
+  '0781': '2368', // split squat → split squats
+  '2752': '2368', // split squat v. 2 → split squats
+  '7556': '0785', // squat jack → squat jacks
+  '7233': '7232', // standing scapular rotation (front pov) → standing scapular rotation
+  '4810': '3253', // standing side bend v. 2 → standing side bend
+  '4322': '3997', // standing side bend (bent arm) v. 2 → standing side bend (bent arm)
+  '2279': '2138', // stationary bike run v. 4 → stationary bike run v. 3
+  '1104': '5876', // suspension triceps extension v. 2 → suspension triceps extension
+  '3227': '3433', // swimmer kicks → swimmer kicks v. 2 (male)
+  '5130': '0815', // triceps dip floor v. 2 → triceps dips floor
+  '3623': '0826', // vertical leg raise (on parallel bars) v. 3 → vertical leg raise (on parallel bars)
+  '5477': '0826', // vertical leg raise (on parallel bars) v. 2 → vertical leg raise (on parallel bars)
+  '4252': '0832', // weighted crunch v. 2 → weighted crunch
+  '10877': '10871', // weighted plate crunch (hands overhead) v. 2 → weighted plate crunch (hands overhead)
+  '5483': '4155', // weighted seated calf raise v. 2 → weighted seated calf raise
 }
 
 /**
@@ -74,6 +312,11 @@ export const EXTRA_RECOMMENDED = [
 
 /** Movement where the dataset's body part / target is misleading (ergometers filed under chest/arms). */
 export const MOVEMENT_OVERRIDE = {
+  // Duplicates deprecated on 2026-12-20 take their preferred twin's movement (the dataset filed the
+  // twins under different patterns).
+  '1067': 'pullover', '6036': 'pullover', '1068': 'elbow_extension', '2752': 'lunge', '0781': 'lunge',
+  '2868': 'mobility', '3227': 'core_anti_extension', '4456': 'knee_flexion', '7619': 'conditioning',
+  '8916': 'calf_raise', '10818': 'calf_raise',
   '2139': 'cardio', '2142': 'cardio',
   '1408': 'hip_thrust', // band hip lift: steps describe a glute bridge
   '0128': 'conditioning', '2271': 'conditioning', '3552': 'conditioning', '1354': 'conditioning', '2459': 'conditioning',
