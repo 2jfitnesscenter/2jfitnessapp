@@ -1,5 +1,12 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Limpieza de la biblioteca y material de 2J — 2026-12-20 (rama `agent/claude/limpieza-ejercicios`, sin desplegar)
+
+- Duplicados: 233 ids más en `DEPRECATED` (`library/overrides.js`): mismo nombre salvo «v. N», cámara o modelo y mismo material. Se excluyeron 6 pares que eran ejercicios distintos (patada de glúteo frente a tríceps, flutter kicks boca abajo frente a boca arriba, etc.). Total: 259.
+- No es de gimnasio: `api/lib/not-gym-exercises.json` (yoga, automasaje, cuello, boxeo, máquina de pilates, dedos/tobillos, conos; 299). `not-gym-seed.js` los añade UNA vez a `hidden-exercises.json` (marcador `hidden-exercises-seed.json`); el admin puede volver a mostrarlos. Los estiramientos se quedan.
+- Material 2J: sin bandas, BOSU, kettlebell, mazas, cuerda, sacos ni balones medicinales. `DEFAULT_2J_EQUIPMENT` ya no lleva kettlebell; `applyRemoved2J()` (`gym-profile-config.js`) los quita UNA vez del inventario guardado y marca esos artículos «No disponible» (marcador `gym-profile-seed.json`). Algún programa Premium usa kettlebell swing, battling ropes o comba: esas sesiones salen como que necesitan material.
+- Nada se borra: historial, PRs y rutinas guardadas siguen resolviendo los ids.
+
 ## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (rama `agent/claude/F35-margen-bunker`, sin desplegar)
 
 - `PLATFORM_OUTAGE_GRACE_HOURS` (0–24, apagado por defecto): durante una caída del Hub, se mantiene el último nivel verificado hasta 24 h. Una suspensión, un rechazo o una incoherencia siguen bloqueando al momento. Detalle en `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §13.

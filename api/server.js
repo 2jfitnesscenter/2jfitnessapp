@@ -97,6 +97,7 @@ import { PLATFORM_ACTOR as STAFF_PLATFORM_ACTOR } from './platform-hub/staff.js'
 import { createPlatformLinkRoutes } from './platform-sso/link.js';
 import { createAssistedLink, parseIssuers, STEP_UP_PURPOSE as ASSIST_STEP_UP } from './platform-sso/assisted-link.js';
 import { isJsonRecord, readJsonStore } from './lib/json-store.js';
+import { applyNotGymSeed } from './lib/not-gym-seed.js';
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 const DATA = process.env.DATA_DIR || '/data';
@@ -160,6 +161,7 @@ fs.mkdirSync(DATA, { recursive: true });
 // its job payload in a temp directory and nothing else. Best-effort: a bind-mounted host directory
 // may refuse the chmod, and that is not a reason to refuse to boot.
 try { fs.chmodSync(DATA, 0o700); } catch { /* host filesystem says no — carry on */ }
+if (gymProfileConfig.applyRemoved2J()) console.log('2J inventory: bands, BOSU, kettlebells, macebells, ropes, sandbags and medicine balls removed (once).');
 setOfficialGymEquipment(gymProfileConfig.load());
 setOfficialGymInventory(gymProfileConfig.loadInventory());
 // Entrena con 2J Admin: the library admin refuses to mark as a duplicate an exercise that active
@@ -273,6 +275,18 @@ if (db.users.some(u => !u.username)) {
 const hiddenExFile = path.join(DATA, 'hidden-exercises.json');
 let hiddenEx = readJsonStore(hiddenExFile, { initial: [], validate: Array.isArray });
 function saveHiddenEx() { atomicWrite(hiddenExFile, JSON.stringify(hiddenEx)); }
+// One-time: hide the exercises not normally done in a gym (lib/not-gym-seed.js). The marker file
+// makes it run once per seed version; the admin can show any of them again afterwards.
+{
+  const seedFile = path.join(DATA, 'hidden-exercises-seed.json');
+  const r = applyNotGymSeed(hiddenEx, readJsonStore(seedFile, { initial: {}, validate: isJsonRecord }));
+  if (r.changed) {
+    hiddenEx = r.hidden;
+    saveHiddenEx();
+    atomicWrite(seedFile, JSON.stringify(r.seed));
+    console.log(`Hidden exercises: ${r.added} not-gym exercises hidden (seed v${r.seed.notGym}).`);
+  }
+}
 
 // Equipment this location is temporarily without (a Smith machine out for repair, etc) — a
 // second, orthogonal way an exercise can be unavailable, alongside the per-exercise blacklist
