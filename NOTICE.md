@@ -47,6 +47,9 @@ Main areas developed for 2J Fitness Center in this fork (summary, not exhaustive
 The AI Coach itself comes from Alex Costa's fork; 2J Fitness Center extended it (additional
 providers, the trainer side and the 2J protocol gate).
 
+The calendar feed (`api/calendar/ics.js`) and the assistant connection (`api/assistant/`) are derived from openGym
+1.4.7, Copyright (C) 2026 Duarte Santos, and say so in their headers.
+
 Where a source file was created in this fork, it carries a short header:
 
 ```

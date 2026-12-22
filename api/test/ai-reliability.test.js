@@ -489,7 +489,7 @@ test('scan job: a run that throws becomes a clean failure, never an unhandled er
 /* ================= metrics and privacy ================= */
 
 test('metrics: first_try / retry / repair / fallback / final_failure are counted per flow, numbers only', () => {
-  metrics.resetForTests();
+  metrics.resetForTests(); fs.rmSync(`${DIR}/ai-metrics.json`, { force: true });   // the counters are saved after 5 s: on a slow run the reset would read them back
   const mk = (flow, fn) => { const t = metrics.begin(flow); fn(t); return t.finish(true); };
   assert.equal(mk('member_routine', t => t.call(null)), 'first_try_success');
   assert.equal(mk('member_routine', t => { t.call({ status: 503, errorClass: 'provider' }); t.retried(); t.call(null); }), 'retry_success');

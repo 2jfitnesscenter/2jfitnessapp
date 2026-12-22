@@ -1,5 +1,11 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Calendario y asistentes — 2026-12-22 (rama `feat/calendar-and-assistants`, sin desplegar)
+
+- `docs/CALENDAR.md` (`CALENDAR_FEED_ENABLED`) y `docs/ASSISTANTS.md` (`ASSISTANTS_ENABLED`): apagados por defecto y con alta de cada socio. Archivos propios (`calendar.json`, `assistants.json`), fuera de Sync V2.
+- El alcance de los asistentes es una decisión del propietario: solo entrenos, solo lectura. No añadir campos a `api/assistant/tools.js` sin otra.
+- Una carpeta nueva en `api/` necesita su `COPY` en `api/Dockerfile`: sin él las pruebas pasan y la imagen no arranca.
+
 ## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (rama `agent/claude/F35-margen-bunker`, sin desplegar)
 
 - `PLATFORM_OUTAGE_GRACE_HOURS` (0–24, apagado por defecto): durante una caída del Hub, se mantiene el último nivel verificado hasta 24 h. Una suspensión, un rechazo o una incoherencia siguen bloqueando al momento. Detalle en `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §13.

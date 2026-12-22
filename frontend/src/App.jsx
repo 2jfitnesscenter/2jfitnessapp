@@ -49,6 +49,9 @@ const Settings = screen(() => import('./views/Settings.jsx'))
 const SharedStaffSettings = screen(() => import('./views/SharedStaffSettings.jsx'))
 const SecuritySettings = screen(() => import('./views/SecuritySettings.jsx'))
 const WebhookSettings = screen(() => import('./views/WebhookSettings.jsx'))
+const CalendarSettings = screen(() => import('./views/CalendarSettings.jsx'))
+const AssistantSettings = screen(() => import('./views/AssistantSettings.jsx'))
+const AssistantConnect = screen(() => import('./views/AssistantConnect.jsx'))
 const LinkApprove = screen(() => import('./views/LinkApprove.jsx'))
 const TrainingSettings = screen(() => import('./views/TrainingSettings.jsx'))
 const StatsSettings = screen(() => import('./views/StatsSettings.jsx'))
@@ -357,6 +360,9 @@ function Shell() {
               <Route path="/settings/shared-staff" element={<SharedStaffSettings />} />
               <Route path="/settings/security" element={<SecuritySettings />} />
               <Route path="/settings/webhooks" element={<WebhookSettings />} />
+              <Route path="/settings/calendar" element={<CalendarSettings />} />
+              <Route path="/settings/assistants" element={<AssistantSettings />} />
+              <Route path="/connect/:id" element={<AssistantConnect />} />
               <Route path="/link/:id" element={<LinkApprove />} />
               <Route path="/settings/training" element={<TrainingSettings />} />
               <Route path="/settings/stats" element={<StatsSettings />} />

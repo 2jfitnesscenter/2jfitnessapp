@@ -14,7 +14,7 @@ export const SECURITY_LIMIT = 3000
 export const SECURITY_EVENTS = [
   'account_created', 'login_ok', 'login_failed', 'recovery_requested', 'recovery_link_created', 'recovery_completed',
   'passkey_added', 'passkey_renamed', 'passkey_revoked', 'role_changed', 'account_disabled', 'account_enabled',
-  'logout_all', 'session_revoked', 'device_linked', 'step_up', 'content_removed', 'admin_action',
+  'assistant_approved', 'logout_all', 'session_revoked', 'device_linked', 'step_up', 'content_removed', 'admin_action',
   'platform_sso_login', 'platform_sso_sessions_revoked', 'platform_state_stripped',
   'platform_link_activated', 'platform_link_revoked', 'platform_provisioned', 'platform_sso_switch_requested', 'platform_sso_switch_confirmed', 'platform_signal_applied',
   // F9b/F9c · 2J Hub bridge (were emitted since F9b but missing here, so they were silently dropped; F9c punto 0)

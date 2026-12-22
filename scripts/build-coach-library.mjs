@@ -43,7 +43,18 @@ const index = EXDB.map(e => {
 });
 const json = JSON.stringify({ generated_from: 'frontend/src/lib/exercises-data.js', count: index.length, exercises: index }) + '\n';
 
+// The Spanish names, for text the API writes itself (calendar feed, assistants): api/lib/exercise-names.js.
+const namesOut = join(root, 'api', 'lib', 'exercise-names-es.json');
+const { default: ES } = await import(pathToFileURL(join(root, 'frontend', 'src', 'names', 'es.js')).href);
+const namesJson = JSON.stringify({ generated_from: 'frontend/src/names/es.js', names: ES }) + '\n';
+
 if (process.argv.includes('--check')) {
+  let names = null;
+  try { names = readFileSync(namesOut, 'utf8'); } catch { /* missing counts as stale */ }
+  if (!sameGeneratedText(names, namesJson)) {
+    console.error('api/lib/exercise-names-es.json is out of date — run: node scripts/build-coach-library.mjs');
+    process.exit(1);
+  }
   let current = null;
   try { current = readFileSync(out, 'utf8'); } catch { /* missing counts as stale */ }
   if (!sameGeneratedText(current, json)) {
@@ -52,6 +63,7 @@ if (process.argv.includes('--check')) {
   }
   console.log(`api/coach/library.json in sync (${index.length} exercises).`);
 } else {
+  writeFileSync(namesOut, namesJson);
   writeFileSync(out, json);
   console.log(`Wrote ${out} — ${index.length} exercises, ${(json.length / 1024).toFixed(0)} KB.`);
 }

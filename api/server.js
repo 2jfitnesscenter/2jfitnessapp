@@ -35,6 +35,10 @@ import * as notificationStore from './notifications/store.js';
 import { webhookRoutes } from './webhooks/routes.js';
 import { createWebhookStore } from './webhooks/store.js';
 import { createWebhookService } from './webhooks/service.js';
+import { calendarRoutes, calendarRouteKey } from './calendar/routes.js';
+import { createCalendarStore } from './calendar/store.js';
+import { assistantRoutes } from './assistant/routes.js';
+import { createAssistantStore } from './assistant/store.js';
 import { canViewSharedContent } from './notifications/privacy.js';
 import { sharingRoutes } from './social/sharing-routes.js';
 import * as sharingStore from './social/sharing-store.js';
@@ -443,12 +447,17 @@ function cancelRestTimer(userId) {
 const webhookStore = createWebhookStore({ dataDir: DATA });
 const webhooks = createWebhookService({ store: webhookStore, enabled: process.env.WEBHOOKS_ENABLED === '1' });
 setStateWriteHook((uid, prev, next) => webhooks.onStateWritten(uid, prev, next));
+// Private calendar address (member-owned, off unless CALENDAR_FEED_ENABLED=1). Own file under DATA_DIR; see api/calendar/*.js and docs/CALENDAR.md.
+const calendarStore = createCalendarStore({ dataDir: DATA });
+// Read-only connection for assistants (off unless ASSISTANTS_ENABLED=1). Own file under DATA_DIR; see api/assistant/*.js and docs/ASSISTANTS.md.
+const assistantStore = createAssistantStore({ dataDir: DATA });
+const assistantSignInLimit = new AttemptLimiter({ limit: 30, windowMs: 60000, blockMs: 60000 });
 
 // Everything lib/account-erasure.js needs, in one place: the stores that hold a person's data.
 const erasureDeps = () => ({
   db, social, saveDb, saveSocial, readState, stateFile, uploadsDir, deleteUploadedImage,
   followupPhotosDir,
-  chat: chatStore, friends: friendsStore, notifications: notificationStore, sharing: sharingStore, bunker: bunkerStore, exerciseNotes, webhooks: webhookStore,
+  chat: chatStore, friends: friendsStore, notifications: notificationStore, sharing: sharingStore, bunker: bunkerStore, exerciseNotes, webhooks: webhookStore, calendar: calendarStore, assistants: assistantStore,
   isStaff: isTrainer, clearCoach: coachJobs.clearUser,
   forgetRuntime: uid => { cancelRestTimer(uid); presence.delete(uid); userSummaries.forget(uid); dropScanJobsFor(uid); trainerJobs.forgetMember?.(uid); },
 });
@@ -567,6 +576,7 @@ function verifySig(token) {
 // signing out the whole instance. Cookies minted before `sv` existed have no third field and are
 // read as version 0, matching a user who has never bumped — they stay valid until they expire.
 const sessionVersion = user => user.sv || 0;
+const userById = uid => db.users.find(u => u.id === uid) || null;
 const SESSION_TOUCH_MS = 10 * 60_000;     // last use is written at most this often
 const SESSIONS_PER_PERSON = 25;
 function makeSession(user, claims = {}) {
@@ -3671,6 +3681,13 @@ const routes = {
   }, users: () => db.users, isAdmin, resolveTarget: resolveShareTarget, canShareWith: (ownerId, viewerId, kind) => canViewSocialShare({ id: viewerId }, ownerId, kind === 'record' ? 'pr' : ['routine', 'program'].includes(kind) ? 'routine' : ['achievement', 'streak'].includes(kind) ? 'achievement' : kind), resolveReported: resolveReportedContent, removeReported: removeReportedContent, notify: notificationStore.create, sendPush: (uid, payload, type) => sendSocialPush(uid, payload, type) }),
   ...notificationRoutes({ json, readBody, readSession }),
   ...webhookRoutes({ json, readBody, readSession, store: webhookStore, service: webhooks }),
+  ...calendarRoutes({ json, readBody, readSession, store: calendarStore, enabled: process.env.CALENDAR_FEED_ENABLED === '1', origin: new URL(ORIGIN).origin,
+    userById, sessionVersion, readState, memberGate: (user, names) => platformIntegration.memberGate(user, names),
+    limiter: new AttemptLimiter({ limit: 30, windowMs: 60000, blockMs: 60000 }) }),
+  ...assistantRoutes({ json, readBody, readSession, store: assistantStore, enabled: process.env.ASSISTANTS_ENABLED === '1', origin: new URL(ORIGIN).origin,
+    userById, sessionVersion, readState, memberGate: (user, names) => platformIntegration.memberGate(user, names),
+    secEvent: (type, event) => { secEvent(type, event); saveDb(); }, publicGate: (req, res) => authGate(req, res, assistantSignInLimit, { countNow: true }),
+    limiter: new AttemptLimiter({ limit: 120, windowMs: 60000, blockMs: 60000 }) }),
 
   /* ---------- Bunker (gym-floor kiosk) ---------- */
   // Its own data/bunker.json (PINs, admin codes, room settings) — see bunker/store.js's doc
@@ -3734,7 +3751,7 @@ startCadence({ users: () => db.users, userNow });
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  const key = req.method + ' ' + url.pathname;
+  const key = calendarRouteKey(req.method, url.pathname) || req.method + ' ' + url.pathname;
   const handler = routes[key] || platformHub.resolve(req.method, url.pathname);   // F9b: parametrised directory route, null while off
   if (!handler) return json(res, 404, { error: 'no encontrado' });
   const gate = featureOfRoute(url.pathname);
