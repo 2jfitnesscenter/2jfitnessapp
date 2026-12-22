@@ -804,7 +804,17 @@ const deviceLinks = createLinkStore();
 setInterval(() => deviceLinks.sweep(), 60000).unref();
 
 // Verify routes count only failed attempts (any 4xx/5xx the handler answers with).
+// Login CSRF: a prepared, valid sign-in of someone else's account must not be accepted from another website. A cross-site form can only send
+// text/plain, urlencoded or multipart (no preflight), and a browser always states its Origin on a cross-origin fetch, so JSON is required and an
+// Origin, when there is one, must be ours. The Android shell loads the app from ORIGIN itself. Checked before the limiter: these are not the visitor's tries.
+const APP_ORIGIN = new URL(ORIGIN).origin;
+function fromThisApp(req) {
+  const type = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+  const origin = req.headers.origin;
+  return type === 'application/json' && (origin === undefined || origin === APP_ORIGIN);
+}
 const verifyGate = handler => async (req, res) => {
+  if (!fromThisApp(req)) return json(res, 403, { error: 'origen no permitido', code: 'origin_rejected' });
   const ip = authGate(req, res, authLimits.verify);
   if (!ip) return;
   await handler(req, res);
