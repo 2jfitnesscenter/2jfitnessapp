@@ -1,5 +1,9 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Inicio de sesión desde otra web — 2026-12-22 (rama `fix/login-csrf`, sin desplegar)
+
+- `verifyGate` (`api/server.js`) exige JSON y, si hay `Origin`, que sea el de `ORIGIN` (403 `origin_rejected`). Antes, otra web podía dejar al socio dentro de la cuenta del atacante (passkey y QR). Toda ruta nueva que abra una sesión con un `POST` de la app debe ir envuelta en `verifyGate`. Pruebas en `api/test/login-csrf.test.js`.
+
 ## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (rama `agent/claude/F35-margen-bunker`, sin desplegar)
 
 - `PLATFORM_OUTAGE_GRACE_HOURS` (0–24, apagado por defecto): durante una caída del Hub, se mantiene el último nivel verificado hasta 24 h. Una suspensión, un rechazo o una incoherencia siguen bloqueando al momento. Detalle en `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §13.
