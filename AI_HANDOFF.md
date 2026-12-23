@@ -5,6 +5,7 @@
 - `docs/CALENDAR.md` (`CALENDAR_FEED_ENABLED`) y `docs/ASSISTANTS.md` (`ASSISTANTS_ENABLED`): apagados por defecto y con alta de cada socio. Archivos propios (`calendar.json`, `assistants.json`), fuera de Sync V2.
 - El alcance de los asistentes es una decisión del propietario: solo entrenos, solo lectura. No añadir campos a `api/assistant/tools.js` sin otra.
 - Una carpeta nueva en `api/` necesita su `COPY` en `api/Dockerfile`: sin él las pruebas pasan y la imagen no arranca.
+- En `web/nginx.conf`, no añadir `location /api/algo/ {` con `proxy_pass`: nginx contesta entonces `/api/algo` con un 301 propio. Por eso se deshizo sola la publicación de `7816ce4` (2026-12-23); ahora es un patrón, con prueba en `hardening.test.jsx`.
 
 ## Inicio de sesión desde otra web — 2026-12-22 (rama `fix/login-csrf`, sin desplegar)
 

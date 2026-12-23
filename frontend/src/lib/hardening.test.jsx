@@ -31,6 +31,17 @@ describe('security headers (web/nginx.conf)', () => {
   })
 })
 
+describe('proxied paths (web/nginx.conf)', () => {
+  // nginx answers "/api/x" with its own 301 when only "location /api/x/" proxies: the app's call never reaches the API.
+  it('no proxied prefix takes over the same address without its final slash', () => {
+    const blocks = [...nginx.matchAll(/location (?:\^~ )?(\/\S*\/) \{([^}]*)\}/g)].filter(m => m[2].includes('proxy_pass')).map(m => m[1])
+    expect(blocks).toEqual(['/api/'])
+  })
+  it('the calendar address, which carries its key, stays out of the access log', () => {
+    expect(nginx).toMatch(/location ~ \^\/api\/calendar\/\. \{\s*access_log off;\s*proxy_pass/)
+  })
+})
+
 describe('accessibility and PWA quick wins', () => {
   it('the viewport allows pinch-zoom', () => {
     expect(read('../../index.html')).not.toMatch(/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\.0)?\b/)
