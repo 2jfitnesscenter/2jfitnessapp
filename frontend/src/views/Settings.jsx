@@ -30,6 +30,7 @@ import PrivacySummary from '../components/PrivacySummary.jsx'
 import { bridgeState, getBridge, platformLabel } from '../lib/health-bridge.js'
 import { openAccent } from '../components/AccentSheet.jsx'
 import { webhooksEnabled } from '../lib/webhooks.js'
+import { connectionsEnabled } from '../lib/connections-api.js'
 import { showDataSection } from '../lib/deep-link.js'
 import { loadStepUp, signedInText, STEPUP_DELETE_READY, STEPUP_EXPORT_READY } from '../lib/platform-notices.js'
 
@@ -56,6 +57,9 @@ export default function Settings() {
   const [webhooksOn, setWebhooksOn] = useState(false)
   const hasUser = !!user
   useEffect(() => { if (hasUser && !MOBILE && !DEMO) webhooksEnabled().then(setWebhooksOn) }, [hasUser])
+  // The calendar address and the assistants follow the same rule: listed only when the server has them on.
+  const [connections, setConnections] = useState({})
+  useEffect(() => { if (hasUser && !MOBILE && !DEMO) connectionsEnabled().then(setConnections) }, [hasUser])
   // F9c · 2J Home opens Settings → Data (export / delete, which ask for the passkey here) as /settings#data (lib/deep-link.js): bring that section into view.
   // F9d-2 · 2J Home may send the member here with ONE export or erasure already confirmed with their 2J passkey (null = nothing to show).
   const [hubStepUp, setHubStepUp] = useState(null)
@@ -276,6 +280,10 @@ export default function Settings() {
     {(user || MOBILE) && <h3 className="set-grp">{t('Notifications')}</h3>}
     {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
     {(user || MOBILE) && <GymReminderCard />}
+    {(connections.calendar || connections.assistants) && <Section footer={t('Your calendar and your assistant only get what you allow, and you can end it at any time.')}>
+      {connections.calendar && <Row icon="calendar" iconTint="var(--acc)" title={t('My calendar')} subtitle={t('Your planned workouts in Google, Apple or Outlook')} accessory="chevron" onClick={() => nav('/settings/calendar')} />}
+      {connections.assistants && <Row icon="sparkles" iconTint="var(--blue)" title={t('Assistants')} subtitle={t('Let Claude or ChatGPT read your workouts')} accessory="chevron" onClick={() => nav('/settings/assistants')} />}
+    </Section>}
     {webhooksOn && <Section footer={t('Off by default on this server. Your server gets a signed notice; your data stays in 2J.')}>
       <Row icon="link" iconTint="var(--acc)" title={t('Webhooks')} subtitle={t('A signed notice to your own server after a workout or weigh-in')} accessory="chevron" onClick={() => nav('/settings/webhooks')} />
     </Section>}

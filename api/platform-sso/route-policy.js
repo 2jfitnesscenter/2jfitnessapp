@@ -152,6 +152,14 @@ const PREFIX = [
   ['/api/media', E('member', { ssoAllowed: true, blockedReadOk: true })],
   // Outbound webhooks: the owner's own endpoints and signing secrets. Passkey session only, never reachable from a Platform SSO session.
   ['/api/webhooks', E('identity')],
+  // The private calendar address (its key is the address) and its settings: passkey session only.
+  ['/api/calendar', E('identity')],
+  // Assistants: the public sign-in documents and endpoints, the member's consent and list (passkey session only), and the read-only tools
+  // (no session at all: their own key, checked together with `workoutHistory` in assistant/routes.js).
+  ['/.well-known/oauth-', E('identity')],
+  ['/api/oauth/', E('identity')],
+  ['/api/assistants', E('identity')],
+  ['/api/mcp', E('identity')],
   // Third-party account connections stay passkey-only.
   ['/api/whoop/', E('identity')],
   ['/api/strava/', E('identity')],

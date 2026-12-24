@@ -1,6 +1,22 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
-## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (rama `agent/claude/F35-margen-bunker`, sin desplegar)
+## Producción — 2026-12-24: `3f4dbe1`, rollback `ad51dcd`
+
+- Dos intentos se deshicieron solos: `7816ce4` (301 de nginx en `/api/calendar`) y el primero de `3f4dbe1` (el manifiesto esperaba 403 y sin sesión es 401). `-PrepareOnly` no prueba esas rutas: pasarlas antes contra la imagen del API detrás de nginx.
+- Apagados en producción: `CALENDAR_FEED_ENABLED`, `ASSISTANTS_ENABLED`. Encenderlos exige editar el `.env` del servidor.
+
+## Calendario y asistentes — 2026-12-22 (desplegado en `3f4dbe1`, apagados)
+
+- `docs/CALENDAR.md` (`CALENDAR_FEED_ENABLED`) y `docs/ASSISTANTS.md` (`ASSISTANTS_ENABLED`): apagados por defecto y con alta de cada socio. Archivos propios (`calendar.json`, `assistants.json`), fuera de Sync V2.
+- El alcance de los asistentes es una decisión del propietario: solo entrenos, solo lectura. No añadir campos a `api/assistant/tools.js` sin otra.
+- Una carpeta nueva en `api/` necesita su `COPY` en `api/Dockerfile`: sin él las pruebas pasan y la imagen no arranca.
+- En `web/nginx.conf`, no añadir `location /api/algo/ {` con `proxy_pass`: nginx contesta entonces `/api/algo` con un 301 propio. Por eso se deshizo sola la publicación de `7816ce4` (2026-12-23); ahora es un patrón, con prueba en `hardening.test.jsx`.
+
+## Inicio de sesión desde otra web — 2026-12-22 (desplegado en `3f4dbe1`)
+
+- `verifyGate` (`api/server.js`) exige JSON y, si hay `Origin`, que sea el de `ORIGIN` (403 `origin_rejected`). Antes, otra web podía dejar al socio dentro de la cuenta del atacante (passkey y QR). Toda ruta nueva que abra una sesión con un `POST` de la app debe ir envuelta en `verifyGate`. Pruebas en `api/test/login-csrf.test.js`.
+
+## Margen si 2J Hub no responde (F35 de 2J Hub, H-153) — 2026-12-17 (desplegado en `3f4dbe1`, apagado)
 
 - `PLATFORM_OUTAGE_GRACE_HOURS` (0–24, apagado por defecto): durante una caída del Hub, se mantiene el último nivel verificado hasta 24 h. Una suspensión, un rechazo o una incoherencia siguen bloqueando al momento. Detalle en `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §13.
 - Toda vía de degradación pasa por `degraded(..., { outage: true })` en `capabilities.js`: una ruta nueva que degrade sin esa marca no tendrá margen (bien), y no debe usar `user.platformGrant` directamente.

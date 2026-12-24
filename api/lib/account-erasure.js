@@ -42,6 +42,8 @@ export function exportMember(d, uid) {
     sharing: d.sharing.exportUser(uid),
     bunker: d.bunker.exportUser(uid),
     exerciseNotes: d.exerciseNotes.exportUser(uid),
+    calendar: d.calendar.exportUser(uid),   // whether an address exists, never the address
+    assistants: d.assistants.exportUser(uid),   // which assistants are connected, never a key
     webhooks: d.webhooks.exportUser(uid),   // endpoint hosts and delivery status only: never a secret or a URL path
     social: {
       routines: own(s.routines, uid), programs: own(s.programs, uid), wall: own(s.wall, uid), topics: own(s.topics, uid), board: own(s.board, uid),
@@ -74,6 +76,8 @@ export function eraseMember(d, uid) {
   report.sharing = d.sharing.removeUser(uid);
   report.bunker = d.bunker.removeUser(uid);
   report.exerciseNotes = d.exerciseNotes.removeUser(uid);
+  report.calendar = d.calendar.removeUser(uid);   // the private calendar address stops answering
+  report.assistants = d.assistants.removeUser(uid);   // every connected assistant loses access
   report.webhooks = d.webhooks.removeUser(uid);   // endpoints, their encrypted secrets, delivery log, dedupe keys
   d.clearCoach?.(uid);
 

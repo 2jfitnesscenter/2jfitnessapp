@@ -29,6 +29,8 @@ COPY friends/ ./friends/
 COPY chat/ ./chat/
 COPY notifications/ ./notifications/
 COPY webhooks/ ./webhooks/
+COPY calendar/ ./calendar/
+COPY assistant/ ./assistant/
 COPY social/ ./social/
 COPY bunker/ ./bunker/
 COPY strava/ ./strava/
