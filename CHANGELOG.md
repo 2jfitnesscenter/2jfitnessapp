@@ -1,12 +1,12 @@
 # Changelog
 
-### Inicio de sesión más seguro, calendario y asistentes (2026-12-22, NO desplegado)
+### Inicio de sesión más seguro, calendario y asistentes (2026-12-24, desplegado en `3f4dbe1`)
 
 - Otra web ya no puede dejar a un socio dentro de una cuenta ajena: las entradas con passkey y con código QR solo se aceptan desde la propia app.
 - Mi calendario (apagado, `CALENDAR_FEED_ENABLED`): dirección privada para ver los entrenos previstos en Google, Apple u Outlook. Se puede cambiar o apagar.
 - Asistentes (apagado, `ASSISTANTS_ENABLED`): Claude o ChatGPT pueden leer rutinas, entrenos y progreso con permiso del socio, 90 días como máximo. Sin peso, medidas, salud, notas ni fotos.
 
-### Rutinas desde Routine Maker (F38 de 2J Hub, NO desplegado, apagado)
+### Rutinas desde Routine Maker (F38 de 2J Hub, desplegado en `3f4dbe1`, apagado)
 
 - `PLATFORM_HUB_ROUTINES_ENABLED` (apagado, con el puente): 2J Hub puede aplicar, firmado, la rutina que un entrenador envía desde Routine Maker a un socio vinculado: un programa con una rutina por día que se activa solo con el reparto por defecto; reenviar actualiza el mismo programa y guarda la versión anterior. Nunca toca los entrenos hechos. Ver `docs/PLATFORM_HUB_F9B_RECONCILIATION.md` §14.
 
