@@ -46,6 +46,8 @@ import WorkoutCover from '../components/WorkoutCover.jsx'
 import IntelligenceToday from '../components/IntelligenceToday.jsx'
 import { uxOn } from '../lib/features.js'
 import SharedExerciseNote from '../components/SharedExerciseNote.jsx'
+import { ArchivedRoutinesLink, RoutineMenuButton } from '../components/RoutineActions.jsx'
+import { visibleRoutines } from '../lib/routine-archive.js'
 
 // Today's check-in, next to the exercise it concerns — words only: nothing about the load, the
 // exercise or the routine changes because of it (the member or trainer decides).
@@ -82,7 +84,7 @@ function StartChooser() {
   const S = useStore(s => s.S)
   const todayR = effectiveRoutine(S, todayISO())
   const todayOvr = S.dayPlan[todayISO()] !== undefined
-  const others = S.routines.filter(r => r !== todayR)
+  const others = visibleRoutines(S).filter(r => r !== todayR)
   return <div className="narrow">
     <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} — {todayR ? t('today is {0}', todayR.name) : t('rest day, but no one’s stopping you')}</div></div></div>
     {todayR && <div className="card" style={{ borderColor: 'var(--acc)' }}>
@@ -101,7 +103,9 @@ function StartChooser() {
         <button className="grow" aria-label={t('Start {0}', r.name)} style={{ textAlign: 'left', border: 0, background: 'none', color: 'inherit', padding: 0 }} onClick={() => startFlow(r.id)}>
           <span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></button>
         <button className="iconbtn" aria-label={t('Express · 15 / 25 / 40 min')} title={t('Express · 15 / 25 / 40 min')} onClick={() => expressSessionSheet(r.id)}><Icon name="timer" /></button>
+        <RoutineMenuButton r={r} />
       </div>)}</div></>}
+    <ArchivedRoutinesLink />
     {!S.routines.length && <><div style={{ height: 14 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
     {uxOn(S, 'train2j') && <><h4 className="sec">{t('Or a ready-made one')}</h4>
     <button className="card tappable t2-promo" onClick={() => nav('/train2j')}>

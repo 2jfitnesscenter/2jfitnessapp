@@ -105,3 +105,17 @@ test('metadata growth is linear: retries do not add receipts and tombstones stay
   assert.equal(Object.keys(current.meta.receipts).length, 41);
   assert.deepEqual(current.meta.tombstones.workouts, ['w39']);
 });
+test('an archived routine stays archived when staff edit it, and a deleted one cannot come back from another device', () => {
+  writeState('archive', { routines: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], workouts: [{ id: 'w', routineId: 'b' }] });
+  const base = openSync('archive');
+  const phone = operation(base); phone.state.archivedRoutines = { a: 1 };
+  mutate('archive', phone);
+  const s = readState('archive'); s.routines[0] = { id: 'a', name: 'staff edit' }; writeState('archive', s);
+  const tablet = openSync('archive');
+  assert.deepEqual(tablet.state.archivedRoutines, { a: 1 });
+  const removal = operation(tablet, { deletes: { routines: ['b'] } }); removal.state.routines = removal.state.routines.filter(r => r.id !== 'b');
+  const after = mutate('archive', removal);
+  assert.deepEqual(after.state.routines.map(r => r.id), ['a']);
+  assert.deepEqual(after.state.workouts, [{ id: 'w', routineId: 'b' }]);
+  assert.throws(() => mutate('archive', operation(after, { state: tablet.state })), { code: 'ENTITY_DELETED' });
+});
