@@ -5,7 +5,7 @@ export const STATE_KEY_CLASSES = Object.freeze({
   mixed: ['programs', 'activeProgramId', 'programVersions'],                          // personal programs are free; source:'guided-v2' ones need guidedTraining
   system: ['_sync', '_ts', 'active', 'exWeights', 'routineVersions', 'lang', 'unit', 'theme', 'accent', 'textScale', 'onboarded', 'ux', 'uxInviteDismissed', 'uxSetup'],
   personal: [
-    'autoCompleteSets', 'autoreg', 'availablePlates', 'badgeFlags', 'badges', 'barByExercise', 'bioimpedanceReminderDays', 'birthDate', 'bodyweight', 'checkinMode',
+    'archivedRoutines', 'autoCompleteSets', 'autoreg', 'availablePlates', 'badgeFlags', 'badges', 'barByExercise', 'bioimpedanceReminderDays', 'birthDate', 'bodyweight', 'checkinMode',
     'checkinSkipped', 'checkins', 'coachRaise', 'coachReview', 'collapseDoneExercises', 'compGoals', 'compareLastTime', 'countSecondaryMuscles', 'customEx', 'customIncrements', 'ownedDumbbells', 'dayNotes', 'dayPlan', 'defaultLibraryTab', 'deload', 'deloadDismissed',
     'effort', 'enableBioimpedanceReminder', 'enablePlateCalculator', 'enableProgressiveOverloadCoach', 'enableRpVolumeZones', 'enableTrainingZones', 'exGoals', 'exMerges',
     'excludedEx', 'favEx', 'firstDays', 'focusView', 'favRoutines', 'gifSize', 'gymProfiles', 'height', 'hrMax', 'keepAwake', 'measurementUnitMode', 'measurements', 'monthSeen', 'newRoutineSeen', 'priorityMuscles',

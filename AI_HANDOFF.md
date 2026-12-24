@@ -1,5 +1,11 @@
 # AI_HANDOFF.md — 2J Fitness Center
 
+## Archivar y eliminar rutinas del socio — 2026-12-24 (rama `feat/archive-other-routines`, sin desplegar)
+
+- `lib/routine-archive.js` (reglas) y `components/RoutineActions.jsx` (menú ⋯, confirmación, «Rutinas archivadas»), en Empezar entrenamiento y en Biblioteca → Rutinas. El editor de rutina borra por la misma vía: no volver a escribir el borrado a mano.
+- La marca es `S.archivedRoutines {id: fecha}`, no un campo de la rutina: `member-routine` escribe un objeto nuevo y la perdería. Lo que usa el plan actual se muestra siempre y no se puede archivar.
+- Borrar limpia también las copias de deshacer del Coach: recuperarlas subiría un id borrado y el servidor lo rechaza (`ENTITY_DELETED`).
+
 ## Producción — 2026-12-24: `3f4dbe1`, rollback `ad51dcd`
 
 - Dos intentos se deshicieron solos: `7816ce4` (301 de nginx en `/api/calendar`) y el primero de `3f4dbe1` (el manifiesto esperaba 403 y sin sesión es 401). `-PrepareOnly` no prueba esas rutas: pasarlas antes contra la imagen del API detrás de nginx.

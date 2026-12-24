@@ -3,7 +3,7 @@ import { RoutineHero } from '../components/DetailHeroes.jsx'
 import { coverSheet } from '../components/CoverSheet.jsx'
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
-import { dayPlanRoutineId, parseMovedDay } from '../lib/day-plan.js'
+import { deleteRoutineSheet } from '../components/RoutineActions.jsx'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { unavailableAtGym } from '../lib/gym-profiles.js'
@@ -198,26 +198,6 @@ export default function RoutineEdit() {
     <div className="small dim row" style={{ margin: '10px 2px', gap: 5 }}><Icon name="link" style={{ fontSize: 13 }} />{t('Tap the link button on an exercise to superset it with the one above — you’ll do them back-to-back.')}</div>
     <Button variant="primary" onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r))} icon="plus">{t('Add exercise')}</Button>
     <div style={{ height: 10 }} />
-    <Button variant="danger" onClick={() => confirmSheet({
-      title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
-      onConfirm: () => {
-        update(s => {
-          s.routines = s.routines.filter(x => x.id !== id)
-          Object.keys(s.week).forEach(k => { if (s.week[k] === id) delete s.week[k] })
-          Object.keys(s.dayPlan).forEach(k => {
-            const value = s.dayPlan[k], move = parseMovedDay(value)
-            if (dayPlanRoutineId(value) === id) {
-              if (move && s.dayPlan[move.to] === id) delete s.dayPlan[move.to]
-              delete s.dayPlan[k]
-            }
-          })
-          ;(s.programs || []).forEach(p => {
-            p.routineIds = (p.routineIds || []).filter(x => x !== id)
-            if (p.week) Object.keys(p.week).forEach(k => { if (p.week[k] === id) delete p.week[k] })
-          })
-        })
-        nav('/plan')
-      }
-    })}>{t('Delete routine')}</Button>
+    <Button variant="danger" onClick={() => deleteRoutineSheet(id, () => nav('/plan'))}>{t('Delete routine')}</Button>
   </div>
 }

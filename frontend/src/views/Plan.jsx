@@ -19,6 +19,8 @@ import Library from './Library.jsx'
 import { printRoutines } from '../lib/plan-share.js'
 import { evaluateBadgesIn } from '../lib/badges.js'
 import { programMeta as programMetaOf } from '../lib/plan-cards.js'
+import { archivedRoutines, visibleRoutines } from '../lib/routine-archive.js'
+import { ArchivedRoutines } from '../components/RoutineActions.jsx'
 
 export default function Plan() {
   const nav = useNavigate()
@@ -35,7 +37,7 @@ export default function Plan() {
   // switching tabs by hand afterward is never fought or reset back.
   const [tab, setTab] = useState(S.defaultLibraryTab || 'programs')
   const grouped = new Set((S.programs || []).flatMap(p => p.routineIds || []))
-  const loose = S.routines.filter(r => !grouped.has(r.id))
+  const loose = visibleRoutines(S).filter(r => !grouped.has(r.id))
 
   // Printing a hand-picked few routines instead of the whole loose list — see the "Select"
   // toggle in the Routines tab below.
@@ -140,10 +142,11 @@ export default function Plan() {
       </div>
       {loose.length ? <div className={modes.routines === 'rows' ? 'v3-list' : 'v3-grid'}>{loose.map(r => <RoutineCard key={r.id} r={r} S={S} layout={modes.routines} selecting={selectMode} selected={selected.has(r.id)}
         onOpen={() => selectMode ? toggleSelected(r.id) : nav('/plan/r/' + r.id)}
-        onStart={ev => { ev.stopPropagation(); startFlow(r.id) }} onFav={ev => toggleFav(ev, r.id)} onDuplicate={ev => duplicateRoutine(ev, r)} />)}</div> : <>
+        onStart={ev => { ev.stopPropagation(); startFlow(r.id) }} onFav={ev => toggleFav(ev, r.id)} onDuplicate={ev => duplicateRoutine(ev, r)} />)}</div> : !archivedRoutines(S).length && <>
         <div className="empty"><div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Create one or load the starter plan.')}</div>
         <Button icon="sparkles" onClick={loadStarterPlan}>{t('Load starter plan (Push / Pull / Legs)')}</Button>
       </>}
+      <ArchivedRoutines />
     </> : <Library />}
   </>
 }

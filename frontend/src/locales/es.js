@@ -6589,4 +6589,13 @@ export default {
   'Availability is checked against the place where this member trains.': 'La disponibilidad se comprueba con el lugar donde entrena este socio.',
   '1 workout': '1 entrenamiento',
   '{0} different exercises': '{0} ejercicios distintos',
+  'This routine is the workout in progress. Finish or discard it first.': 'Esta rutina es el entreno en curso. Termínalo o descártalo antes.',
+  'It is part of your current plan (your week, your active program or a planned day). Take it off the plan first to archive it.': 'Forma parte de tu plan actual (tu semana, tu programa activo o un día planificado). Para archivarla, quítala antes del plan.',
+  'Archiving hides it from the lists. Nothing is lost and you can recover it from “Archived routines”.': 'Al archivarla deja de salir en las listas. No se pierde nada y puedes recuperarla en «Rutinas archivadas».',
+  'The routine and its exercises are deleted and cannot be recovered. Your finished workouts, records and stats are kept.': 'Se borran la rutina y su lista de ejercicios, y no se puede recuperar. Tus entrenos hechos, tus récords y tus estadísticas se conservan.',
+  'It also leaves your week, your planned days and your programs.': 'También sale de tu semana, de tus días planificados y de tus programas.',
+  'Your trainer prepared it: if you need it again, they will have to give it to you. If you only want to stop seeing it, archive it.': 'La preparó tu entrenador: si la necesitas otra vez, tendrá que volver a dártela. Si solo quieres dejar de verla, archívala.',
+  'Archived routines': 'Rutinas archivadas',
+  '“{0}” archived. Find it in “Archived routines”.': '«{0}» archivada. La tienes en «Rutinas archivadas».',
+  '“{0}” is back in your routines': '«{0}» vuelve a estar en tus rutinas',
 }
