@@ -404,13 +404,13 @@
       {
         "method": "GET",
         "path": "/api/calendar",
-        "status": 403,
+        "status": 401,
         "expectUnauthenticated": true
       },
       {
         "method": "GET",
         "path": "/api/assistants",
-        "status": 403,
+        "status": 401,
         "expectUnauthenticated": true
       }
     ]
