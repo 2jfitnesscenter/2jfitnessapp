@@ -18,7 +18,7 @@
     "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.4",
     "exceljs": "^4.4.0",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.77",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "qrcode": "^1.5.4",
@@ -34,6 +34,6 @@
     "@capacitor/ios": "^7.6.11",
     "@vitejs/plugin-react": "^6.3.0",
     "vite": "^8.4.0",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   }
 }
